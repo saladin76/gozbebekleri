@@ -16,7 +16,7 @@ const manualCertificateFields = z.object({
   dedicatedTo: z.string().trim().max(150).default(""),
   note: z.string().trim().max(400).default(""),
   issueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => { const date = new Date(value + "T12:00:00Z"); return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value; }, "Invalid issue date"),
-  paymentMethod: z.enum(["CASH", "BANK_TRANSFER", "CARD", "PAYPAL"]).default("CASH"),
+  paymentMethod: z.enum(["CASH", "BANK_TRANSFER", "CARD"]).default("CASH"),
   received: z.boolean().default(false),
 });
 function checkDocument(input: z.infer<typeof manualCertificateFields>, ctx: z.RefinementCtx, requireReceived: boolean) {

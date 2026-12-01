@@ -235,9 +235,7 @@ export async function receiptDocumentFor(
   if (donation.fees > 0) lines.push({ title: t(lang, "system", "successFees"), kind: kindExtra, amount: money(donation.fees, currency, lang) });
 
   const method =
-    donation.paymentMethod === "PAYPAL"
-      ? t(lang, "system", "successPaypal")
-      : donation.paymentMethod === "BANK_TRANSFER" || donation.provider === "BANK_TRANSFER"
+    donation.paymentMethod === "BANK_TRANSFER" || donation.provider === "BANK_TRANSFER"
         ? t(lang, "cart", "bankTransfer")
         : t(lang, "cart", "card");
 

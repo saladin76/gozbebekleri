@@ -2,8 +2,8 @@ import { isSecurityExemptPath } from "./policy";
 /**
  * Emergency switch, two levels (owner, 2026-11-15):
  *  DONATIONS — the site stays fully browsable; only STARTING a payment is refused, with a short
- *              notice in the donor's language. Payments already started (bank callbacks, PayPal
- *              return, failure recording) still complete, so nothing at the bank is lost.
+ *              notice in the donor's language. Payments already started (bank callbacks,
+ *              Stripe webhooks, failure recording) still complete, so nothing at the bank is lost.
  *  SITE      — the whole public site closes (maintenance page); the dashboard, login, cron,
  *              webhooks, every bank callback and the success page stay open.
  */
@@ -11,7 +11,7 @@ export type EmergencyMode = "OFF" | "DONATIONS" | "SITE";
 export const isEmergencyMode = (v: unknown): v is EmergencyMode => v === "OFF" || v === "DONATIONS" || v === "SITE";
 
 /** The requests that START a payment (from lib/minbar/checkout.ts and the direct donation API). */
-const PAYMENT_START = /^\/api\/(?:cart\/payment|donations|albaraka\/3d\/initiate|payfor\/3dpay\/initiate|paypal\/orders|stripe\/charge)\/?$/;
+const PAYMENT_START = /^\/api\/(?:cart\/payment|donations|albaraka\/3d\/initiate|payfor\/3dpay\/initiate|stripe\/charge)\/?$/;
 export function isPaymentStartRequest(method: string, path: string): boolean {
   return method.toUpperCase() === "POST" && PAYMENT_START.test(path);
 }

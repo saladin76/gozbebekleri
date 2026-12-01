@@ -135,7 +135,7 @@ export interface CanonicalDonation {
 
 export interface CanonicalPayment {
   method?: string;
-  gateway?: "stripe" | "albaraka" | "payfor" | "paypal";
+  gateway?: "stripe" | "albaraka" | "payfor";
   is_3ds?: boolean;
   payment_status?: "pending" | "success" | "failed";
   transaction_id?: string;

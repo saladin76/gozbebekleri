@@ -594,7 +594,6 @@
     "choosePaymentMethodDesc": "Escolha o método que preferir para concluir sua doação.",
     "bankCard": "Cartão bancário",
     "cardDescription": "Pagar com cartão de crédito ou débito",
-    "paypalDescription": "Pagar com conta PayPal",
     "continue": "Continuar",
     "firstName": "Nome",
     "lastName": "Sobrenome",
@@ -616,7 +615,6 @@
     "expiryDatePlaceholder": "MM/AA",
     "securityCode": "Código de segurança",
     "securityCodePlaceholder": "CVV",
-    "paypalRedirect": "Você será redirecionado para o PayPal para concluir o pagamento.",
     "confirmDonation": "Confirmar doação",
     "processing": "Processando...",
     "donationSuccess": "Doação realizada com sucesso",
@@ -824,7 +822,6 @@
       "noCampaignTitle": "—",
       "sharesCount": "{count} cotas",
       "paymentMethodCard": "Cartão",
-      "paymentMethodPaypal": "PayPal",
       "coverFeesYes": "Você cobriu as taxas da transação",
       "emptyHistoryFiltered": "Nenhuma doação corresponde aos filtros. Tente outro status ou período."
     },

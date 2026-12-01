@@ -65,7 +65,7 @@ import "react-international-phone/style.css";
 import { useIpCountry } from "@/hooks/useIpCountry";
 
 type DonationType = "ONE_TIME" | "MONTHLY";
-type PaymentMethod = "CARD" | "PAYPAL" | null;
+type PaymentMethod = "CARD" | null;
 const DONATION_CHECKOUT_RESUME_KEY = "alafiya:donation-checkout-resume:v1";
 const CHECKOUT_RESUME_TTL_MS = 30 * 60 * 1000;
 
@@ -512,7 +512,7 @@ const DonationDialog = ({
       if (typeof resume.donationAmount === "number") setDonationAmount(resume.donationAmount);
       if (typeof resume.teamSupport === "number") setTeamSupport(resume.teamSupport);
       if (typeof resume.coverFees === "boolean") setCoverFees(resume.coverFees);
-      if (resume.paymentMethod) setPaymentMethod(resume.paymentMethod);
+      if (resume.paymentMethod === "CARD") setPaymentMethod("CARD");
       if (typeof resume.shareCount === "number" && resume.shareCount > 0) setShareCount(resume.shareCount);
 
       const steps = restoredType ? DONATION_STEPS[restoredType] : [];

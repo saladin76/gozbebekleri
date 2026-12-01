@@ -14,7 +14,6 @@ export const GATEWAY_LOGOS: Record<string, { src: string; alt: string }> = {
 export const GATEWAY_NAMES: Record<string, string> = {
   BANK: "Bank account",
   PAYFOR: "Ziraat Katılım (PayFor)",
-  PAYPAL: "PayPal",
   STRIPE: "Stripe",
   BANK_TRANSFER: "Bank transfer",
   MANUAL: "Manual",

@@ -594,7 +594,6 @@
     "choosePaymentMethodDesc": "Pilih metode yang sesuai untuk menyelesaikan donasi Anda.",
     "bankCard": "Kartu Bank",
     "cardDescription": "Bayar dengan kartu kredit atau debit",
-    "paypalDescription": "Bayar dengan akun PayPal",
     "continue": "Lanjutkan",
     "firstName": "Nama Depan",
     "lastName": "Nama Belakang",
@@ -616,7 +615,6 @@
     "expiryDatePlaceholder": "MM/YY",
     "securityCode": "Kode Keamanan",
     "securityCodePlaceholder": "CVV",
-    "paypalRedirect": "Anda akan diarahkan ke PayPal untuk menyelesaikan pembayaran.",
     "confirmDonation": "Konfirmasi Donasi",
     "processing": "Memproses...",
     "donationSuccess": "Donasi berhasil",
@@ -824,7 +822,6 @@
       "noCampaignTitle": "—",
       "sharesCount": "{count} paket",
       "paymentMethodCard": "Kartu",
-      "paymentMethodPaypal": "PayPal",
       "coverFeesYes": "Anda menanggung biaya transaksi",
       "emptyHistoryFiltered": "Tidak ada donasi yang cocok dengan filter. Coba status atau periode lain."
     },

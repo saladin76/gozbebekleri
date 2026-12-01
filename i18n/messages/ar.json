@@ -594,7 +594,6 @@
     "choosePaymentMethodDesc": "اختر الطريقة المناسبة لك لإتمام التبرع.",
     "bankCard": "البطاقة البنكية",
     "cardDescription": "الدفع باستخدام بطاقة ائتمان أو بطاقة خصم",
-    "paypalDescription": "الدفع باستخدام حساب PayPal",
     "continue": "متابعة",
     "firstName": "الاسم الأول",
     "lastName": "اسم العائلة",
@@ -616,7 +615,6 @@
     "expiryDatePlaceholder": "MM/YY",
     "securityCode": "رمز الأمان",
     "securityCodePlaceholder": "CVV",
-    "paypalRedirect": "سيتم تحويلك إلى PayPal لإتمام عملية الدفع.",
     "confirmDonation": "تأكيد التبرع",
     "processing": "جاري المعالجة...",
     "donationSuccess": "تم التبرع بنجاح",
@@ -824,7 +822,6 @@
       "noCampaignTitle": "—",
       "sharesCount": "{count} سهم",
       "paymentMethodCard": "بطاقة",
-      "paymentMethodPaypal": "PayPal",
       "coverFeesYes": "لقد غطيت رسوم المعاملة",
       "emptyHistoryFiltered": "لا توجد تبرعات مطابقة للفلاتر. جرّب حالة دفع أخرى أو فترة زمنية مختلفة."
     },

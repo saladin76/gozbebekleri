@@ -40,7 +40,6 @@ const RECEIPT_LABELS = {
     monthly: 'Monthly',
     paymentMethod: 'Payment Method',
     card: 'Card',
-    paypal: 'PayPal',
     status: 'Status',
     active: 'Active',
     paused: 'Paused',
@@ -77,7 +76,6 @@ const RECEIPT_LABELS = {
     monthly: 'شهري',
     paymentMethod: 'طريقة الدفع',
     card: 'بطاقة',
-    paypal: 'باي بال',
     status: 'الحالة',
     active: 'نشط',
     paused: 'متوقف مؤقتاً',
@@ -114,7 +112,6 @@ const RECEIPT_LABELS = {
     monthly: 'Mensuel',
     paymentMethod: 'Mode de paiement',
     card: 'Carte',
-    paypal: 'PayPal',
     status: 'Statut',
     active: 'Actif',
     paused: 'En pause',
@@ -371,7 +368,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     const typeLabel = donation.type === 'MONTHLY' ? L.monthly : L.oneTime;
-    const paymentLabel = donation.paymentMethod === 'PAYPAL' ? L.paypal : L.card;
+    const paymentLabel = L.card;
     addText(`${L.type}: ${typeLabel}  |  ${L.paymentMethod}: ${paymentLabel}`, margin, y);
     y += 7;
     if (donation.type === 'MONTHLY') {

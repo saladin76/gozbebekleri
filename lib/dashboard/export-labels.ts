@@ -51,7 +51,6 @@ export function exportPaymentMethod(method: string | null | undefined): string {
   const normalized = method.toUpperCase();
   if (["CARD", "CREDIT_CARD", "DEBIT_CARD"].includes(normalized)) return dt("بطاقة ائتمان");
   if (["BANK", "BANK_TRANSFER"].includes(normalized)) return dt("تحويل بنكي");
-  if (normalized === "PAYPAL") return "PayPal";
   if (normalized === "CASH") return dt("نقدًا");
   return method;
 }

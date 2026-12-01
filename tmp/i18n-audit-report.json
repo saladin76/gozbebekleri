@@ -1503,10 +1503,6 @@
         "value": "—"
       },
       {
-        "key": "Profile.donations.paymentMethodPaypal",
-        "value": "PayPal"
-      },
-      {
         "key": "Profile.receipts.downloadPdfShort",
         "value": "PDF"
       }
@@ -1940,10 +1936,6 @@
       {
         "key": "Profile.donations.noCampaignTitle",
         "value": "—"
-      },
-      {
-        "key": "Profile.donations.paymentMethodPaypal",
-        "value": "PayPal"
       },
       {
         "key": "Profile.donations.total",
@@ -2566,10 +2558,6 @@
       {
         "key": "Profile.donations.noCampaignTitle",
         "value": "—"
-      },
-      {
-        "key": "Profile.donations.paymentMethodPaypal",
-        "value": "PayPal"
       },
       {
         "key": "Profile.donations.referenceShort",
@@ -3238,10 +3226,6 @@
         "value": "—"
       },
       {
-        "key": "Profile.donations.paymentMethodPaypal",
-        "value": "PayPal"
-      },
-      {
         "key": "Profile.donations.referenceShort",
         "value": "Ref."
       },
@@ -3884,10 +3868,6 @@
         "value": "—"
       },
       {
-        "key": "Profile.donations.paymentMethodPaypal",
-        "value": "PayPal"
-      },
-      {
         "key": "Profile.donations.referenceShort",
         "value": "Ref."
       },
@@ -4520,10 +4500,6 @@
       {
         "key": "Profile.donations.noCampaignTitle",
         "value": "—"
-      },
-      {
-        "key": "Profile.donations.paymentMethodPaypal",
-        "value": "PayPal"
       },
       {
         "key": "Profile.donations.referenceShort",
@@ -5174,10 +5150,6 @@
       {
         "key": "Profile.donations.noCampaignTitle",
         "value": "—"
-      },
-      {
-        "key": "Profile.donations.paymentMethodPaypal",
-        "value": "PayPal"
       },
       {
         "key": "Profile.donations.referenceShort",

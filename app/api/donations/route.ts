@@ -292,7 +292,7 @@ export async function GET(request: NextRequest) {
       fees: donation.fees,
       teamSupport: donation.teamSupport,
       // Legacy rows can have paymentMethod unset in MongoDB even though every
-      // current create path sets CARD or PAYPAL. Default to CARD on read so
+      // current create path sets CARD. Default to CARD on read so
       // table cells / receipts never render blank.
       paymentMethod: donation.paymentMethod ?? "CARD",
       donor: donation.donor,

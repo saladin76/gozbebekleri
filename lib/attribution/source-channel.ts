@@ -10,7 +10,7 @@ export type SourceChannel = (typeof SOURCE_CHANNELS)[number];
 
 // Gozbebekleri: its own site (Minber's original checked minberiaksa.org).
 const OWN_HOSTS = /(^|\.)gozbebekleri\.org$/i;
-const PAYMENT_HOSTS = /(paypal\.com|stripe\.com|albaraka|payfor|qnb|3dsecure|acs\.|bkm\.com\.tr)/i;
+const PAYMENT_HOSTS = /(stripe\.com|albaraka|payfor|qnb|3dsecure|acs\.|bkm\.com\.tr)/i;
 
 function str(v: unknown): string { return typeof v === "string" ? v.trim().toLowerCase() : ""; }
 function host(url: unknown): string {

@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
       currency?: string;
       teamSupport?: number;
       coverFees?: boolean;
-      paymentMethod?: "CARD" | "PAYPAL";
+      paymentMethod?: "CARD";
       provider?: string | null;
       notes?: string | null;
     };
@@ -136,9 +136,9 @@ export async function POST(request: NextRequest) {
     if (!currency) {
       return NextResponse.json({ error: "currency is required" }, { status: 400 });
     }
-    if (paymentMethod !== "CARD" && paymentMethod !== "PAYPAL") {
+    if (paymentMethod !== "CARD") {
       return NextResponse.json(
-        { error: "paymentMethod must be CARD or PAYPAL" },
+        { error: "paymentMethod must be CARD" },
         { status: 400 }
       );
     }

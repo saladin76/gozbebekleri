@@ -5,16 +5,16 @@ import { isEmergencyAllowedPath, isPaymentStartRequest, isEmergencyMode, EMERGEN
 import { pauseTexts, requestLocale } from "../../lib/site-security/emergency-texts";
 
 test("payment starts are exactly the checkout POSTs; completions of started payments are not", () => {
-  for (const p of ["/api/cart/payment", "/api/donations", "/api/albaraka/3d/initiate", "/api/payfor/3dpay/initiate", "/api/paypal/orders", "/api/stripe/charge"])
+  for (const p of ["/api/cart/payment", "/api/donations", "/api/albaraka/3d/initiate", "/api/payfor/3dpay/initiate", "/api/stripe/charge"])
     assert.equal(isPaymentStartRequest("POST", p), true, p);
   for (const [m, p] of [["GET", "/api/donations"], ["POST", "/api/donations/6af674e2d1cd34cbb9de7d1a/fail"], ["POST", "/api/albaraka/3d/callback"],
-    ["POST", "/api/payfor/3dpay/ok"], ["GET", "/api/paypal/return"], ["POST", "/api/bank-transfers/claim"], ["POST", "/api/cart"]])
+    ["POST", "/api/payfor/3dpay/ok"], ["POST", "/api/bank-transfers/claim"], ["POST", "/api/cart"]])
     assert.equal(isPaymentStartRequest(m, p), false, `${m} ${p}`);
 });
 
 test("full closure keeps the dashboard, login, admin APIs, cron and every bank callback open", () => {
   for (const p of ["/dashboard/security", "/auth/signin", "/api/auth/session", "/api/admin/site-security/emergency", "/api/dashboard/x",
-    "/api/cron/communication-run-due", "/api/albaraka/3d/callback", "/api/payfor/3dpay/ok", "/api/paypal/return", "/ar/success/6af674e2d1cd34cbb9de7d1a"])
+    "/api/cron/communication-run-due", "/api/albaraka/3d/callback", "/api/payfor/3dpay/ok", "/ar/success/6af674e2d1cd34cbb9de7d1a"])
     assert.equal(isEmergencyAllowedPath(p), true, p);
   for (const p of ["/", "/ar", "/tr/bagislar/gaza-bread", "/api/global-settings", "/api/site-status"]) assert.equal(isEmergencyAllowedPath(p), false, p);
   assert.match(EMERGENCY_PAGE, /noindex/); for (const l of ["tr", "en", "fr"]) assert.match(EMERGENCY_PAGE, new RegExp(`lang="${l}"`));

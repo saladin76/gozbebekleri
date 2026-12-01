@@ -416,8 +416,6 @@ type GatewayDetails = {
     providerOrderId: string | null;
     providerAuthCode: string | null;
     providerHostRefNum: string | null;
-    paypalOrderId: string | null;
-    paypalCaptureId: string | null;
     stripeSubscriptionId: string | null;
     subscriptionId: string | null;
     cardLast4?: string | null;
@@ -429,8 +427,6 @@ type GatewayDetails = {
 };
 
 type RefRow = { label: string; value: string; hint?: string; href?: string };
-
-// PayPal live inspection is not shown: Gozbebekleri has no PayPal gateway.
 
 /** The references that find this donation in the gateway's own panel, named the way that gateway names them. */
 function gatewayReferences(d: GatewayDetails): RefRow[] {
@@ -446,15 +442,6 @@ function gatewayReferences(d: GatewayDetails): RefRow[] {
       add(dt("رقم الطلب (OrderId)"), r.providerOrderId, dt("الرقم الذي أرسلناه للبنك مع العملية"));
       add(dt("رقم المرجع لدى البنك (HostRefNum)"), r.providerHostRefNum, dt("مرجع البنك للعملية، يُطلب عند الإلغاء أو الاسترداد"));
       add(dt("رمز الموافقة (AuthCode)"), r.providerAuthCode, dt("رمز موافقة البنك على الخصم"));
-      break;
-    case "PAYPAL":
-      add(dt("معرف طلب PayPal (Order ID)"), r.paypalOrderId ?? r.providerOrderId);
-      add(
-        dt("معرف المعاملة في PayPal (Capture ID)"),
-        r.paypalCaptureId ?? r.providerHostRefNum,
-        dt("رقم المعاملة كما يظهر في حساب PayPal، ويُستخدم للبحث والاسترداد"),
-        r.paypalCaptureId ? `https://www.paypal.com/activity/payment/${encodeURIComponent(r.paypalCaptureId)}` : undefined,
-      );
       break;
     case "STRIPE":
       add(dt("معرف العملية في Stripe"), r.providerOrderId, dt("جلسة الدفع أو الفاتورة أو عملية الدفع"), r.providerOrderId ? stripeSearch(r.providerOrderId) : undefined);
@@ -569,7 +556,6 @@ function PaymentView({ donation }: { donation: DonationDetailsTarget }) {
   const failed = details.txn.result === "Failed" || details.status === "FAILED";
   const methodLabel =
     details.paymentMethod === "CARD" ? dt("بطاقة ائتمانية")
-      : details.paymentMethod === "PAYPAL" ? "PayPal"
         : details.paymentMethod === "BANK_TRANSFER" ? dt("تحويل بنكي")
           : details.paymentMethod ?? "—";
   const charged = money(details.paidAmount, details.paidCurrency);

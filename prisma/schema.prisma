@@ -684,8 +684,8 @@ model Donation {
   /// Optional only to tolerate legacy / pre-enforcement rows that exist in
   /// MongoDB without the field set (Prisma+MongoDB doesn't error on read for
   /// unset enums on optional fields — but it DOES error if a required enum
-  /// is missing). Every NEW write goes through paths that always set CARD or
-  /// PAYPAL, so this should only ever be null for historical donations.
+  /// is missing). Every NEW write goes through paths that always set CARD,
+  /// so this should only ever be null for historical donations.
   paymentMethod PaymentMethod?
   cardDetails   CardDetails?
 
@@ -716,8 +716,6 @@ model Donation {
   reconciliationNextAt DateTime?
   reconciliationLeaseToken String?
   reconciliationLeaseUntil DateTime?
-  paypalOrderId    String?
-  paypalCaptureId  String?
   paidAmount       Float?
   paidCurrency     String?
   bankTransferClaim BankTransferClaim?
@@ -775,8 +773,6 @@ model Subscription {
   billingLeaseUntil     DateTime?
   amountChangeLock      String?
   amountChangeStartedAt DateTime?
-  paypalVaultId         String?
-  paypalCustomerId      String?
   @@index([donorId, status])
 }
 
@@ -879,7 +875,6 @@ enum DonationStatus {
 
 enum PaymentMethod {
   CARD
-  PAYPAL
 
   // Fields required by the transferred systems; existing fields are retained.
   BANK_TRANSFER

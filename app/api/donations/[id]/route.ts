@@ -183,7 +183,7 @@ export async function GET(
       ...donation,
       type: donation.subscriptionId ? ('MONTHLY' as const) : ('ONE_TIME' as const),
       // Default to CARD on read for legacy rows where the field was never
-      // written. Every current create path sets CARD or PAYPAL explicitly,
+      // written. Every current create path sets CARD explicitly,
       // so this only kicks in for historical donations.
       paymentMethod: donation.paymentMethod ?? 'CARD',
       paymentStatus: donation.status,

@@ -594,7 +594,6 @@
     "choosePaymentMethodDesc": "Bağış işlemini tamamlamak için size uygun yöntemi seçin.",
     "bankCard": "Banka Kartı",
     "cardDescription": "Kredi veya banka kartı ile ödeyin",
-    "paypalDescription": "PayPal hesabı ile ödeyin",
     "continue": "Devam",
     "firstName": "Ad",
     "lastName": "Soyad",
@@ -616,7 +615,6 @@
     "expiryDatePlaceholder": "AA/YY",
     "securityCode": "Güvenlik Kodu",
     "securityCodePlaceholder": "CVV",
-    "paypalRedirect": "Ödemeyi tamamlamak için PayPal'a yönlendirileceksiniz.",
     "confirmDonation": "Bağışı Onayla",
     "processing": "İşleniyor...",
     "donationSuccess": "Bağış başarılı",
@@ -824,7 +822,6 @@
       "noCampaignTitle": "—",
       "sharesCount": "{count} hisse",
       "paymentMethodCard": "Kart",
-      "paymentMethodPaypal": "PayPal",
       "coverFeesYes": "İşlem ücretlerini karşıladınız",
       "emptyHistoryFiltered": "Filtrelere uyan bağış yok. Başka bir durum veya dönem deneyin."
     },

@@ -594,7 +594,6 @@
     "choosePaymentMethodDesc": "Wähle die passende Methode, um deine Spende abzuschließen.",
     "bankCard": "Bankkarte",
     "cardDescription": "Mit Kredit- oder Debitkarte bezahlen",
-    "paypalDescription": "Mit PayPal-Konto bezahlen",
     "continue": "Weiter",
     "firstName": "Vorname",
     "lastName": "Nachname",
@@ -616,7 +615,6 @@
     "expiryDatePlaceholder": "MM/JJ",
     "securityCode": "Sicherheitscode",
     "securityCodePlaceholder": "CVV",
-    "paypalRedirect": "Du wirst zu PayPal weitergeleitet, um die Zahlung abzuschließen.",
     "confirmDonation": "Spende bestätigen",
     "processing": "Wird verarbeitet...",
     "donationSuccess": "Spende erfolgreich",
@@ -824,7 +822,6 @@
       "noCampaignTitle": "—",
       "sharesCount": "{count} Anteile",
       "paymentMethodCard": "Karte",
-      "paymentMethodPaypal": "PayPal",
       "coverFeesYes": "Du hast die Transaktionsgebühren übernommen",
       "emptyHistoryFiltered": "Keine Spenden entsprechen deinen Filtern. Versuche einen anderen Zahlungsstatus oder Zeitraum."
     },

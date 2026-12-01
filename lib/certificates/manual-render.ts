@@ -48,7 +48,7 @@ export async function buildManualDocument(input: ManualCertificateInput, id: str
   }
   const { copy, org } = await getReceiptCopy(locale, overrides);
   const texts = messagesFor(locale) as Record<string, Record<string, string>>;
-  const method = input.paymentMethod === "CASH" ? MANUAL_DOCUMENT_TEXT[locale][4] : input.paymentMethod === "PAYPAL" ? texts.system.successPaypal : input.paymentMethod === "BANK_TRANSFER" ? texts.cart.bankTransfer : texts.cart.card;
+  const method = input.paymentMethod === "CASH" ? MANUAL_DOCUMENT_TEXT[locale][4]  : input.paymentMethod === "BANK_TRANSFER" ? texts.cart.bankTransfer : texts.cart.card;
   return { kind: "receipt", donationId: "", receiptNo: serial, verifyCode: id.slice(-8).toUpperCase(), issueDate: date, payMethod: method, payStatus: copy.statusPaid, donorName: input.donorName, donorContact: [input.email, input.phone].filter(Boolean).join(" · "), lines: [{ title: input.projectTitle, kind: copy.kindDonation, amount: receiptMoney(input.amount, input.currency, locale) }], totalAmount: receiptMoney(input.amount, input.currency, locale), copy: { ...copy, docTitle: `${copy.docTitle} · ${MANUAL_DOCUMENT_TEXT[locale][3]}` }, org, copyOf: "1 / 1", pairNote: input.note, locale, dir };
 }
 export function manualDocumentTitle(document: ManualDocument): string {

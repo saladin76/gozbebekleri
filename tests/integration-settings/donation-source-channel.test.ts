@@ -22,7 +22,7 @@ test("untagged visits fall back to click ids, then the referrer", () => {
   assert.equal(c({ first_referrer: "https://lm.facebook.com/", landing_page: "https://gozbebekleri.org/ar" }), "facebook");
   assert.equal(c({ first_referrer: "android-app://com.google.android.gm/", landing_page: "https://gozbebekleri.org/ar" }), "email");
   assert.equal(c({ first_referrer: "https://www.google.com/", landing_page: "https://gozbebekleri.org/ar" }), "google_search");
-  assert.equal(c({ first_referrer: "https://www.paypal.com/", landing_page: "https://gozbebekleri.org/ar" }), "direct", "a payment return is not a source");
+  assert.equal(c({ first_referrer: "https://checkout.stripe.com/", landing_page: "https://gozbebekleri.org/ar" }), "direct", "a payment return is not a source");
   assert.equal(c({ first_referrer: "https://gozbebekleri.org/ar/bagislar", landing_page: "https://gozbebekleri.org/ar" }), "direct", "own site");
   assert.equal(c({ landing_page: "https://gozbebekleri.org/ar", session_id: "s" }), "direct");
 });

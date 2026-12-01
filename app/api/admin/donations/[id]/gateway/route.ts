@@ -11,8 +11,8 @@ import { flattenGatewayRaw } from "@/lib/donations/gateway-raw";
  * number, key, hash and token masked.
  *
  * Gozbebekleri version of Minber's route (#308), READ-ONLY and database-only: it never calls a gateway,
- * never decrypts card data, and never captures, settles, fails or notifies. Minber's PayPal/Albaraka
- * inspection and financial-summary parts are not ported (Gozbebekleri has PayFor and Stripe only).
+ * never decrypts card data, and never captures, settles, fails or notifies. Minber's
+ * gateway-inspection and financial-summary parts are not ported (Gozbebekleri has PayFor and Stripe only).
  */
 export const dynamic = "force-dynamic";
 
@@ -53,8 +53,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       providerHostRefNum: true,
       providerErrorMessage: true,
       providerRaw: true,
-      paypalOrderId: true,
-      paypalCaptureId: true,
       billingReason: true,
       subscription: { select: { id: true, stripeSubscriptionId: true, payforMaskedPan: true } },
     },
@@ -83,8 +81,6 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       providerOrderId: donation.providerOrderId,
       providerAuthCode: donation.providerAuthCode,
       providerHostRefNum: donation.providerHostRefNum,
-      paypalOrderId: donation.paypalOrderId,
-      paypalCaptureId: donation.paypalCaptureId,
       stripeSubscriptionId: donation.subscription?.stripeSubscriptionId ?? null,
       subscriptionId: donation.subscription?.id ?? null,
       cardLast4: lastFour(maskedPan),

@@ -155,20 +155,20 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
   return (
     <div className={`${showcaseFontVars} relative overflow-x-clip bg-[#F9F9F9] pb-24 font-[family-name:var(--font-brand)] text-[#1F2842] lg:pb-0`}>
       {/* Hero: field photo dissolving into the background (brand template K) */}
-      <section className="relative border-t border-[#D9DEE6] lg:min-h-[640px]">
-        <div className="relative h-[300px] sm:h-[380px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[56%] ltr:lg:left-auto ltr:lg:right-0">
+      <section className="relative border-t border-[#D9DEE6] xl:min-h-[640px]">
+        <div className="relative h-[300px] sm:h-[380px] xl:absolute xl:inset-y-0 xl:left-0 xl:h-auto xl:w-[56%] ltr:xl:left-auto ltr:xl:right-0">
           <Image
             src="/zakat/arrival.webp"
             alt=""
             fill
             priority
             sizes="(min-width:1024px) 56vw, 100vw"
-            className="object-cover [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] [object-position:30%_35%] lg:[mask-image:linear-gradient(to_left,transparent_0%,#000_45%)] ltr:lg:[mask-image:linear-gradient(to_right,transparent_0%,#000_45%)]"
+            className="object-cover [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] [object-position:30%_35%] xl:[mask-image:linear-gradient(to_left,transparent_0%,#000_45%)] ltr:xl:[mask-image:linear-gradient(to_right,transparent_0%,#000_45%)]"
           />
-          <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-t from-[#F9F9F9] to-transparent to-30% lg:block" />
+          <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-t from-[#F9F9F9] to-transparent to-30% xl:block" />
         </div>
         <StarPattern id="zk-hero" className="bottom-0 right-0 h-[220px] w-[300px]" />
-        <div className="relative mx-auto -mt-16 flex max-w-[1280px] flex-wrap items-center gap-10 px-4 pb-16 sm:px-7 lg:mt-0 lg:gap-12 lg:pb-20 lg:pt-[72px]">
+        <div className="relative mx-auto -mt-16 flex max-w-[1280px] flex-wrap items-center gap-10 px-4 pb-16 sm:px-7 xl:mt-0 lg:gap-12 lg:pb-20 xl:pt-[72px]">
           <div className="relative flex min-w-0 flex-[1_1_480px] flex-col gap-6">
             <span aria-hidden dir="ltr" className="absolute -top-5 right-0 z-0 text-[150px] font-bold leading-none tracking-[-6px] text-[#065EA4]/[.09] lg:-top-12 lg:-right-2.5 lg:text-[230px]">
               2.5%
@@ -292,15 +292,15 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
               <span className="font-[family-name:var(--font-brand)] text-sm text-[#5B6475]">{t("ayahRef")}</span>
             </p>
           </div>
-          <div className="relative mt-10 lg:h-[760px]">
-            <div className="relative mx-auto mb-10 h-[240px] w-[240px] sm:h-[300px] sm:w-[300px] lg:absolute lg:left-1/2 lg:top-1/2 lg:mb-0 lg:h-[360px] lg:w-[360px] lg:-translate-x-1/2 lg:-translate-y-1/2">
-              <div className="absolute -inset-[40px] rounded-full border border-[#D9DEE6] lg:-inset-[70px]" />
+          <div className="relative mt-10 xl:h-[760px]">
+            <div className="relative mx-auto mb-10 h-[240px] w-[240px] sm:h-[300px] sm:w-[300px] xl:absolute xl:left-1/2 xl:top-1/2 xl:mb-0 xl:h-[360px] xl:w-[360px] xl:-translate-x-1/2 xl:-translate-y-1/2">
+              <div className="absolute -inset-[40px] rounded-full border border-[#D9DEE6] xl:-inset-[70px]" />
               <div className="absolute -inset-3.5 rounded-full bg-white shadow-[0_40px_80px_-40px_rgba(7,67,140,.35)]" />
               {PETALS.map((p) => (
                 <Image key={p} src={`/impact/petals/${p}.webp`} alt="" fill sizes="360px" className="!inset-[6%] !h-[88%] !w-[88%] object-contain" />
               ))}
             </div>
-            <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 lg:block">
+            <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 xl:block">
               {masarif.map((m, i) => {
                 const a = (i * Math.PI) / 4;
                 const x = 50 + 41 * Math.sin(a);
@@ -308,7 +308,7 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
                 return (
                   <div
                     key={i}
-                    className="flex flex-col gap-1.5 rounded-[20px] border border-[#D9DEE6] bg-white p-3.5 shadow-[0_20px_40px_-30px_rgba(7,67,140,.35)] lg:absolute lg:w-[236px] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:px-[18px] lg:py-4 lg:[left:var(--x)] lg:[top:var(--y)]"
+                    className="flex flex-col gap-1.5 rounded-[20px] border border-[#D9DEE6] bg-white p-3.5 shadow-[0_20px_40px_-30px_rgba(7,67,140,.35)] xl:absolute xl:w-[236px] xl:-translate-x-1/2 xl:-translate-y-1/2 xl:px-[18px] xl:py-4 xl:[left:var(--x)] xl:[top:var(--y)]"
                     style={{ ["--x" as string]: `${x.toFixed(1)}%`, ["--y" as string]: `${y.toFixed(1)}%` }}
                   >
                     <span
@@ -317,8 +317,8 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
                     >
                       0{i + 1}
                     </span>
-                    <b className="text-lg font-semibold lg:text-[19px]">{m.t}</b>
-                    <span className="text-[13.5px] font-normal leading-[1.65] text-[#5B6475] lg:text-sm">{m.d}</span>
+                    <b className="text-lg font-semibold xl:text-[19px]">{m.t}</b>
+                    <span className="text-[13.5px] font-normal leading-[1.65] text-[#5B6475] xl:text-sm">{m.d}</span>
                   </div>
                 );
               })}

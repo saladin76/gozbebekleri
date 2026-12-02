@@ -9,6 +9,15 @@ import ZakatPage, { type ZakatDestination } from "./_components/ZakatPage";
 
 export const revalidate = 300;
 
+/** Short destination labels: zakat campaigns are matched to their region by title. */
+const REGIONS: { key: string; match: RegExp; name: Record<string, string> }[] = [
+  { key: "gaza", match: /غزة|gaza|gazze/i, name: { ar: "غزة", en: "Gaza", tr: "Gazze", fr: "Gaza", id: "Gaza", pt: "Gaza", es: "Gaza", de: "Gaza" } },
+  { key: "quds", match: /القدس|quds|jerusalem|kudüs/i, name: { ar: "القدس", en: "Al-Quds", tr: "Kudüs", fr: "Al-Qods", id: "Al-Quds", pt: "Al-Quds", es: "Al-Quds", de: "Al-Quds" } },
+  { key: "sudan", match: /السودان|sudan|soudan|sudão|sudán/i, name: { ar: "السودان", en: "Sudan", tr: "Sudan", fr: "Soudan", id: "Sudan", pt: "Sudão", es: "Sudán", de: "Sudan" } },
+  { key: "yemen", match: /اليمن|yemen|yémen|iémen|jemen/i, name: { ar: "اليمن", en: "Yemen", tr: "Yemen", fr: "Yémen", id: "Yaman", pt: "Iêmen", es: "Yemen", de: "Jemen" } },
+  { key: "syria", match: /سوريا|syria|suriye|syrie|síria|siria|syrien/i, name: { ar: "سوريا", en: "Syria", tr: "Suriye", fr: "Syrie", id: "Suriah", pt: "Síria", es: "Siria", de: "Syrien" } },
+];
+
 /**
  * Loads the zakat category (slug "zakat", or ZAKAT_CATEGORY_SLUG) and its active campaigns,
  * which become the destinations on the pay card.
@@ -29,10 +38,14 @@ async function loadZakat(locale: string) {
   });
   type Row = { id: string; title: string; images: string[]; translations: { locale: string; title: string; image: string | null }[] };
   const tr = pickTranslation(category.translations as { locale: string; name: string }[], locale);
-  const destinations: ZakatDestination[] = (campaigns as Row[]).map((c) => {
+  const destinations: (ZakatDestination & { order: number })[] = (campaigns as Row[]).map((c) => {
     const ct = pickTranslation(c.translations, locale);
-    return { id: c.id, title: ct?.title || c.title, image: ct?.image || c.images[0] || null };
+    const full = ct?.title || c.title;
+    const i = REGIONS.findIndex((r) => r.match.test(c.title) || r.match.test(full));
+    const short = i >= 0 ? REGIONS[i].name[locale] || REGIONS[i].name.en : full;
+    return { id: c.id, title: short, image: ct?.image || c.images[0] || null, order: i >= 0 ? i : 99 };
   });
+  destinations.sort((a, b) => a.order - b.order);
   return { id: category.id, name: tr?.name || category.name, image: category.image || null, destinations };
 }
 

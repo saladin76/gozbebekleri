@@ -1,0 +1,532 @@
+"use client";
+
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import Image from "next/image";
+import { useLocale, useTranslations } from "next-intl";
+import { useCurrency } from "@/context/CurrencyContext";
+import { showcaseFontVars } from "@/lib/fonts/showcase";
+
+// Stripe + dialog load only when the donor opens checkout.
+const DonationDialog = dynamic(() => import("@/components/DonationDialog"), { ssr: false });
+
+export type ZakatDestination = { id: string; title: string; image?: string | null };
+
+type Props = {
+  categoryId: string | null;
+  categoryName: string;
+  categoryImage?: string | null;
+  /** Active zakat campaigns, one per country. */
+  destinations: ZakatDestination[];
+};
+
+const PRESETS_USD = [100, 250, 500];
+const DEFAULT_USD = 250;
+const NISAB_GOLD_GRAMS = 85;
+const RATE = 0.025;
+/** Unit costs (USD) used to show what the zakat covers. Keep in sync with the impact config. */
+const COST_USD = { meal: 6, water: 4, shelter: 100 };
+const PETAL_COLORS = ["#43245E", "#ED6422", "#F5A51F", "#2582C4", "#B42062", "#1F8F42", "#B21E2C", "#0862AA"];
+const PETALS = ["purple", "orange", "yellow", "sky", "magenta", "green", "red", "blue", "kids"];
+const FIELD_ICONS = [
+  "M3 7h18v12H3zM3 11h18M7 15h3",
+  "M6 9h12l3 10H3zM9 9V6h6v3",
+  "M4 19l5-6 4 3 7-9M15 7h5v5",
+  "M4 8l8-4 8 4v10l-8 4-8-4zM4 8l8 4 8-4M12 12v10",
+  "M5 12h14",
+];
+
+const BRUSH = (
+  <svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden className="pointer-events-none absolute -bottom-[.08em] -right-[2%] h-[.3em] w-[104%] overflow-visible">
+    <path d="M4 13 C60 5,140 4,196 9" fill="none" stroke="#FC6A1C" strokeWidth="5" strokeLinecap="round" opacity=".85" />
+  </svg>
+);
+
+function StarPattern({ id, stroke = "#065EA4", className = "" }: { id: string; stroke?: string; className?: string }) {
+  return (
+    <svg aria-hidden className={`pointer-events-none absolute opacity-[.06] ${className}`}>
+      <defs>
+        <pattern id={id} width="56" height="56" patternUnits="userSpaceOnUse">
+          <path d="M28 4 L34.6 21.4 L52 28 L34.6 34.6 L28 52 L21.4 34.6 L4 28 L21.4 21.4 Z" fill="none" stroke={stroke} strokeWidth="1" />
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
+  );
+}
+
+function Eyebrow({ children, light = false, center = false }: { children: ReactNode; light?: boolean; center?: boolean }) {
+  const line = <i className={`block h-px w-[22px] ${light ? "bg-[#BFD6EE]" : "bg-[#065EA4]"}`} />;
+  return (
+    <span className={`flex items-center gap-2.5 text-sm font-semibold tracking-[.5px] ${light ? "text-[#BFD6EE]" : "text-[#065EA4]"}`}>
+      {line}
+      {children}
+      {center && line}
+    </span>
+  );
+}
+
+function Heart({ className = "" }: { className?: string }) {
+  return (
+    <svg width="17" height="16" viewBox="0 0 24 22" aria-hidden className={`flex-none ${className}`}>
+      <path d="M12 21C5 15 1 11 1 6.5A5.5 5.5 0 0 1 12 4a5.5 5.5 0 0 1 11 2.5C23 11 19 15 12 21z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function Arrow() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="flex-none rtl:rotate-0 ltr:rotate-180">
+      <path d="M15 6l-6 6 6 6" />
+    </svg>
+  );
+}
+
+/** Rich-text tags: <or> orange key word with brush underline, <lt> light second tone, <br></br>. */
+const or = (c: ReactNode) => (
+  <span className="relative inline-block text-[#FC6A1C]">
+    {c}
+    {BRUSH}
+  </span>
+);
+const lt = (c: ReactNode) => <span className="font-medium text-[#1F2842]">{c}</span>;
+const ltOnBlue = (c: ReactNode) => <span className="font-medium">{c}</span>;
+const sub = (c: ReactNode) => <span className="text-[.7em] font-medium text-[#1F2842]">{c}</span>;
+const br = () => <br />;
+
+const CTA =
+  "flex items-center justify-center gap-2.5 rounded-full bg-[#D9520C] font-bold text-white shadow-[0_14px_30px_-14px_rgba(217,82,12,.7)] transition hover:brightness-105 disabled:opacity-50";
+
+export default function ZakatPage({ categoryId, categoryName, categoryImage, destinations }: Props) {
+  const t = useTranslations("ZakatPage");
+  const locale = useLocale();
+  const { convertToCurrency } = useCurrency();
+
+  const rateInfo = convertToCurrency(1) as { convertedValue: number | null; currency: string | null };
+  const rate = rateInfo.convertedValue ?? 1;
+  const currency = rateInfo.currency || "USD";
+  const nf = useMemo(() => new Intl.NumberFormat(`${locale === "tr" ? "tr-TR" : "en-US"}-u-nu-latn`, { maximumFractionDigits: 0 }), [locale]);
+  const money = (v: number) => `${nf.format(Math.round(v))} ${currency}`;
+  // Presets are set in USD and rounded to a clean figure in the donor's currency.
+  const niceLocal = (usd: number) => {
+    const v = usd * rate;
+    const step = v >= 1000 ? 50 : v >= 100 ? 10 : 1;
+    return Math.max(step, Math.round(v / step) * step);
+  };
+
+  // Destination 0 = "where need is greatest" (category donation); then one per zakat campaign.
+  const dests = [{ id: "", title: t("greatestNeed"), image: categoryImage }, ...destinations];
+  const [dest, setDest] = useState(0);
+  const [amount, setAmount] = useState<string>("");
+  const presets = PRESETS_USD.map(niceLocal);
+  const payValue = amount === "" ? niceLocal(DEFAULT_USD) : Math.max(0, Number(amount) || 0);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const payRef = useRef<HTMLDivElement>(null);
+  const destName = dests[dest]?.title ?? "";
+  const canPay = payValue > 0 && (dest > 0 || !!categoryId);
+
+  // Calculator (donor currency).
+  const [vals, setVals] = useState<string[]>(["", "", "", "", ""]);
+  const [gold, setGold] = useState<string>("");
+  const [faq, setFaq] = useState(0);
+  const nums = vals.map((v) => Math.max(0, Number(v) || 0));
+  const net = Math.max(0, nums[0] + nums[1] + nums[2] + nums[3] - nums[4]);
+  const goldPrice = Math.max(0, Number(gold) || 0);
+  const nisab = goldPrice * NISAB_GOLD_GRAMS;
+  const above = goldPrice ? net >= nisab : null;
+  const zakat = above === false ? 0 : net * RATE;
+  const zakatUSD = zakat / rate;
+
+  const fields = [0, 1, 2, 3, 4].map((i) => ({ label: t(`calc.f${i}`), hint: t(`calc.h${i}`), icon: FIELD_ICONS[i] }));
+  const masarif = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => ({ t: t(`masarif.m${i}`), d: t(`masarif.d${i}`) }));
+  const steps = [0, 1, 2, 3].map((i) => ({ t: t(`steps.t${i}`), d: t(`steps.d${i}`) }));
+  const faqs = [0, 1, 2, 3, 4].map((i) => ({ q: t(`faq.q${i}`), a: t(`faq.a${i}`) }));
+
+  const usePay = () => {
+    if (zakat > 0) setAmount(String(Math.round(zakat)));
+    payRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  const openCheckout = () => {
+    if (canPay) setCheckoutOpen(true);
+  };
+  const ctaLabel = t("cta", { amount: money(payValue), dest: destName });
+
+
+  return (
+    <div className={`${showcaseFontVars} relative overflow-x-clip bg-[#F9F9F9] pb-24 font-[family-name:var(--font-brand)] text-[#1F2842] lg:pb-0`}>
+      {/* Hero: field photo dissolving into the background (brand template K) */}
+      <section className="relative border-t border-[#D9DEE6] lg:min-h-[640px]">
+        <div className="relative h-[300px] sm:h-[380px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[56%]">
+          <Image
+            src="/zakat/arrival.webp"
+            alt=""
+            fill
+            priority
+            sizes="(min-width:1024px) 56vw, 100vw"
+            className="object-cover [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] [object-position:30%_35%] lg:[mask-image:linear-gradient(to_left,transparent_0%,#000_45%)]"
+          />
+          <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-t from-[#F9F9F9] to-transparent to-30% lg:block" />
+        </div>
+        <StarPattern id="zk-hero" className="bottom-0 right-0 h-[220px] w-[300px]" />
+        <div className="relative mx-auto -mt-16 flex max-w-[1280px] flex-wrap items-center gap-10 px-4 pb-16 sm:px-7 lg:mt-0 lg:gap-12 lg:pb-20 lg:pt-[72px]">
+          <div className="relative flex min-w-0 flex-[1_1_480px] flex-col gap-6">
+            <span aria-hidden dir="ltr" className="absolute -top-5 right-0 z-0 text-[150px] font-bold leading-none tracking-[-6px] text-[#065EA4]/[.09] lg:-top-12 lg:-right-2.5 lg:text-[230px]">
+              2.5%
+            </span>
+            <span className="relative">
+              <Eyebrow>{t("eyebrow")}</Eyebrow>
+            </span>
+            <h1 className="relative text-[44px] font-bold leading-[1.2] text-[#065EA4] sm:text-[58px] lg:text-[74px]">{t.rich("title", { or, sub, br })}</h1>
+            <p className="relative m-0 max-w-[470px] text-base font-normal leading-[1.9] text-[#5B6475] sm:text-[19px]">{t("intro")}</p>
+            <div className="relative mt-1.5 grid grid-cols-3 gap-2.5 sm:flex sm:gap-0">
+              {[
+                [String(dests.length), t("stat1")],
+                ["2.5%", t("stat2")],
+                ["8", t("stat3")],
+              ].map(([k, l], i) => (
+                <div key={l} className={i < 2 ? "sm:me-[34px] sm:border-e sm:border-[#D9DEE6] sm:pe-[34px]" : ""}>
+                  <b dir="ltr" className="block text-[30px] font-normal leading-[1.1] text-[#065EA4] sm:text-[42px]">
+                    {k}
+                  </b>
+                  <div className="text-[13px] text-[#5B6475] sm:text-sm">{l}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div
+            ref={payRef}
+            className="relative flex min-w-0 flex-[0_1_470px] flex-col gap-5 overflow-hidden rounded-[30px] border border-[#D9DEE6] bg-white p-5 shadow-[0_50px_90px_-40px_rgba(7,67,140,.35)] sm:p-[34px]"
+          >
+            <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[#065EA4]" />
+            <b className="text-2xl font-bold text-[#065EA4]">{t("payTitle")}</b>
+            <div className="flex flex-col gap-2.5">
+              <span className="text-[13px] font-semibold text-[#5B6475]">{t("destination")}</span>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {dests.map((d, i) => (
+                  <button
+                    key={d.id || "all"}
+                    type="button"
+                    aria-pressed={i === dest}
+                    onClick={() => setDest(i)}
+                    className={`h-[46px] truncate rounded-full border px-1.5 text-[14.5px] transition ${
+                      i === dest ? "border-[#065EA4] bg-[#065EA4] font-semibold text-white" : "border-[#D9DEE6] bg-white text-[#1F2842] hover:border-[#065EA4]/50"
+                    }`}
+                  >
+                    {d.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex min-w-0 flex-col gap-2.5">
+              <span className="text-[13px] font-semibold text-[#5B6475]">{t("amount")}</span>
+              <div className="flex flex-wrap gap-2">
+                {presets.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setAmount(String(v))}
+                    aria-pressed={v === payValue}
+                    className={`h-[50px] min-w-[76px] flex-1 rounded-full border px-3 text-base transition sm:flex-none ${
+                      v === payValue ? "border-[#065EA4] bg-[#EEF4FB] font-bold text-[#065EA4]" : "border-[#D9DEE6] bg-white text-[#1F2842] hover:border-[#065EA4]/50"
+                    }`}
+                  >
+                    <bdi>{nf.format(v)}</bdi>
+                  </button>
+                ))}
+                <label className="flex h-[50px] min-w-[120px] flex-[1_1_120px] items-center gap-1.5 rounded-full border border-[#D9DEE6] bg-[#F9F9F9] px-4 focus-within:border-[#065EA4]">
+                  <b className="text-[13px] text-[#065EA4]">{currency}</b>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    value={amount === "" ? payValue : amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    aria-label={t("amountAria", { currency })}
+                    className="min-w-0 flex-1 border-0 bg-transparent text-left text-lg font-bold text-[#1F2842] outline-none"
+                  />
+                </label>
+              </div>
+            </div>
+            <button type="button" onClick={openCheckout} disabled={!canPay} className={`${CTA} mt-1 h-[60px] px-4 text-[17px]`}>
+              <Heart />
+              <span className="truncate">{ctaLabel}</span>
+              <Arrow />
+            </button>
+            <div className="flex flex-wrap justify-center gap-x-[18px] gap-y-2 text-[13px] text-[#5B6475]">
+              <span className="flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#065EA4" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+                {t("secure")}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#065EA4" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                  <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />
+                </svg>
+                {t("receipt")}
+              </span>
+              <a href="#zakat-calc" className="font-semibold text-[#065EA4] underline-offset-4 hover:underline">
+                {t("toCalc")}
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Eight categories: the logo's eight petals as an infographic */}
+      <section className="border-y border-[#D9DEE6] bg-white py-20 lg:py-[110px]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-7">
+          <div className="flex flex-col items-center gap-4 text-center">
+            <Eyebrow center>{t("masarifEyebrow")}</Eyebrow>
+            <h2 className="text-[34px] font-bold leading-[1.25] text-[#065EA4] sm:text-[56px]">{t.rich("masarifTitle", { or })}</h2>
+            <div aria-hidden className="flex w-[220px] items-center gap-3">
+              <span className="h-px flex-1 bg-[#D9DEE6]" />
+              <Heart className="h-[13px] w-[14px] text-[#FC6A1C]" />
+              <span className="h-px flex-1 bg-[#D9DEE6]" />
+            </div>
+            <p lang="ar" dir="rtl" className="m-0 max-w-[1120px] font-[family-name:var(--font-verse)] text-[22px] leading-[1.9] text-[#07438C] sm:text-[27px]">
+              ﴿إِنَّمَا الصَّدَقَاتُ لِلْفُقَرَاءِ وَالْمَسَاكِينِ وَالْعَامِلِينَ عَلَيْهَا وَالْمُؤَلَّفَةِ قُلُوبُهُمْ وَفِي الرِّقَابِ وَالْغَارِمِينَ وَفِي سَبِيلِ اللَّهِ وَابْنِ السَّبِيلِ﴾{" "}
+              <span className="font-[family-name:var(--font-brand)] text-sm text-[#5B6475]">{t("ayahRef")}</span>
+            </p>
+          </div>
+          <div className="relative mt-10 lg:h-[760px]">
+            <div className="relative mx-auto mb-10 h-[240px] w-[240px] sm:h-[300px] sm:w-[300px] lg:absolute lg:left-1/2 lg:top-1/2 lg:mb-0 lg:h-[360px] lg:w-[360px] lg:-translate-x-1/2 lg:-translate-y-1/2">
+              <div className="absolute -inset-[40px] rounded-full border border-[#D9DEE6] lg:-inset-[70px]" />
+              <div className="absolute -inset-3.5 rounded-full bg-white shadow-[0_40px_80px_-40px_rgba(7,67,140,.35)]" />
+              {PETALS.map((p) => (
+                <Image key={p} src={`/impact/petals/${p}.webp`} alt="" fill sizes="360px" className="!inset-[6%] !h-[88%] !w-[88%] object-contain" />
+              ))}
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-2 lg:block">
+              {masarif.map((m, i) => {
+                const a = (i * Math.PI) / 4;
+                const x = 50 + 41 * Math.sin(a);
+                const y = 50 - 43 * Math.cos(a);
+                return (
+                  <div
+                    key={i}
+                    className="flex flex-col gap-1.5 rounded-[20px] border border-[#D9DEE6] bg-white p-3.5 shadow-[0_20px_40px_-30px_rgba(7,67,140,.35)] lg:absolute lg:w-[236px] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:px-[18px] lg:py-4 lg:[left:var(--x)] lg:[top:var(--y)]"
+                    style={{ ["--x" as string]: `${x.toFixed(1)}%`, ["--y" as string]: `${y.toFixed(1)}%` }}
+                  >
+                    <span
+                      className="self-start text-[13px] font-bold leading-none tracking-[1.5px] text-[var(--c)] [border-inline-start:3px_solid_var(--c)] ps-2"
+                      style={{ ["--c" as string]: PETAL_COLORS[i] }}
+                    >
+                      0{i + 1}
+                    </span>
+                    <b className="text-lg font-semibold lg:text-[19px]">{m.t}</b>
+                    <span className="text-[13.5px] font-normal leading-[1.65] text-[#5B6475] lg:text-sm">{m.d}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Journey */}
+      <section className="mx-auto mt-20 max-w-[1280px] px-3 sm:px-7 lg:mt-[110px]">
+        <div className="relative flex flex-wrap items-center gap-8 overflow-hidden rounded-[32px] bg-[#07438C] p-6 text-white sm:rounded-[40px] sm:p-10 lg:gap-[52px] lg:p-16">
+          <StarPattern id="zk-jr" stroke="#fff" className="bottom-0 left-0 h-[300px] w-[300px]" />
+          <div className="relative h-[300px] min-w-0 flex-[1_1_300px] overflow-hidden rounded-[160px_160px_28px_28px] border-[6px] border-white/[.12] lg:h-[470px] lg:rounded-[220px_220px_32px_32px]">
+            <Image src="/zakat/journey.webp" alt={t("journeyAlt")} fill sizes="(min-width:1024px) 400px, 90vw" className="object-cover [object-position:60%_40%]" />
+          </div>
+          <div className="relative flex min-w-0 flex-[2_1_480px] flex-col gap-6">
+            <Eyebrow light>{t("journeyEyebrow")}</Eyebrow>
+            <h2 className="text-[34px] font-bold leading-[1.25] sm:text-[52px]">{t.rich("journeyTitle", { lt: ltOnBlue })}</h2>
+            {steps.map((s, i) => (
+              <div key={i} className="flex items-start gap-5 border-b border-white/[.16] pb-[18px]">
+                <span className="grid h-[50px] w-[50px] flex-none place-items-center rounded-full border border-white/45 text-[19px] font-semibold">{i + 1}</span>
+                <div className="flex flex-col gap-1 pt-1">
+                  <b className="text-[19px] font-semibold">{s.t}</b>
+                  <span className="text-[15.5px] font-normal leading-[1.7] text-[#BFD6EE]">{s.d}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="mx-auto mt-20 max-w-[920px] px-4 sm:px-7 lg:mt-[110px]">
+        <div className="mb-8 flex flex-col items-center gap-4 text-center">
+          <Eyebrow center>{t("faqEyebrow")}</Eyebrow>
+          <h2 className="text-[34px] font-bold text-[#065EA4] sm:text-[52px]">{t.rich("faqTitle", { lt })}</h2>
+        </div>
+        <div className="border-t border-[#D9DEE6]">
+          {faqs.map((f, i) => {
+            const open = faq === i;
+            return (
+              <div key={i} className="border-b border-[#D9DEE6]">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => setFaq(open ? -1 : i)}
+                  className="flex w-full items-center justify-between gap-4 px-1 py-6 text-start text-[17px] font-medium sm:text-[19px]"
+                >
+                  <span>{f.q}</span>
+                  <span
+                    aria-hidden
+                    className={`grid h-[34px] w-[34px] flex-none place-items-center rounded-full border border-[#065EA4] text-xl ${open ? "bg-[#065EA4] text-white" : "bg-white text-[#065EA4]"}`}
+                  >
+                    {open ? "−" : "+"}
+                  </span>
+                </button>
+                {open && <p className="m-0 px-1 pb-6 text-base font-normal leading-[1.9] text-[#5B6475]">{f.a}</p>}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Calculator — last, by design */}
+      <section id="zakat-calc" className="mx-auto mt-20 max-w-[1280px] scroll-mt-24 px-3 pb-20 sm:px-7 lg:mt-[120px] lg:pb-28">
+        <div className="relative overflow-hidden rounded-[32px] bg-[#EEF4FB] p-5 sm:rounded-[40px] sm:p-10 lg:p-[60px]">
+          <div className="relative mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-col gap-3.5">
+              <Eyebrow>{t("calcEyebrow")}</Eyebrow>
+              <h2 className="text-[34px] font-bold text-[#065EA4] sm:text-[54px]">{t.rich("calcTitle", { lt })}</h2>
+            </div>
+            <p className="m-0 max-w-[420px] text-base font-normal leading-[1.8] text-[#5B6475]">{t("calcIntro", { currency })}</p>
+          </div>
+          <div className="relative flex flex-wrap items-start gap-7">
+            <div className="flex min-w-0 flex-[1_1_520px] flex-col">
+              {fields.map((f, i) => (
+                <label key={i} className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-[#D2DEEC] py-[18px]">
+                  <span className="grid h-[46px] w-[46px] flex-none place-items-center rounded-full bg-white">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#065EA4" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d={f.icon} />
+                    </svg>
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <b className="text-[17px] font-medium">{f.label}</b>
+                    <span className="text-[13.5px] font-normal text-[#5B6475]">{f.hint}</span>
+                  </span>
+                  <span className="flex h-[52px] w-full items-center gap-2 rounded-full border border-[#D9DEE6] bg-white px-[18px] focus-within:border-[#065EA4] sm:w-[220px]">
+                    <b className="text-[13px] text-[#065EA4]">{i === 4 ? "−" : currency}</b>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      placeholder="0"
+                      value={vals[i]}
+                      onChange={(e) => setVals((v) => v.map((x, j) => (j === i ? e.target.value : x)))}
+                      className="min-w-0 flex-1 border-0 bg-transparent text-left text-lg font-semibold text-[#1F2842] outline-none placeholder:text-[#1F2842]/30"
+                    />
+                  </span>
+                </label>
+              ))}
+              <label className="flex flex-wrap items-center gap-3 pt-5 text-[14.5px] text-[#5B6475]">
+                {t("goldPrice", { currency })}
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  value={gold}
+                  onChange={(e) => setGold(e.target.value)}
+                  placeholder={t("goldPlaceholder")}
+                  className="h-[46px] w-[170px] rounded-full border border-[#D9DEE6] bg-white px-4 text-base font-semibold text-[#1F2842] outline-none placeholder:font-normal placeholder:text-[#5B6475]/70 focus:border-[#065EA4]"
+                />
+                <span className="text-[13px]">{t("nisabNote", { grams: NISAB_GOLD_GRAMS })}</span>
+              </label>
+            </div>
+
+            <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-3.5">
+              <div className="flex flex-col gap-3.5 rounded-[30px] bg-[#065EA4] p-6 text-white shadow-[0_40px_70px_-40px_rgba(7,67,140,.6)] sm:p-8">
+                <div className="flex justify-between text-[15px] text-[#BFD6EE]">
+                  <span>{t("net")}</span>
+                  <b className="font-medium text-white">
+                    <bdi>{money(net)}</bdi>
+                  </b>
+                </div>
+                <div className="flex justify-between text-[15px] text-[#BFD6EE]">
+                  <span>{t("nisab")}</span>
+                  <b className="font-medium text-white">
+                    <bdi>{goldPrice ? money(nisab) : t("nisabGrams", { grams: NISAB_GOLD_GRAMS })}</bdi>
+                  </b>
+                </div>
+                <div className="h-px bg-white/20" />
+                <span className="text-[15px] text-[#BFD6EE]">
+                  {t("due")} <bdi dir="ltr">(2.5%)</bdi>
+                </span>
+                <b className="text-[44px] font-normal leading-none sm:text-[64px]">
+                  <bdi>{money(zakat)}</bdi>
+                </b>
+                <span className={`rounded-[14px] px-3.5 py-2.5 text-sm ${above === null ? "bg-white/10 text-[#DCE8F5]" : above ? "bg-white/[.16] text-white" : "bg-[#FC6A1C]/20 text-[#FFE2D2]"}`}>
+                  {above === null ? t("statusNeedGold") : above ? t("statusAbove") : t("statusBelow")}
+                </span>
+                <button
+                  type="button"
+                  onClick={usePay}
+                  disabled={zakat <= 0}
+                  className="mt-1.5 h-[58px] rounded-full bg-white text-[17px] font-bold text-[#065EA4] transition hover:bg-[#EEF4FB] disabled:opacity-50"
+                >
+                  {t("usePay")}
+                </button>
+              </div>
+              <div className="flex flex-col gap-3 rounded-[24px] border border-[#D9DEE6] bg-white px-[22px] py-5">
+                <b className="text-[15px] font-semibold text-[#065EA4]">{t("coversTitle")}</b>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {(
+                    [
+                      [zakatUSD / COST_USD.meal, t("covMeal")],
+                      [zakatUSD / COST_USD.water, t("covWater")],
+                      [zakatUSD / COST_USD.shelter, t("covShelter")],
+                    ] as const
+                  ).map(([n, l]) => (
+                    <div key={l} className="flex flex-col">
+                      <b className="text-[28px] font-normal">{nf.format(Math.floor(n))}</b>
+                      <span className="text-[13px] text-[#5B6475]">{l}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile sticky pay bar */}
+      <div className="fixed inset-x-0 bottom-0 z-[900] flex items-center justify-between gap-3 border-t border-[#D9DEE6] bg-white/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-10px_30px_-18px_rgba(7,67,140,.4)] backdrop-blur lg:hidden">
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-xs text-[#5B6475]">{destName}</span>
+          <b dir="ltr" className="truncate text-right text-lg font-semibold text-[#065EA4]">
+            {money(payValue)}
+          </b>
+        </div>
+        <button type="button" onClick={openCheckout} disabled={!canPay} className={`${CTA} h-12 flex-none px-5`}>
+          <Heart />
+          {t("payTitle")}
+        </button>
+      </div>
+
+      {checkoutOpen &&
+        (dest > 0 ? (
+          <DonationDialog
+            isOpen
+            onClose={() => setCheckoutOpen(false)}
+            campaignId={dests[dest].id}
+            campaignTitle={destName}
+            campaignImage={dests[dest].image ?? undefined}
+            goalType="OPEN"
+            initialDonationAmount={payValue}
+            oneTimeOnly
+            authCallbackUrl={typeof window !== "undefined" ? window.location.pathname : undefined}
+          />
+        ) : (
+          <DonationDialog
+            isOpen
+            onClose={() => setCheckoutOpen(false)}
+            categoryId={categoryId ?? undefined}
+            categoryName={categoryName}
+            categoryImage={categoryImage ?? undefined}
+            initialDonationAmount={payValue}
+            oneTimeOnly
+            authCallbackUrl={typeof window !== "undefined" ? window.location.pathname : undefined}
+          />
+        ))}
+    </div>
+  );
+}

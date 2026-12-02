@@ -189,6 +189,7 @@ const Navbar = () => {
   const navLinks = [
     { href: "/about-us", label: t("about") },
     { href: "/campaigns", label: t("projects") },
+    { href: "/zakat", label: t("zakat") },
     { href: impactCampaignPath(locale, FEATURED_IMPACT_SLUG).slice(locale.length + 1), label: t("makeImpact"), highlight: true },
     { href: "/blog", label: t("news") },
     { href: "/bank-transfer", label: t("bankAccounts") },

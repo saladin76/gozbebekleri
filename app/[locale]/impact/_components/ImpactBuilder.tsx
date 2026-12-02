@@ -5,7 +5,9 @@ import { usePathname } from "next/navigation";
 import { impactRegionPath, impactRegionFromPath, resolveImpactRegion } from "@/lib/impact/routing";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Minus, Plus, ShieldCheck } from "lucide-react";
+import ImpactWorld from "./ImpactWorld";
+import { showcaseFontVars } from "@/lib/fonts/showcase";
+import { ChevronLeft, Heart, Minus, Plus, ShieldCheck } from "lucide-react";
 import DonationDialog from "@/components/DonationDialog";
 import { useCurrency } from "@/context/CurrencyContext";
 import {
@@ -243,14 +245,14 @@ export default function ImpactBuilder({
           onClick={() => bump(need, -1)}
           disabled={!q}
           className={`flex ${size} items-center justify-center rounded-full border-[1.5px] transition active:scale-90 ${
-            q ? "border-[#cfd8e1] bg-white text-[#14283c] hover:border-[#9fb0c1]" : "border-[#eef2f6] bg-[#f7f9fb] text-[#c3ccd6]"
+            q ? "border-[#cfd8e1] bg-white text-[#1F2842] hover:border-[#9fb0c1]" : "border-[#eef2f6] bg-[#f7f9fb] text-[#c3ccd6]"
           }`}
         >
           <Minus className="h-4 w-4" />
         </button>
         <span
           aria-live="polite"
-          className={`min-w-[26px] text-center text-lg font-extrabold tabular-nums ${q ? "text-[#14283c]" : "text-[#aeb9c4]"}`}
+          className={`min-w-[26px] text-center text-lg font-bold tabular-nums ${q ? "text-[#1F2842]" : "text-[#aeb9c4]"}`}
         >
           {q}
         </span>
@@ -260,7 +262,7 @@ export default function ImpactBuilder({
           onClick={() => bump(need, 1)}
           disabled={q >= need.maxQuantity}
           className={`flex ${size} items-center justify-center rounded-full border-[1.5px] text-white shadow-sm transition active:scale-90 disabled:opacity-50 ${
-            q ? "border-[#f07d22] bg-[#f07d22] hover:bg-[#e06f15]" : "border-[#0b5ea8] bg-[#0b5ea8] hover:bg-[#094f8e]"
+            q ? "border-[#D9520C] bg-[#D9520C] hover:bg-[#C2490B]" : "border-[#065EA4] bg-[#065EA4] hover:bg-[#07438C]"
           }`}
         >
           <Plus className="h-4 w-4" />
@@ -272,7 +274,7 @@ export default function ImpactBuilder({
   const priceChip = (need: ImpactNeed, on: boolean) => (
     <span
       dir="ltr"
-      className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-extrabold transition-colors sm:text-[13.5px] ${
+      className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-bold transition-colors sm:text-[13.5px] ${
         on ? "bg-[#fdeada] text-[#98470d]" : "bg-[#f2f5f8] text-[#7a8794]"
       }`}
     >
@@ -359,7 +361,7 @@ export default function ImpactBuilder({
       {count > 0 && (
         <span
           dir="ltr"
-          className="absolute start-1.5 top-1.5 z-50 rounded-full bg-[#0b5ea8] px-3 py-1 text-[13px] font-extrabold text-white lg:hidden"
+          className="absolute start-1.5 top-1.5 z-50 rounded-full bg-[#065EA4] px-3 py-1 text-[13px] font-bold text-white lg:hidden"
         >
           {`${count} ${t("unit")}`}
         </span>
@@ -370,18 +372,18 @@ export default function ImpactBuilder({
   const summary = (
     <div className="w-full border-t border-[#e9eef4] pt-5">
       <div className="mb-2.5 flex items-center justify-between gap-3">
-        <p className="m-0 text-xs font-black uppercase tracking-[.14em] text-[#8b9aa8]">{t("impact")}</p>
+        <p className="m-0 text-xs font-bold uppercase tracking-[.14em] text-[#8b9aa8]">{t("impact")}</p>
         <button
           type="button"
           onClick={resetRegion}
           disabled={!regionHasPicks}
-          className="px-1 py-0.5 text-[12.5px] font-extrabold text-[#0b5ea8] underline disabled:cursor-default disabled:text-[#c2ccd6] disabled:no-underline"
+          className="px-1 py-0.5 text-[12.5px] font-bold text-[#065EA4] underline disabled:cursor-default disabled:text-[#c2ccd6] disabled:no-underline"
         >
           {t("reset")}
         </button>
       </div>
       {breakdown.map((b) => (
-        <div key={b.key} className="flex justify-between py-1 text-sm text-[#5d6f80]">
+        <div key={b.key} className="flex justify-between py-1 text-sm text-[#5B6475]">
           <span>{b.name}</span>
           <span dir="ltr" className="whitespace-nowrap">
             {fmt(b.usd)} · {b.qty} {t("unit")}
@@ -395,7 +397,7 @@ export default function ImpactBuilder({
         <strong
           aria-live="polite"
           dir="ltr"
-          className="inline-block min-w-0 truncate text-[clamp(28px,3.2vw,38px)] font-black tabular-nums tracking-[-1px] text-[#14283c] transition-transform duration-200 motion-reduce:transition-none"
+          className="inline-block min-w-0 truncate text-[clamp(28px,3.2vw,38px)] font-bold tabular-nums tracking-[-1px] text-[#1F2842] transition-transform duration-200 motion-reduce:transition-none"
           style={{ transform: `scale(${pulse ? 1.08 : 1})` }}
         >
           {totalLabel}
@@ -405,18 +407,18 @@ export default function ImpactBuilder({
       {allowMonthly && (
         <label
           className={`mb-3.5 flex cursor-pointer items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-3 ${
-            monthly ? "border-[#f0a765] bg-[#fffaf5]" : "border-[#e9eef4] bg-[#fbfcfe]"
+            monthly ? "border-[#f0a765] bg-[#fffaf5]" : "border-[#e9eef4] bg-[#F9F9F9]"
           }`}
         >
           <input
             type="checkbox"
             checked={monthly}
             onChange={() => setMonthly((m) => !m)}
-            className="h-5 w-5 flex-none cursor-pointer accent-[#f07d22]"
+            className="h-5 w-5 flex-none cursor-pointer accent-[#D9520C]"
           />
           <span className="grid gap-0.5 text-start">
             <strong className="text-[14.5px]">{t("monthly")}</strong>
-            <span className="text-[12.5px] text-[#5d6f80]">{t("monthlyNote")}</span>
+            <span className="text-[12.5px] text-[#5B6475]">{t("monthlyNote")}</span>
           </span>
         </label>
       )}
@@ -425,11 +427,13 @@ export default function ImpactBuilder({
         type="button"
         onClick={openCheckout}
         disabled={!canCheckout}
-        className="w-full rounded-full bg-[#f07d22] px-2.5 py-4 text-[17px] font-black text-white shadow-[0_12px_28px_rgba(240,125,34,.28)] transition hover:bg-[#e06f15] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#f07d22] disabled:cursor-not-allowed disabled:bg-[#c6cfd8] disabled:shadow-none"
+        className="flex w-full items-center justify-center gap-2.5 rounded-full bg-[#D9520C] px-2.5 py-4 text-[17px] font-bold text-white shadow-[0_12px_28px_rgba(217,82,12,.3)] transition hover:bg-[#C2490B] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[#D9520C] disabled:cursor-not-allowed disabled:bg-[#c6cfd8] disabled:shadow-none"
       >
+        <Heart className="h-4 w-4 fill-current" aria-hidden />
         {t("cta")}
+        <ChevronLeft className="h-4 w-4 ltr:rotate-180" aria-hidden />
       </button>
-      <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[12.5px] text-[#5d6f80]">
+      <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[12.5px] text-[#5B6475]">
         <ShieldCheck className="h-4 w-4" aria-hidden />
         {t("secure")}
       </p>
@@ -437,19 +441,15 @@ export default function ImpactBuilder({
   );
 
   return (
-    <div className={`relative isolate overflow-x-clip text-[#14283c] ${compact ? "" : "bg-[#fbfcfe] pb-28 lg:pb-[72px]"}`}>
+    <div className={`${showcaseFontVars} relative isolate overflow-x-clip font-[family-name:var(--font-brand)] text-[#1F2842] ${compact ? "" : "bg-[#F9F9F9] pb-28 lg:pb-[72px]"}`}>
       {!compact && <ImpactTexture />}
-      <section className={`mx-auto max-w-[1100px] text-center ${compact ? "" : "px-4 pt-6 sm:pt-9 lg:pt-11"}`}>
-        {!compact && (
-          <h1 className="mb-2.5 text-[clamp(26px,3.8vw,42px)] font-black leading-[1.15] tracking-[-.5px]">{title}</h1>
-        )}
-        {!compact && intro && (
-          <p className="mx-auto mb-6 max-w-[540px] text-[15px] leading-[1.75] text-[#5d6f80] [text-wrap:pretty] sm:mb-7 sm:text-[16.5px]">
-            {intro}
-          </p>
-        )}
-
-        {regions.length > 1 && (
+      {!compact && (
+        <div className="pt-6 sm:pt-9 lg:pt-11">
+          <ImpactWorld regions={regions} regionKey={regionKey} onSelect={selectRegion} intro={intro} />
+        </div>
+      )}
+      <section className={`mx-auto max-w-[1100px] text-center ${compact ? "" : "px-4 pt-8 lg:pt-12"}`}>
+        {compact && regions.length > 1 && (
           <div className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mb-10 [&::-webkit-scrollbar]:hidden">
             <div
               role="tablist"
@@ -466,12 +466,12 @@ export default function ImpactBuilder({
                     aria-selected={selected}
                     aria-disabled={!r.active}
                     onClick={() => selectRegion(r)}
-                    className={`whitespace-nowrap rounded-full px-4 py-2.5 text-[14px] font-extrabold transition sm:px-[22px] sm:text-[14.5px] ${
+                    className={`whitespace-nowrap rounded-full px-4 py-2.5 text-[14px] font-bold transition sm:px-[22px] sm:text-[14.5px] ${
                       !r.active
                         ? "cursor-not-allowed text-[#aab5c0]"
                         : selected
-                          ? "bg-white text-[#0b5ea8] shadow-[0_2px_8px_rgba(20,40,60,.1)]"
-                          : "text-[#6b7c8c] hover:text-[#0b5ea8]"
+                          ? "bg-white text-[#065EA4] shadow-[0_2px_8px_rgba(20,40,60,.1)]"
+                          : "text-[#6b7c8c] hover:text-[#065EA4]"
                     }`}
                   >
                     {pickText(r.name, locale)}
@@ -489,7 +489,7 @@ export default function ImpactBuilder({
           <div className="hidden content-start gap-[34px] lg:grid">{needs.slice(0, half).map((n) => renderCard(n, false))}</div>
 
           {/* Character stays in view while adding: under the navbar on phones, beside the lists on desktop. */}
-          <div className="sticky top-16 z-30 -mx-4 bg-[#fbfcfe]/90 px-4 pb-2 pt-1 backdrop-blur-md sm:-mx-5 sm:px-5 lg:top-[120px] lg:mx-0 lg:flex lg:flex-col lg:items-center lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+          <div className="sticky top-16 z-30 -mx-4 bg-[#F9F9F9]/90 px-4 pb-2 pt-1 backdrop-blur-md sm:-mx-5 sm:px-5 lg:top-[120px] lg:mx-0 lg:flex lg:flex-col lg:items-center lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
             <div className="mx-auto h-[clamp(250px,44svh,440px)] w-full max-w-[360px] lg:h-[clamp(380px,calc(100svh-390px),680px)] lg:max-w-[540px]">
               {stage}
             </div>
@@ -509,15 +509,15 @@ export default function ImpactBuilder({
       {canCheckout && !compact && (
         <div className="fixed inset-x-0 bottom-0 z-[1000] flex items-center justify-between gap-3.5 border-t border-[#e9eef4] bg-white px-[18px] pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_28px_rgba(20,40,60,.1)] lg:hidden">
           <div className="flex min-w-0 flex-col gap-0.5">
-            <span className="whitespace-nowrap text-[12.5px] text-[#5d6f80]">{`${count} ${t("unit")}`}</span>
-            <strong dir="ltr" className="truncate text-[19px] font-black">
+            <span className="whitespace-nowrap text-[12.5px] text-[#5B6475]">{`${count} ${t("unit")}`}</span>
+            <strong dir="ltr" className="truncate text-[19px] font-bold">
               {totalLabel}
             </strong>
           </div>
           <button
             type="button"
             onClick={openCheckout}
-            className="flex-none whitespace-nowrap rounded-full bg-[#f07d22] px-[26px] py-3.5 text-base font-extrabold text-white"
+            className="flex-none whitespace-nowrap rounded-full bg-[#D9520C] px-[26px] py-3.5 text-base font-bold text-white"
           >
             {t("cta")}
           </button>

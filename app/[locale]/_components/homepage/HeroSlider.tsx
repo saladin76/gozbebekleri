@@ -150,14 +150,16 @@ const HeroSlider: React.FC<HeroSliderProps> = ({ initialSlides = [], initialFirs
             </div>
 
             <div className="relative h-full z-20 flex flex-col justify-center items-center text-center px-4 sm:px-6 md:px-8 lg:px-12">
-              <h1
+              {/* Only the first slide is the page's h1; the rest are h2. */}
+              <SlideHeading
+                level={index === 0 ? 1 : 2}
                 className={`text-4xl sm:text-4xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-white mb-3 sm:mb-4 md:mb-6 max-w-xs sm:max-w-md md:max-w-2xl lg:max-w-4xl leading-tight transition-all duration-700 ${
                   current === index ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"
                 }`}
                 style={{ transitionDelay: "200ms" }}
               >
                 {slide.title}
-              </h1>
+              </SlideHeading>
 
               {slide.description && (
                 <p
@@ -223,3 +225,7 @@ const HeroSlider: React.FC<HeroSliderProps> = ({ initialSlides = [], initialFirs
 };
 
 export default HeroSlider;
+
+function SlideHeading({ level, ...rest }: { level: 1 | 2 } & React.HTMLAttributes<HTMLHeadingElement>) {
+  return level === 1 ? <h1 {...rest} /> : <h2 {...rest} />;
+}

@@ -39,7 +39,7 @@ export const LOCALE_SEO: Record<Locale, LocaleSEO> = {
   ar: {
     siteName: "جمعية قرة العيون للإغاثة والتكافل",
     title: "جمعية قرة العيون للإغاثة والتكافل | زكاة، تبرع، صدقة، إغاثة إنسانية",
-    description: "جمعية قرة العيون للإغاثة والتكافل — تبرع لإنقاذ أرواح الأطفال والمرضى السوريين. ادفع زكاتك وصدقتك لعمليات طبية عاجلة، كفالة أيتام، وإغاثة إنسانية شاملة. موثوق منذ 2011.",
+    description: "جمعية قرة العيون للإغاثة والتكافل — طعام وماء وإيواء وعلاج لأطفال غزة والقدس والسودان واليمن وسوريا. ادفع زكاتك وصدقتك ويصلك إيصال رسمي. نعمل منذ 2011.",
     keywords: [
       "جمعية قرة العيون", "تبرع سوريا", "زكاة المال اونلاين", "صدقة جارية",
       "كفالة يتيم", "إغاثة إنسانية سوريا", "تبرع عملية طبية عاجلة", "مساعدة أطفال سوريا",
@@ -351,8 +351,10 @@ export function buildPageMetadata(
   const image = overrides.image ?? OG_IMAGE;
   const alternates = buildHreflang(overrides.path, locale);
 
+  // Titles that already carry the brand name skip the layout template, so it isn't repeated.
+  const hasBrand = /قرة العيون|Gözbebekleri|Gozbebekleri/i.test(overrides.title);
   return {
-    title: overrides.title,
+    title: hasBrand ? { absolute: overrides.title } : overrides.title,
     description: overrides.description,
     keywords: overrides.keywords ?? seo.keywords,
     alternates,

@@ -156,14 +156,14 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
     <div className={`${showcaseFontVars} relative overflow-x-clip bg-[#F9F9F9] pb-24 font-[family-name:var(--font-brand)] text-[#1F2842] lg:pb-0`}>
       {/* Hero: field photo dissolving into the background (brand template K) */}
       <section className="relative border-t border-[#D9DEE6] lg:min-h-[640px]">
-        <div className="relative h-[300px] sm:h-[380px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[56%]">
+        <div className="relative h-[300px] sm:h-[380px] lg:absolute lg:inset-y-0 lg:left-0 lg:h-auto lg:w-[56%] ltr:lg:left-auto ltr:lg:right-0">
           <Image
             src="/zakat/arrival.webp"
             alt=""
             fill
             priority
             sizes="(min-width:1024px) 56vw, 100vw"
-            className="object-cover [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] [object-position:30%_35%] lg:[mask-image:linear-gradient(to_left,transparent_0%,#000_45%)]"
+            className="object-cover [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] [object-position:30%_35%] lg:[mask-image:linear-gradient(to_left,transparent_0%,#000_45%)] ltr:lg:[mask-image:linear-gradient(to_right,transparent_0%,#000_45%)]"
           />
           <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-t from-[#F9F9F9] to-transparent to-30% lg:block" />
         </div>
@@ -209,7 +209,8 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
                     type="button"
                     aria-pressed={i === dest}
                     onClick={() => setDest(i)}
-                    className={`h-[46px] truncate rounded-full border px-1.5 text-[14.5px] transition ${
+                    title={d.title}
+                    className={`min-h-[46px] rounded-[23px] border px-2 py-1.5 text-[13.5px] leading-tight transition ${
                       i === dest ? "border-[#065EA4] bg-[#065EA4] font-semibold text-white" : "border-[#D9DEE6] bg-white text-[#1F2842] hover:border-[#065EA4]/50"
                     }`}
                   >
@@ -248,9 +249,9 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
                 </label>
               </div>
             </div>
-            <button type="button" onClick={openCheckout} disabled={!canPay} className={`${CTA} mt-1 h-[60px] px-4 text-[17px]`}>
+            <button type="button" onClick={openCheckout} disabled={!canPay} className={`${CTA} mt-1 min-h-[60px] px-4 py-3 text-[17px] leading-snug`}>
               <Heart />
-              <span className="truncate">{ctaLabel}</span>
+              <span className="text-center">{ctaLabel}</span>
               <Arrow />
             </button>
             <div className="flex flex-wrap justify-center gap-x-[18px] gap-y-2 text-[13px] text-[#5B6475]">
@@ -488,8 +489,8 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
         </div>
       </section>
 
-      {/* Mobile sticky pay bar */}
-      <div className="fixed inset-x-0 bottom-0 z-[900] flex items-center justify-between gap-3 border-t border-[#D9DEE6] bg-white/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-10px_30px_-18px_rgba(7,67,140,.4)] backdrop-blur lg:hidden">
+      {/* Mobile sticky pay bar (hidden while checkout is open so it never covers the dialog) */}
+      <div className={`fixed inset-x-0 bottom-0 z-[900] ${checkoutOpen ? "hidden" : "flex"} items-center justify-between gap-3 border-t border-[#D9DEE6] bg-white/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-10px_30px_-18px_rgba(7,67,140,.4)] backdrop-blur lg:hidden`}>
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-xs text-[#5B6475]">{destName}</span>
           <b dir="ltr" className="truncate text-right text-lg font-semibold text-[#065EA4]">
@@ -513,6 +514,7 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
             goalType="OPEN"
             initialDonationAmount={payValue}
             oneTimeOnly
+            teamSupportDefault={0}
             authCallbackUrl={typeof window !== "undefined" ? window.location.pathname : undefined}
           />
         ) : (
@@ -524,6 +526,7 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
             categoryImage={categoryImage ?? undefined}
             initialDonationAmount={payValue}
             oneTimeOnly
+            teamSupportDefault={0}
             authCallbackUrl={typeof window !== "undefined" ? window.location.pathname : undefined}
           />
         ))}

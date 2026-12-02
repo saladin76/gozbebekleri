@@ -211,7 +211,8 @@ export default function LiveDonationsGlass() {
   return (
     <div
       className={cn(
-        "fixed bottom-6 z-50 pointer-events-none",
+        // Phones: under the navbar so it never sits on card buttons or sticky pay bars.
+        "fixed top-20 z-50 pointer-events-none md:top-auto md:bottom-6",
         "left-1/2 -translate-x-1/2",
         isRTL
           ? "md:left-6 md:right-auto md:translate-x-0"

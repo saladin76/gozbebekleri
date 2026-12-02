@@ -88,6 +88,8 @@ interface DonationDialogProps {
   oneTimeOnly?: boolean;
   /** Category donation: donate to a category instead of a campaign */
   categoryId?: string;
+  /** Preselected team-support tip (e.g. 0 on zakat, where the tip should be opt-in). */
+  teamSupportDefault?: number | null;
   categoryName?: string;
   categoryImage?: string;
   /** Pre-fill amount (e.g. from QuickDonate) */
@@ -128,6 +130,7 @@ const DonationDialog = ({
   monthlyOnly = false,
   oneTimeOnly = false,
   categoryId = "",
+  teamSupportDefault = null,
   categoryName = "",
   categoryImage,
   initialDonationAmount,
@@ -236,7 +239,7 @@ const DonationDialog = ({
   const [currentStep, setCurrentStep] = useState(0);
   const [donationType, setDonationType] = useState<DonationType | null>(null);
   const [donationAmount, setDonationAmount] = useState<number>(0);
-  const [teamSupport, setTeamSupport] = useState<number | null>(null);
+  const [teamSupport, setTeamSupport] = useState<number | null>(teamSupportDefault);
   const [coverFees, setCoverFees] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CARD");
   // PayFor manual card inputs (use3D === true)

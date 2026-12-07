@@ -10,13 +10,26 @@ import ZakatPage, { type ZakatDestination } from "./_components/ZakatPage";
 export const revalidate = 300;
 
 /** Short destination labels: zakat campaigns are matched to their region by title. */
-const REGIONS: { key: string; match: RegExp; name: Record<string, string> }[] = [
-  { key: "gaza", match: /غزة|gaza|gazze/i, name: { ar: "غزة", en: "Gaza", tr: "Gazze", fr: "Gaza", id: "Gaza", pt: "Gaza", es: "Gaza", de: "Gaza" } },
-  { key: "quds", match: /القدس|quds|jerusalem|kudüs/i, name: { ar: "القدس", en: "Al-Quds", tr: "Kudüs", fr: "Al-Qods", id: "Al-Quds", pt: "Al-Quds", es: "Al-Quds", de: "Al-Quds" } },
-  { key: "sudan", match: /السودان|sudan|soudan|sudão|sudán/i, name: { ar: "السودان", en: "Sudan", tr: "Sudan", fr: "Soudan", id: "Sudan", pt: "Sudão", es: "Sudán", de: "Sudan" } },
-  { key: "yemen", match: /اليمن|yemen|yémen|iémen|jemen/i, name: { ar: "اليمن", en: "Yemen", tr: "Yemen", fr: "Yémen", id: "Yaman", pt: "Iêmen", es: "Yemen", de: "Jemen" } },
-  { key: "syria", match: /سوريا|syria|suriye|syrie|síria|siria|syrien/i, name: { ar: "سوريا", en: "Syria", tr: "Suriye", fr: "Syrie", id: "Suriah", pt: "Síria", es: "Siria", de: "Syrien" } },
+const REGIONS: { key: string; match: RegExp; name: Record<string, string>; order?: number }[] = [
+  { key: "gaza", match: /غزة|gaza|gazze/i, name: { ar: "غزة", en: "Gaza", tr: "Gazze", fr: "Gaza", id: "Gaza", pt: "Gaza", es: "Gaza", de: "Gaza" }, order: 0 },
+  { key: "quds", match: /القدس|quds|jerusalem|kudüs|jer/i, name: { ar: "القدس", en: "Al-Quds", tr: "Kudüs", fr: "Al-Qods", id: "Al-Quds", pt: "Al-Quds", es: "Al-Quds", de: "Al-Quds" }, order: 1 },
+  { key: "sudan", match: /السودان|sudan|soudan|sudão|sudán/i, name: { ar: "السودان", en: "Sudan", tr: "Sudan", fr: "Soudan", id: "Sudan", pt: "Sudão", es: "Sudán", de: "Sudan" }, order: 2 },
+  { key: "yemen", match: /اليمن|yemen|yémen|iémen|jemen/i, name: { ar: "اليمن", en: "Yemen", tr: "Yemen", fr: "Yémen", id: "Yaman", pt: "Iêmen", es: "Yemen", de: "Jemen" }, order: 3 },
+  { key: "syria", match: /سوريا|syria|suriye|syrie|síria|siria|syrien/i, name: { ar: "سوريا", en: "Syria", tr: "Suriye", fr: "Syrie", id: "Suriah", pt: "Síria", es: "Siria", de: "Syrien" }, order: 4 },
 ];
+
+/**
+ * Extract region name from campaign title by looking for region keywords at the end.
+ * Handles patterns like "ادفع زكاتك للقدس" or "Zakat for Gaza"
+ */
+function extractRegionName(title: string, locale: string): { key: string; name: string } | null {
+  // Find matching region
+  const region = REGIONS.find((r) => r.match.test(title));
+  if (region) {
+    return { key: region.key, name: region.name[locale] || region.name.en };
+  }
+  return null;
+}
 
 /**
  * Loads the zakat category (slug "zakat", or ZAKAT_CATEGORY_SLUG) and its active campaigns,
@@ -41,9 +54,13 @@ async function loadZakat(locale: string) {
   const destinations: (ZakatDestination & { order: number })[] = (campaigns as Row[]).map((c) => {
     const ct = pickTranslation(c.translations, locale);
     const full = ct?.title || c.title;
-    const i = REGIONS.findIndex((r) => r.match.test(c.title) || r.match.test(full));
-    const short = i >= 0 ? REGIONS[i].name[locale] || REGIONS[i].name.en : full;
-    return { id: c.id, title: short, image: ct?.image || c.images[0] || null, order: i >= 0 ? i : 99 };
+
+    // Try to extract region name (handles both direct matches and patterns like "ادفع زكاتك للقدس")
+    const regionMatch = extractRegionName(c.title, locale) || extractRegionName(full, locale);
+    const short = regionMatch ? regionMatch.name : full;
+    const regionIndex = regionMatch ? REGIONS.findIndex((r) => r.key === regionMatch.key) : -1;
+
+    return { id: c.id, title: short, image: ct?.image || c.images[0] || null, order: regionIndex >= 0 ? regionIndex : 99 };
   });
   destinations.sort((a, b) => a.order - b.order);
   return { id: category.id, name: tr?.name || category.name, image: category.image || null, destinations };

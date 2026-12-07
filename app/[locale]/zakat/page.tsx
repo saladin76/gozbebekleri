@@ -20,8 +20,9 @@ const REGIONS: { key: string; match: RegExp; name: Record<string, string> }[] = 
   { key: "gaza", match: /غزة|gaza|gazze/i, name: { ar: "غزة", en: "Gaza", tr: "Gazze", fr: "Gaza", id: "Gaza", pt: "Gaza", es: "Gaza", de: "Gaza" } },
   { key: "quds", match: /قدس|quds|qods|jerusalem|kud(ü|u)s/i, name: { ar: "القدس", en: "Al-Quds", tr: "Kudüs", fr: "Al-Qods", id: "Al-Quds", pt: "Al-Quds", es: "Al-Quds", de: "Al-Quds" } },
   { key: "sudan", match: /سودان|sudan|soudan|sud(ã|á)n/i, name: { ar: "السودان", en: "Sudan", tr: "Sudan", fr: "Soudan", id: "Sudan", pt: "Sudão", es: "Sudán", de: "Sudan" } },
-  { key: "yemen", match: /يمن|yemen|y(é|e)men|i(ê|e)men|jemen/i, name: { ar: "اليمن", en: "Yemen", tr: "Yemen", fr: "Yémen", id: "Yaman", pt: "Iêmen", es: "Yemen", de: "Jemen" } },
   { key: "syria", match: /سوري|syria|suriye|syrie|s(í|i)ria|syrien/i, name: { ar: "سوريا", en: "Syria", tr: "Suriye", fr: "Syrie", id: "Suriah", pt: "Síria", es: "Siria", de: "Syrien" } },
+  { key: "yemen", match: /يمن|yemen|y(é|e)men|i(ê|e)men|jemen/i, name: { ar: "اليمن", en: "Yemen", tr: "Yemen", fr: "Yémen", id: "Yaman", pt: "Iêmen", es: "Yemen", de: "Jemen" } },
+  { key: "africa", match: /فريقيا|africa|afrika|afrique|(á|a)frica/i, name: { ar: "أفريقيا", en: "Africa", tr: "Afrika", fr: "Afrique", id: "Afrika", pt: "África", es: "África", de: "Afrika" } },
 ];
 
 /**

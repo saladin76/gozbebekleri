@@ -1012,7 +1012,21 @@
     "monthly": "Make this donation monthly",
     "monthlyNote": "Renews automatically each month, cancel any time",
     "perMonth": "per month",
-    "ratesLoading": "Loading prices…"
+    "ratesLoading": "Loading prices…",
+    "hello": "I'm {name}. Pick what I need.",
+    "helloNoName": "Pick what I need.",
+    "allDone": "You covered everything. Thank you.",
+    "saysDefault": "It reached me. Thank you.",
+    "says": {
+      "clothing": "You kept me warm.",
+      "food": "I ate today.",
+      "water": "I drank clean water.",
+      "milk": "The milk arrived.",
+      "shelter": "I have a roof tonight.",
+      "education": "I'm back at school.",
+      "medicine": "The medicine reached me.",
+      "psych": "I laughed today."
+    }
   },
   "ImpactWorld": {
     "eyebrow": "Make an impact",
@@ -1027,7 +1041,7 @@
     "metaDescription": "Calculate your zakat and pay it to those entitled in Gaza, Al-Quds, Sudan, Yemen and Syria. Spent in the eight categories, with an official receipt.",
     "eyebrow": "Zakat service",
     "title": "Give <or>your zakat</or><br></br><sub>we deliver it to those entitled</sub>",
-    "intro": "Choose the country and amount. We spend it in the eight lawful categories, and you get an official receipt with the amount and destination.",
+    "intro": "Pick one or more cities and set an amount for each. We spend it on the eight shar'i categories, and you get an official receipt itemising it.",
     "stat1": "destinations to choose",
     "stat2": "zakat rate",
     "stat3": "lawful categories",
@@ -1035,7 +1049,6 @@
     "destination": "Destination",
     "amount": "Amount",
     "amountAria": "Zakat amount in {currency}",
-    "greatestNeed": "Greatest need",
     "cta": "Give {amount} · {dest}",
     "secure": "Secure, encrypted payment",
     "receipt": "Official receipt",
@@ -1117,6 +1130,12 @@
     "coversTitle": "This amount provides",
     "covMeal": "meals",
     "covWater": "clean water rations",
-    "covShelter": "shelter and heating"
+    "covShelter": "shelter and heating",
+    "pickHint": "Choose one or more cities above",
+    "amountFor": "Zakat amount for {city} in {currency}",
+    "removeCity": "Remove {city}",
+    "total": "Total",
+    "cities": "{count, plural, one {# city} other {# cities}}",
+    "ctaMulti": "Give {amount} · {count, plural, one {# city} other {# cities}}"
   }
 }

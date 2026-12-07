@@ -7,8 +7,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCurrency } from "@/context/CurrencyContext";
 import { showcaseFontVars } from "@/lib/fonts/showcase";
 
-// Stripe + dialog load only when the donor opens checkout.
-const DonationDialog = dynamic(() => import("@/components/DonationDialog"), { ssr: false });
+// Stripe + dialog load only when the donor opens checkout. The cart dialog is used
+// because one zakat payment can cover several cities at once.
+const CartPaymentDialog = dynamic(() => import("@/components/CartPaymentDialog"), { ssr: false });
 
 export type ZakatDestination = { id: string; title: string; image?: string | null };
 
@@ -82,6 +83,24 @@ function Arrow() {
   );
 }
 
+/** Checkbox mark on a destination chip, so multi-select reads as multi-select. */
+function Tick({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={`flex h-[17px] w-[17px] flex-none items-center justify-center rounded-full border transition ${
+        on ? "border-white bg-white" : "border-[#C3CBD6] bg-transparent"
+      }`}
+    >
+      {on && (
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#065EA4" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 6L9 17l-5-5" />
+        </svg>
+      )}
+    </span>
+  );
+}
+
 /** Rich-text tags: <or> orange key word with brush underline, <lt> light second tone, <br></br>. */
 const or = (c: ReactNode) => (
   <span className="relative inline-block text-[#FC6A1C]">
@@ -97,7 +116,9 @@ const br = () => <br />;
 const CTA =
   "flex items-center justify-center gap-2.5 rounded-full bg-[#D9520C] font-bold text-white shadow-[0_14px_30px_-14px_rgba(217,82,12,.7)] transition hover:brightness-105 disabled:opacity-50";
 
-export default function ZakatPage({ categoryId, categoryName, categoryImage, destinations }: Props) {
+// categoryId / categoryName / categoryImage are still accepted (the page passes them) but
+// are no longer read: every donation now goes to a named city, not to the category.
+export default function ZakatPage({ destinations }: Props) {
   const t = useTranslations("ZakatPage");
   const locale = useLocale();
   const { convertToCurrency } = useCurrency();
@@ -114,16 +135,46 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
     return Math.max(step, Math.round(v / step) * step);
   };
 
-  // Destination 0 = "where need is greatest" (category donation); then one per zakat campaign.
-  const dests = [{ id: "", title: t("greatestNeed"), image: categoryImage }, ...destinations];
-  const [dest, setDest] = useState(0);
-  const [amount, setAmount] = useState<string>("");
+  // One destination per zakat campaign. The donor may pick several and give each its own
+  // amount; they are paid together in a single transaction through the cart endpoint.
+  const dests = destinations;
   const presets = PRESETS_USD.map(niceLocal);
-  const payValue = amount === "" ? niceLocal(DEFAULT_USD) : Math.max(0, Number(amount) || 0);
+  const defaultAmount = niceLocal(DEFAULT_USD);
+  // campaign id -> amount exactly as typed ("" means "use the default"). Key order is pick order.
+  const [picks, setPicks] = useState<Record<string, string>>(() => (dests[0] ? { [dests[0].id]: "" } : {}));
+  // The row the preset buttons and the calculator write to: the last one touched.
+  const [activeId, setActiveId] = useState<string>(dests[0]?.id ?? "");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const payRef = useRef<HTMLDivElement>(null);
-  const destName = dests[dest]?.title ?? "";
-  const canPay = payValue > 0 && (dest > 0 || !!categoryId);
+
+  const pickedIds = Object.keys(picks);
+  const amountOf = (id: string) => (picks[id] ? Math.max(0, Number(picks[id]) || 0) : defaultAmount);
+  // A city left at zero is not charged, so it is not counted or billed either.
+  const payableIds = pickedIds.filter((id) => amountOf(id) > 0);
+  const total = payableIds.reduce((sum, id) => sum + amountOf(id), 0);
+  const canPay = payableIds.length > 0;
+  const nameOf = (id: string) => dests.find((d) => d.id === id)?.title ?? "";
+
+  const toggle = (id: string) => {
+    const next = { ...picks };
+    if (id in next) delete next[id];
+    else next[id] = "";
+    setPicks(next);
+    setActiveId(id in next ? id : Object.keys(next)[0] ?? "");
+  };
+  const setAmountFor = (id: string, v: string) => setPicks((p) => ({ ...p, [id]: v }));
+
+  // One cart line per chosen city; CartPaymentDialog charges the total once.
+  const cartItems = payableIds.map((id) => {
+    const d = dests.find((x) => x.id === id);
+    const amt = amountOf(id);
+    return {
+      id: `zakat-${id}`,
+      amount: amt,
+      amountUSD: rate > 0 ? amt / rate : amt,
+      campaign: { id, title: d?.title ?? "", images: d?.image ? [d.image] : [] },
+    };
+  });
 
   // Calculator (donor currency).
   const [vals, setVals] = useState<string[]>(["", "", "", "", ""]);
@@ -143,13 +194,22 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
   const faqs = [0, 1, 2, 3, 4].map((i) => ({ q: t(`faq.q${i}`), a: t(`faq.a${i}`) }));
 
   const usePay = () => {
-    if (zakat > 0) setAmount(String(Math.round(zakat)));
+    // The calculator produces one figure; it lands on the row in focus, which the
+    // donor can then split across the other cities by hand.
+    const target = activeId || pickedIds[0] || dests[0]?.id || "";
+    if (zakat > 0 && target) {
+      setPicks((p) => ({ ...p, [target]: String(Math.round(zakat)) }));
+      setActiveId(target);
+    }
     payRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   const openCheckout = () => {
     if (canPay) setCheckoutOpen(true);
   };
-  const ctaLabel = t("cta", { amount: money(payValue), dest: destName });
+  const ctaLabel =
+    payableIds.length === 1
+      ? t("cta", { amount: money(total), dest: nameOf(payableIds[0]) })
+      : t("ctaMulti", { amount: money(total), count: payableIds.length });
 
 
   return (
@@ -203,51 +263,97 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
             <div className="flex flex-col gap-2.5">
               <span className="text-[13px] font-semibold text-[#5B6475]">{t("destination")}</span>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {dests.map((d, i) => (
-                  <button
-                    key={d.id || "all"}
-                    type="button"
-                    aria-pressed={i === dest}
-                    onClick={() => setDest(i)}
-                    title={d.title}
-                    className={`min-h-[46px] rounded-[23px] border px-2 py-1.5 text-[13.5px] leading-tight transition ${
-                      i === dest ? "border-[#065EA4] bg-[#065EA4] font-semibold text-white" : "border-[#D9DEE6] bg-white text-[#1F2842] hover:border-[#065EA4]/50"
-                    }`}
-                  >
-                    {d.title}
-                  </button>
-                ))}
+                {dests.map((d) => {
+                  const on = d.id in picks;
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggle(d.id)}
+                      title={d.title}
+                      className={`flex min-h-[46px] items-center justify-center gap-1.5 rounded-[23px] border px-2 py-1.5 text-[13.5px] leading-tight transition ${
+                        on ? "border-[#065EA4] bg-[#065EA4] font-semibold text-white" : "border-[#D9DEE6] bg-white text-[#1F2842] hover:border-[#065EA4]/50"
+                      }`}
+                    >
+                      <Tick on={on} />
+                      {d.title}
+                    </button>
+                  );
+                })}
               </div>
             </div>
+
             <div className="flex min-w-0 flex-col gap-2.5">
               <span className="text-[13px] font-semibold text-[#5B6475]">{t("amount")}</span>
-              <div className="flex flex-wrap gap-2">
-                {presets.map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setAmount(String(v))}
-                    aria-pressed={v === payValue}
-                    className={`h-[50px] min-w-[76px] flex-1 rounded-full border px-3 text-base transition sm:flex-none ${
-                      v === payValue ? "border-[#065EA4] bg-[#EEF4FB] font-bold text-[#065EA4]" : "border-[#D9DEE6] bg-white text-[#1F2842] hover:border-[#065EA4]/50"
-                    }`}
-                  >
-                    <bdi>{nf.format(v)}</bdi>
-                  </button>
-                ))}
-                <label className="flex h-[50px] min-w-[120px] flex-[1_1_120px] items-center gap-1.5 rounded-full border border-[#D9DEE6] bg-[#F9F9F9] px-4 focus-within:border-[#065EA4]">
-                  <b className="text-[13px] text-[#065EA4]">{currency}</b>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    min={0}
-                    value={amount === "" ? payValue : amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    aria-label={t("amountAria", { currency })}
-                    className="min-w-0 flex-1 border-0 bg-transparent text-left text-lg font-bold text-[#1F2842] outline-none"
-                  />
-                </label>
-              </div>
+              {pickedIds.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-[#D9DEE6] px-4 py-5 text-center text-[13.5px] text-[#5B6475]">{t("pickHint")}</p>
+              ) : (
+                <>
+                  {/* One row per chosen city, each with its own amount. */}
+                  <div className="flex flex-col gap-2">
+                    {pickedIds.map((id) => (
+                      <div
+                        key={id}
+                        className={`flex min-w-0 items-center gap-2 rounded-2xl border px-3 py-2 transition ${
+                          id === activeId ? "border-[#065EA4] bg-[#F4F8FD]" : "border-[#D9DEE6] bg-white"
+                        }`}
+                      >
+                        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#1F2842]">{nameOf(id)}</span>
+                        <label className="flex h-[44px] w-[150px] flex-none items-center gap-1.5 rounded-full border border-[#D9DEE6] bg-[#F9F9F9] px-3 focus-within:border-[#065EA4]">
+                          <b className="text-[12px] text-[#065EA4]">{currency}</b>
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            min={0}
+                            value={picks[id] === "" ? defaultAmount : picks[id]}
+                            onChange={(e) => setAmountFor(id, e.target.value)}
+                            onFocus={() => setActiveId(id)}
+                            aria-label={t("amountFor", { city: nameOf(id), currency })}
+                            className="min-w-0 flex-1 border-0 bg-transparent text-left text-base font-bold text-[#1F2842] outline-none"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => toggle(id)}
+                          aria-label={t("removeCity", { city: nameOf(id) })}
+                          className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[#5B6475] transition hover:bg-[#F0F2F5] hover:text-[#1F2842]"
+                        >
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                            <path d="M6 6l12 12M18 6L6 18" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Presets fill the row in focus. */}
+                  <div className="flex flex-wrap gap-2">
+                    {presets.map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => activeId && setAmountFor(activeId, String(v))}
+                        aria-pressed={!!activeId && amountOf(activeId) === v}
+                        className={`h-[44px] min-w-[76px] flex-1 rounded-full border px-3 text-[15px] transition sm:flex-none ${
+                          !!activeId && amountOf(activeId) === v
+                            ? "border-[#065EA4] bg-[#EEF4FB] font-bold text-[#065EA4]"
+                            : "border-[#D9DEE6] bg-white text-[#1F2842] hover:border-[#065EA4]/50"
+                        }`}
+                      >
+                        <bdi>{nf.format(v)}</bdi>
+                      </button>
+                    ))}
+                  </div>
+
+                  {payableIds.length > 1 && (
+                    <div className="flex items-center justify-between rounded-2xl bg-[#F4F8FD] px-4 py-2.5">
+                      <span className="text-[13px] font-semibold text-[#5B6475]">{t("total")}</span>
+                      <b dir="ltr" className="text-lg font-bold text-[#065EA4]">{money(total)}</b>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
             <button type="button" onClick={openCheckout} disabled={!canPay} className={`${CTA} mt-1 min-h-[60px] px-4 py-3 text-[17px] leading-snug`}>
               <Heart />
@@ -492,9 +598,11 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
       {/* Mobile sticky pay bar (hidden while checkout is open so it never covers the dialog) */}
       <div className={`fixed inset-x-0 bottom-0 z-[900] ${checkoutOpen ? "hidden" : "flex"} items-center justify-between gap-3 border-t border-[#D9DEE6] bg-white/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 shadow-[0_-10px_30px_-18px_rgba(7,67,140,.4)] backdrop-blur lg:hidden`}>
         <div className="flex min-w-0 flex-col">
-          <span className="truncate text-xs text-[#5B6475]">{destName}</span>
+          <span className="truncate text-xs text-[#5B6475]">
+            {payableIds.length === 0 ? t("pickHint") : payableIds.length === 1 ? nameOf(payableIds[0]) : t("cities", { count: payableIds.length })}
+          </span>
           <b dir="ltr" className="truncate text-right text-lg font-semibold text-[#065EA4]">
-            {money(payValue)}
+            {money(total)}
           </b>
         </div>
         <button type="button" onClick={openCheckout} disabled={!canPay} className={`${CTA} h-12 flex-none px-5`}>
@@ -503,33 +611,19 @@ export default function ZakatPage({ categoryId, categoryName, categoryImage, des
         </button>
       </div>
 
-      {checkoutOpen &&
-        (dest > 0 ? (
-          <DonationDialog
-            isOpen
-            onClose={() => setCheckoutOpen(false)}
-            campaignId={dests[dest].id}
-            campaignTitle={destName}
-            campaignImage={dests[dest].image ?? undefined}
-            goalType="OPEN"
-            initialDonationAmount={payValue}
-            oneTimeOnly
-            teamSupportDefault={0}
-            authCallbackUrl={typeof window !== "undefined" ? window.location.pathname : undefined}
-          />
-        ) : (
-          <DonationDialog
-            isOpen
-            onClose={() => setCheckoutOpen(false)}
-            categoryId={categoryId ?? undefined}
-            categoryName={categoryName}
-            categoryImage={categoryImage ?? undefined}
-            initialDonationAmount={payValue}
-            oneTimeOnly
-            teamSupportDefault={0}
-            authCallbackUrl={typeof window !== "undefined" ? window.location.pathname : undefined}
-          />
-        ))}
+      {checkoutOpen && (
+        // One charge covering every chosen city. teamSupportDefault={0} keeps the
+        // zakat itself whole: nothing is added on top of it by default.
+        <CartPaymentDialog
+          isOpen
+          onClose={() => setCheckoutOpen(false)}
+          cartItems={cartItems}
+          guestMode
+          teamSupportDefault={0}
+          onSuccess={() => setCheckoutOpen(false)}
+          authCallbackUrl={typeof window !== "undefined" ? window.location.pathname : undefined}
+        />
+      )}
     </div>
   );
 }

@@ -72,6 +72,12 @@ interface CartPaymentDialogProps {
   guestMode?: boolean;
   authCallbackUrl?: string;
   onAuthCheckpoint?: () => void;
+  /**
+   * Fixes the team-support amount and hides its step. Zakat passes 0: the
+   * money is owed to the eight shar'i categories, so nothing may be added on
+   * top of it by default. Omit it everywhere else to keep the normal step.
+   */
+  teamSupportDefault?: number | null;
 }
 
 const CartPaymentDialog = ({
@@ -81,7 +87,9 @@ const CartPaymentDialog = ({
   guestMode = false,
   authCallbackUrl,
   onAuthCheckpoint,
+  teamSupportDefault = null,
 }: CartPaymentDialogProps) => {
+  const teamSupportFixed = teamSupportDefault != null;
   const amount = cartItems.reduce((sum, item) => sum + (item.amount ?? item.amountUSD), 0);
   const t = useTranslations("DonationDialog");
   const tAuth = useTranslations("SignInDialog");
@@ -109,7 +117,8 @@ const CartPaymentDialog = ({
   // Trimmed flow for higher conversion: cover-fees folded into teamSupport,
   // sign-in step removed (guests skip auth, authed users keep going).
   const STEPS = [
-    { title: t("teamSupport"),    subtitle: t("teamSupportDesc") },
+    // Skipped when the caller fixes the amount (zakat passes 0).
+    ...(teamSupportFixed ? [] : [{ title: t("teamSupport"), subtitle: t("teamSupportDesc") }]),
     { title: t("confirmation"),   subtitle: t("confirmationDesc") },
     { title: t("paymentInfo"),    subtitle: t("paymentInfoDesc") },
   ];
@@ -134,7 +143,7 @@ const CartPaymentDialog = ({
 
   // ── state ──────────────────────────────────────────────────────────────
   const [currentStep, setCurrentStep]     = useState(0);
-  const [teamSupport, setTeamSupport]     = useState<number | null>(null);
+  const [teamSupport, setTeamSupport]     = useState<number | null>(teamSupportDefault);
   const [coverFees,   setCoverFees]       = useState(false);
   const paymentMethod = "CARD";
   // PayFor manual card inputs (use3D === true)
@@ -308,7 +317,8 @@ const CartPaymentDialog = ({
         return;
       }
 
-      if (typeof resume.teamSupport === "number") setTeamSupport(resume.teamSupport);
+      // A caller-fixed amount wins over whatever an abandoned checkout stored.
+      if (!teamSupportFixed && typeof resume.teamSupport === "number") setTeamSupport(resume.teamSupport);
       if (typeof resume.coverFees === "boolean") setCoverFees(resume.coverFees);
 
       const paymentStep = STEPS.findIndex((step) => step.title === t("paymentInfo"));

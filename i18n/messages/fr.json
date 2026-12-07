@@ -1012,7 +1012,21 @@
     "monthly": "Rendre ce don mensuel",
     "monthlyNote": "Renouvelé automatiquement chaque mois, annulable à tout moment",
     "perMonth": "par mois",
-    "ratesLoading": "Chargement des prix…"
+    "ratesLoading": "Chargement des prix…",
+    "hello": "Je suis {name}. Choisis ce qu'il me faut.",
+    "helloNoName": "Choisis ce qu'il me faut.",
+    "allDone": "Tu as tout couvert. Merci.",
+    "saysDefault": "Je l'ai reçu. Merci.",
+    "says": {
+      "clothing": "Tu m'as réchauffée.",
+      "food": "J'ai mangé aujourd'hui.",
+      "water": "J'ai bu de l'eau propre.",
+      "milk": "Le lait est arrivé.",
+      "shelter": "J'ai un toit ce soir.",
+      "education": "Je suis retournée à l'école.",
+      "medicine": "Le médicament est arrivé.",
+      "psych": "J'ai ri aujourd'hui."
+    }
   },
   "ImpactWorld": {
     "eyebrow": "Laissez une trace",
@@ -1027,7 +1041,7 @@
     "metaDescription": "Calculez votre zakat et versez-la à ceux qui y ont droit : vous choisissez le pays, nous la dépensons dans ses huit catégories légales et vous recevez un reçu officiel.",
     "eyebrow": "Service zakat",
     "title": "Versez <or>votre zakat</or><br></br><sub>nous la remettons aux ayants droit</sub>",
-    "intro": "Choisissez le pays et le montant. Nous la dépensons dans les huit catégories légales, et vous recevez un reçu officiel avec le montant et la destination.",
+    "intro": "Choisissez une ou plusieurs villes et fixez un montant pour chacune. Nous l'affectons aux huit catégories légales et vous recevez un reçu officiel détaillé.",
     "stat1": "destinations au choix",
     "stat2": "taux de la zakat",
     "stat3": "catégories légales",
@@ -1035,7 +1049,6 @@
     "destination": "Destination",
     "amount": "Montant",
     "amountAria": "Montant de la zakat en {currency}",
-    "greatestNeed": "Là où le besoin est le plus grand",
     "cta": "Verser {amount} · {dest}",
     "secure": "Paiement sécurisé et chiffré",
     "receipt": "Reçu officiel",
@@ -1117,6 +1130,12 @@
     "coversTitle": "Ce montant fournit",
     "covMeal": "repas",
     "covWater": "rations d’eau potable",
-    "covShelter": "abris et chauffage"
+    "covShelter": "abris et chauffage",
+    "pickHint": "Choisissez une ou plusieurs villes ci-dessus",
+    "amountFor": "Montant de la zakat pour {city} en {currency}",
+    "removeCity": "Retirer {city}",
+    "total": "Total",
+    "cities": "{count, plural, one {# ville} other {# villes}}",
+    "ctaMulti": "Donner {amount} · {count, plural, one {# ville} other {# villes}}"
   }
 }

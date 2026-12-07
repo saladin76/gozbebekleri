@@ -1012,7 +1012,21 @@
     "monthly": "Bu bağışı aylık yap",
     "monthlyNote": "Her ay otomatik yenilenir, istediğiniz zaman durdurabilirsiniz",
     "perMonth": "aylık",
-    "ratesLoading": "Fiyatlar yükleniyor…"
+    "ratesLoading": "Fiyatlar yükleniyor…",
+    "hello": "Ben {name}. Neye ihtiyacım var, seç.",
+    "helloNoName": "Neye ihtiyacım var, seç.",
+    "allDone": "Her şeyi karşıladın. Teşekkürler.",
+    "saysDefault": "Bana ulaştı. Teşekkürler.",
+    "says": {
+      "clothing": "Beni ısıttın.",
+      "food": "Bugün karnım doydu.",
+      "water": "Temiz su içtim.",
+      "milk": "Süt geldi.",
+      "shelter": "Bu gece başımda çatı var.",
+      "education": "Okula döndüm.",
+      "medicine": "İlacım geldi.",
+      "psych": "Bugün güldüm."
+    }
   },
   "ImpactWorld": {
     "eyebrow": "Bir iz bırak",
@@ -1027,7 +1041,7 @@
     "metaDescription": "Zekâtını hesapla; Gazze, Kudüs, Sudan, Yemen ve Suriye’deki hak sahiplerine ulaştıralım. Sekiz alanda harcanır, resmi makbuz gönderilir.",
     "eyebrow": "Zekât hizmeti",
     "title": "<or>Zekâtını</or> ver<br></br><sub>hak sahiplerine ulaştıralım</sub>",
-    "intro": "Ülkeyi ve tutarı seç. Sekiz meşru alanda harcarız; tutar ve bölgeyi gösteren resmi makbuz gönderilir.",
+    "intro": "Bir veya daha fazla şehir seç ve her biri için tutar belirle. Sekiz meşru alanda harcarız; dökümü gösteren resmî makbuz gönderilir.",
     "stat1": "seçebileceğin bölge",
     "stat2": "zekât oranı",
     "stat3": "meşru alan",
@@ -1035,7 +1049,6 @@
     "destination": "Bölge",
     "amount": "Tutar",
     "amountAria": "{currency} cinsinden zekât tutarı",
-    "greatestNeed": "En çok ihtiyaç olan yer",
     "cta": "{amount} ver · {dest}",
     "secure": "Güvenli, şifreli ödeme",
     "receipt": "Resmi makbuz",
@@ -1117,6 +1130,12 @@
     "coversTitle": "Bu tutarla sağlanır",
     "covMeal": "öğün yemek",
     "covWater": "temiz su payı",
-    "covShelter": "barınma ve ısınma"
+    "covShelter": "barınma ve ısınma",
+    "pickHint": "Yukarıdan bir veya daha fazla şehir seç",
+    "amountFor": "{city} için zekât tutarı ({currency})",
+    "removeCity": "{city} şehrini kaldır",
+    "total": "Toplam",
+    "cities": "{count} şehir",
+    "ctaMulti": "{amount} ver · {count} şehir"
   }
 }

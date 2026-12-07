@@ -1012,7 +1012,21 @@
     "monthly": "Hacer esta donación mensual",
     "monthlyNote": "Se renueva automáticamente cada mes, cancela cuando quieras",
     "perMonth": "al mes",
-    "ratesLoading": "Cargando precios…"
+    "ratesLoading": "Cargando precios…",
+    "hello": "Soy {name}. Elige lo que necesito.",
+    "helloNoName": "Elige lo que necesito.",
+    "allDone": "Lo cubriste todo. Gracias.",
+    "saysDefault": "Me llegó. Gracias.",
+    "says": {
+      "clothing": "Me abrigaste.",
+      "food": "Hoy comí.",
+      "water": "Bebí agua limpia.",
+      "milk": "Llegó la leche.",
+      "shelter": "Esta noche tengo techo.",
+      "education": "Volví a la escuela.",
+      "medicine": "Me llegó la medicina.",
+      "psych": "Hoy me reí."
+    }
   },
   "ImpactWorld": {
     "eyebrow": "Deja huella",
@@ -1027,7 +1041,7 @@
     "metaDescription": "Calcula tu zakat y entrégalo a quien tiene derecho: tú eliges el país, lo destinamos a sus ocho categorías legítimas y recibes un recibo oficial.",
     "eyebrow": "Servicio de zakat",
     "title": "Paga <or>tu zakat</or><br></br><sub>lo entregamos a quien tiene derecho</sub>",
-    "intro": "Elige el país y el importe. Lo destinamos a las ocho categorías legítimas y recibes un recibo oficial con importe y destino.",
+    "intro": "Elige una o más ciudades y fija un importe para cada una. Lo destinamos a las ocho categorías legales y recibes un recibo oficial detallado.",
     "stat1": "destinos a elegir",
     "stat2": "tasa del zakat",
     "stat3": "categorías legítimas",
@@ -1035,7 +1049,6 @@
     "destination": "Destino",
     "amount": "Importe",
     "amountAria": "Importe del zakat en {currency}",
-    "greatestNeed": "Donde más se necesita",
     "cta": "Pagar {amount} · {dest}",
     "secure": "Pago seguro y cifrado",
     "receipt": "Recibo oficial",
@@ -1117,6 +1130,12 @@
     "coversTitle": "Este importe proporciona",
     "covMeal": "comidas",
     "covWater": "raciones de agua potable",
-    "covShelter": "refugio y calefacción"
+    "covShelter": "refugio y calefacción",
+    "pickHint": "Elige una o más ciudades arriba",
+    "amountFor": "Importe del zakat para {city} en {currency}",
+    "removeCity": "Quitar {city}",
+    "total": "Total",
+    "cities": "{count, plural, one {# ciudad} other {# ciudades}}",
+    "ctaMulti": "Dar {amount} · {count, plural, one {# ciudad} other {# ciudades}}"
   }
 }

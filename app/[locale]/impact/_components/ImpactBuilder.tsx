@@ -3,9 +3,9 @@
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { impactRegionPath, impactRegionFromPath, resolveImpactRegion } from "@/lib/impact/routing";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import ImpactWorld from "./ImpactWorld";
+import { girlName } from "@/lib/impact/persona";
 import { showcaseFontVars } from "@/lib/fonts/showcase";
 import { ChevronLeft, Heart, Minus, Plus, ShieldCheck } from "lucide-react";
 import DonationDialog from "@/components/DonationDialog";
@@ -126,7 +126,34 @@ export default function ImpactBuilder({
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [pulse, setPulse] = useState(false);
 
+  // The girl's line, floating above her: she greets by name, then reacts to each
+  // need added. Orange, no bubble — the picture carries it.
+  const [said, setSaid] = useState<string | null>(null);
+  const sayTimer = useRef<number | null>(null);
+  const say = useCallback((line: string) => {
+    setSaid(line);
+    if (sayTimer.current) window.clearTimeout(sayTimer.current);
+    sayTimer.current = window.setTimeout(() => setSaid(null), 2800);
+  }, []);
+  useEffect(() => () => { if (sayTimer.current) window.clearTimeout(sayTimer.current); }, []);
+  // next-intl throws on a missing key in dev and echoes the path in production;
+  // a need the dashboard added later has no line of its own, so fall back.
+  const line = (key: string, fallback: string, values?: Record<string, string>) => {
+    try {
+      const v = t(key, values);
+      return !v || v.includes("ImpactBuilder.") ? fallback : v;
+    } catch {
+      return fallback;
+    }
+  };
+
   const region = regions.find((r) => r.key === regionKey) ?? regions[0];
+  // Greet whenever the visitor lands on a girl.
+  useEffect(() => {
+    const name = girlName(regionKey, locale);
+    say(name ? line("hello", "", { name }) : line("helloNoName", ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [regionKey, locale]);
   const needByKey = useMemo(() => new Map(needs.map((n) => [n.key, n])), [needs]);
   const activeRegionKeys = useMemo(() => new Set(regions.filter((r) => r.active).map((r) => r.key)), [regions]);
 
@@ -183,6 +210,12 @@ export default function ImpactBuilder({
     });
     setPulse(true);
     window.setTimeout(() => setPulse(false), 180);
+    if (delta > 0) {
+      const name = girlName(regionKey, locale);
+      const covered = needs.every((n) => (n.key === need.key ? true : qtyOf(regionKey, n.key) > 0));
+      const thanks = line("saysDefault", "", { name });
+      say(covered ? line("allDone", thanks, { name }) : line(`says.${need.key}`, thanks, { name }));
+    }
   };
 
   const resetRegion = () =>
@@ -313,6 +346,17 @@ export default function ImpactBuilder({
   const stage = (
     <div className="relative isolate h-full">
       <div className="relative mx-auto aspect-[25/33] h-full max-w-full">
+        {/* Her line, above her head: orange, no bubble, no frame. */}
+        <div aria-live="polite" className="pointer-events-none absolute inset-x-0 top-0 z-50 flex justify-center px-2">
+          {said && (
+            <span
+              key={said}
+              className="max-w-full text-balance text-center text-[15px] font-bold leading-snug text-[#D9520C] drop-shadow-[0_1px_0_rgba(255,255,255,.9)] duration-300 animate-in fade-in slide-in-from-bottom-2 sm:text-[17px]"
+            >
+              {said}
+            </span>
+          )}
+        </div>
         <div className="relative h-full w-full">
           <div
             aria-hidden
@@ -443,13 +487,16 @@ export default function ImpactBuilder({
   return (
     <div className={`${showcaseFontVars} relative isolate overflow-x-clip font-[family-name:var(--font-brand)] text-[#1F2842] ${compact ? "" : "bg-[#F9F9F9] pb-28 lg:pb-[72px]"}`}>
       {!compact && <ImpactTexture />}
-      {!compact && (
-        <div className="pt-6 sm:pt-9 lg:pt-11">
-          <ImpactWorld regions={regions} regionKey={regionKey} onSelect={selectRegion} intro={intro} />
-        </div>
-      )}
-      <section className={`mx-auto max-w-[1100px] text-center ${compact ? "" : "px-4 pt-8 lg:pt-12"}`}>
-        {compact && regions.length > 1 && (
+      <section className={`mx-auto max-w-[1100px] text-center ${compact ? "" : "px-4 pt-6 sm:pt-9 lg:pt-11"}`}>
+        {!compact && (
+          <h1 className="mb-2.5 text-[clamp(26px,3.8vw,42px)] font-bold leading-[1.15] tracking-[-.5px] text-[#1F2842]">{title}</h1>
+        )}
+        {!compact && intro && (
+          <p className="mx-auto mb-6 max-w-[540px] text-[15px] leading-[1.75] text-[#5d6f80] [text-wrap:pretty] sm:mb-7 sm:text-[16.5px]">
+            {intro}
+          </p>
+        )}
+        {regions.length > 1 && (
           <div className="-mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] lg:mb-10 [&::-webkit-scrollbar]:hidden">
             <div
               role="tablist"

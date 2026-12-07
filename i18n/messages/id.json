@@ -1012,7 +1012,21 @@
     "monthly": "Jadikan donasi ini bulanan",
     "monthlyNote": "Diperbarui otomatis setiap bulan, bisa dihentikan kapan saja",
     "perMonth": "per bulan",
-    "ratesLoading": "Memuat harga…"
+    "ratesLoading": "Memuat harga…",
+    "hello": "Aku {name}. Pilih yang aku butuhkan.",
+    "helloNoName": "Pilih yang aku butuhkan.",
+    "allDone": "Kamu menutupi semuanya. Terima kasih.",
+    "saysDefault": "Sudah sampai padaku. Terima kasih.",
+    "says": {
+      "clothing": "Kamu menghangatkanku.",
+      "food": "Hari ini aku makan.",
+      "water": "Aku minum air bersih.",
+      "milk": "Susunya sampai.",
+      "shelter": "Malam ini aku punya atap.",
+      "education": "Aku kembali sekolah.",
+      "medicine": "Obatnya sampai.",
+      "psych": "Hari ini aku tertawa."
+    }
   },
   "ImpactWorld": {
     "eyebrow": "Buat dampak",
@@ -1027,7 +1041,7 @@
     "metaDescription": "Hitung zakat Anda dan salurkan kepada yang berhak: Anda memilih negaranya, kami menyalurkannya ke delapan asnaf, dan Anda menerima kuitansi resmi.",
     "eyebrow": "Layanan zakat",
     "title": "Tunaikan <or>zakat Anda</or><br></br><sub>kami salurkan kepada yang berhak</sub>",
-    "intro": "Pilih negara dan jumlahnya. Kami salurkan ke delapan asnaf, dan Anda menerima kuitansi resmi berisi jumlah dan tujuan.",
+    "intro": "Pilih satu kota atau lebih dan tentukan jumlah untuk masing-masing. Kami salurkan ke delapan asnaf, dan Anda menerima kuitansi resmi yang dirinci.",
     "stat1": "tujuan pilihan",
     "stat2": "kadar zakat",
     "stat3": "asnaf syar'i",
@@ -1035,7 +1049,6 @@
     "destination": "Tujuan",
     "amount": "Jumlah",
     "amountAria": "Jumlah zakat dalam {currency}",
-    "greatestNeed": "Kebutuhan paling mendesak",
     "cta": "Tunaikan {amount} · {dest}",
     "secure": "Pembayaran aman dan terenkripsi",
     "receipt": "Kuitansi resmi",
@@ -1117,6 +1130,12 @@
     "coversTitle": "Jumlah ini menyediakan",
     "covMeal": "porsi makan",
     "covWater": "jatah air bersih",
-    "covShelter": "tempat tinggal dan pemanas"
+    "covShelter": "tempat tinggal dan pemanas",
+    "pickHint": "Pilih satu kota atau lebih di atas",
+    "amountFor": "Jumlah zakat untuk {city} dalam {currency}",
+    "removeCity": "Hapus {city}",
+    "total": "Total",
+    "cities": "{count} kota",
+    "ctaMulti": "Tunaikan {amount} · {count} kota"
   }
 }

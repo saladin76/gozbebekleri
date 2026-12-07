@@ -1012,7 +1012,21 @@
     "monthly": "Diese Spende monatlich machen",
     "monthlyNote": "Verlängert sich automatisch jeden Monat, jederzeit kündbar",
     "perMonth": "pro Monat",
-    "ratesLoading": "Preise werden geladen…"
+    "ratesLoading": "Preise werden geladen…",
+    "hello": "Ich bin {name}. Wähle, was ich brauche.",
+    "helloNoName": "Wähle, was ich brauche.",
+    "allDone": "Du hast alles abgedeckt. Danke.",
+    "saysDefault": "Es hat mich erreicht. Danke.",
+    "says": {
+      "clothing": "Du hast mich gewärmt.",
+      "food": "Heute habe ich gegessen.",
+      "water": "Ich habe sauberes Wasser getrunken.",
+      "milk": "Die Milch ist da.",
+      "shelter": "Heute Nacht habe ich ein Dach.",
+      "education": "Ich bin zurück in der Schule.",
+      "medicine": "Die Medizin ist angekommen.",
+      "psych": "Heute habe ich gelacht."
+    }
   },
   "ImpactWorld": {
     "eyebrow": "Wirkung schaffen",
@@ -1027,7 +1041,7 @@
     "metaDescription": "Berechne deine Zakat und gib sie den Berechtigten: Du wählst das Land, wir verwenden sie in ihren acht rechtmäßigen Kategorien und du erhältst eine offizielle Quittung.",
     "eyebrow": "Zakat-Service",
     "title": "Gib <or>deine Zakat</or><br></br><sub>wir bringen sie zu den Berechtigten</sub>",
-    "intro": "Wähle Land und Betrag. Wir verwenden sie in den acht rechtmäßigen Kategorien, und du erhältst eine offizielle Quittung mit Betrag und Ziel.",
+    "intro": "Wähle eine oder mehrere Städte und lege für jede einen Betrag fest. Wir verwenden ihn für die acht Empfängergruppen, und du erhältst eine offizielle, aufgeschlüsselte Quittung.",
     "stat1": "Ziele zur Auswahl",
     "stat2": "Zakat-Satz",
     "stat3": "rechtmäßige Kategorien",
@@ -1035,7 +1049,6 @@
     "destination": "Ziel",
     "amount": "Betrag",
     "amountAria": "Zakat-Betrag in {currency}",
-    "greatestNeed": "Wo die Not am größten ist",
     "cta": "{amount} geben · {dest}",
     "secure": "Sichere, verschlüsselte Zahlung",
     "receipt": "Offizielle Quittung",
@@ -1117,6 +1130,12 @@
     "coversTitle": "Dieser Betrag ermöglicht",
     "covMeal": "Mahlzeiten",
     "covWater": "Rationen sauberes Wasser",
-    "covShelter": "Unterkunft und Heizung"
+    "covShelter": "Unterkunft und Heizung",
+    "pickHint": "Wähle oben eine oder mehrere Städte",
+    "amountFor": "Zakat-Betrag für {city} in {currency}",
+    "removeCity": "{city} entfernen",
+    "total": "Gesamt",
+    "cities": "{count, plural, one {# Stadt} other {# Städte}}",
+    "ctaMulti": "{amount} geben · {count, plural, one {# Stadt} other {# Städte}}"
   }
 }

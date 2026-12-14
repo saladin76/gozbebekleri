@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "next-auth/react";
+import { safeAuthCallback } from "@/lib/auth-safe-callback";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
@@ -46,7 +47,7 @@ export default function CompleteProfilePage() {
   const isRTL        = locale === "ar";
   const ipCountry    = useIpCountry();
 
-  const callbackUrl = searchParams.get("callbackUrl") || "/";
+  const callbackUrl = safeAuthCallback(searchParams.get("callbackUrl"), locale);
 
   const [phone,    setPhone]    = useState("");
   const [dobDay,   setDobDay]   = useState<number | "">("");

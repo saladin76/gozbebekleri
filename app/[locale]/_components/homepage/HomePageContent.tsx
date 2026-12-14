@@ -169,14 +169,14 @@ const HomePage: React.FC<HomePageContentProps> = ({
 
       {/* ── Featured Campaigns Slider — fully SSR'd from server-fetched data, so the
               cards render in the initial HTML and there's nothing to shift in. */}
-      <section className="bg-gray-50 pt-10 sm:pt-12 pb-5 sm:pb-6">
+      <section className="bg-gray-50 pt-14 sm:pt-20 pb-6 sm:pb-8">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-end justify-between mb-6">
+          <div className="flex items-end justify-between mb-8">
             <div>
-              <span className="text-xs font-bold text-[#FA5D17] uppercase tracking-wider">
+              <span className="text-xs font-bold text-[#FA5D17] uppercase tracking-[0.18em]">
                 {t("featuredProjects") || "ÖNE ÇIKAN PROJELER"}
               </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">
+              <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 mt-1.5">
                 {t("currentProjects") || "Güncel Projeler"}
               </h2>
             </div>
@@ -201,15 +201,15 @@ const HomePage: React.FC<HomePageContentProps> = ({
 
       {/* ── Make an impact for a child — compact builder; picks carry over to the full page. */}
       {featuredImpact && (
-        <section className="relative isolate bg-gray-50 pb-8 pt-5 sm:pb-10 sm:pt-6">
+        <section className="relative isolate bg-gray-50 pb-10 pt-6 sm:pb-14 sm:pt-8">
           <ImpactTexture />
           <div className="max-w-7xl mx-auto px-4">
             <div className="flex items-end justify-between gap-3 mb-4 sm:mb-5">
               <div className="min-w-0">
-                <span className="text-xs font-bold text-[#FA5D17] uppercase tracking-wider">
+                <span className="text-xs font-bold text-[#FA5D17] uppercase tracking-[0.18em]">
                   {t("impactEyebrow")}
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 mt-1.5">
                   {featuredImpact.title}
                 </h2>
                 {featuredImpact.intro && (
@@ -243,7 +243,7 @@ const HomePage: React.FC<HomePageContentProps> = ({
       )}
 
       {/* ── Quick Donate — also SSR'd with the categories the server already fetched. */}
-      <section className="relative lg:py-10 sm:py-14 overflow-hidden bg-gray-50">
+      <section className="relative py-12 sm:py-16 overflow-hidden bg-gray-50">
         <div className="relative z-10 max-w-7xl mx-auto">
           <Suspense fallback={null}>
             <QuickDonate initialCategories={categories} />
@@ -376,10 +376,10 @@ const HomePage: React.FC<HomePageContentProps> = ({
           <div className="max-w-7xl mx-auto px-4">
             <div className="flex items-center justify-between mb-8">
               <div>
-                <span className="text-xs font-bold text-[#FA5D17] uppercase tracking-wider">
+                <span className="text-xs font-bold text-[#FA5D17] uppercase tracking-[0.18em]">
                   {t("latestNews") || "SON HABERLER"}
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">
+                <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-gray-900 mt-1.5">
                   {t("news") || "Haberler"}
                 </h2>
               </div>

@@ -129,7 +129,7 @@ const CampaignsSlider: React.FC<CampaignsSliderProps> = ({
             />
           ))}
         </div>
-        <div className="hidden lg:grid grid-cols-4 auto-rows-fr gap-3">
+        <div className="hidden lg:grid grid-cols-4 auto-rows-fr gap-4">
           <div className="col-span-2 row-span-2 aspect-[2/1.5] bg-gray-200 rounded-2xl animate-pulse" />
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="aspect-[4/3] bg-gray-200 rounded-2xl animate-pulse" />
@@ -167,7 +167,7 @@ const CampaignsSlider: React.FC<CampaignsSliderProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-4 auto-rows-fr gap-3">
+          <div className="grid grid-cols-4 auto-rows-fr gap-4">
             <div className="col-span-2 row-span-2">
               <CampaignCard campaign={featured} isFeatured className="h-full" />
             </div>
@@ -176,7 +176,7 @@ const CampaignsSlider: React.FC<CampaignsSliderProps> = ({
             ))}
           </div>
           {rest.length > 0 && (
-            <div className="grid grid-cols-4 gap-3 pt-2">
+            <div className="grid grid-cols-4 gap-4 pt-4">
               {rest.map((c) => (
                 <CampaignCard key={c.id} campaign={c} />
               ))}

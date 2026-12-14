@@ -222,7 +222,14 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
             />
 
             {/* Scrim */}
-            <div className={`absolute inset-0 bg-gradient-to-t ${isFeatured ? "from-black/85 via-black/30 to-black/5" : "from-black/80 via-black/20 to-black/10"}`} />
+            {/* Deeper, higher-reaching scrim: the title and the raised/goal figures sit
+                on it, and at the larger type size they were landing on the lit part of
+                photos. The old stop ran out before the text did. */}
+            {/* Weighted to the bottom: dense where the text sits, clearing quickly so the
+                photo stays visible. A first attempt used via-black/40 at the midpoint and
+                buried the lower half of every image — on a charity page the photograph is
+                the point, so the scrim has to pay for itself in legibility only. */}
+            <div className={`absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 via-30% to-transparent`} />
 
             {/* Featured badge — top end */}
             {isFeatured && (
@@ -246,7 +253,7 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
 
             {/* Title + stats — overlaid at bottom */}
             <div className={`absolute bottom-0 inset-x-0 ${isFeatured ? "px-5 pb-5" : compact ? "px-2 pb-2" : "px-3 pb-2.5 sm:px-4 sm:pb-3.5"}`}>
-              <h3 lang={campaign.titleLocale} dir={campaign.titleLocale === "ar" ? "rtl" : "ltr"} className={`text-white font-bold leading-snug drop-shadow-sm mb-1.5 ${isFeatured ? "text-base lg:text-xl xl:text-2xl line-clamp-1 sm:line-clamp-2" : compact ? "text-[11px] sm:text-[13px] line-clamp-1 sm:line-clamp-2" : "text-[12px] sm:text-[14px] line-clamp-1 sm:line-clamp-2"}`}>
+              <h3 lang={campaign.titleLocale} dir={campaign.titleLocale === "ar" ? "rtl" : "ltr"} className={`text-white font-bold leading-snug drop-shadow-md mb-1.5 ${isFeatured ? "text-lg lg:text-2xl xl:text-3xl line-clamp-2" : compact ? "text-[13px] sm:text-[15px] line-clamp-2" : "text-[13px] sm:text-[15px] line-clamp-2"}`}>
                 {campaign.title}
               </h3>
               {campaign.translationMissing && <p className="mb-1 text-xs text-white">{TRANSLATION_UNAVAILABLE[isValidLocale(locale) ? locale : "ar"]}</p>}
@@ -256,13 +263,13 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
                   <div className={`flex items-end justify-between ${isFeatured ? "mb-2" : "mb-1"}`}>
                     <div>
                       {isFeatured && <p className="text-white/50 text-[9px] font-semibold uppercase tracking-widest mb-0.5">{t("raised") || "جُمع"}</p>}
-                      <p className={`text-white font-black leading-none ${isFeatured ? "text-base" : compact ? "text-[10px]" : "text-[10px] sm:text-xs"}`}>
+                      <p className={`text-white font-black leading-none ${isFeatured ? "text-lg" : compact ? "text-[11px]" : "text-[11px] sm:text-sm"}`}>
                         {symbol}{formatNumber(raised)}
                       </p>
                     </div>
                     <div className="text-end">
                       {isFeatured && <p className="text-white/50 text-[9px] font-semibold uppercase tracking-widest mb-0.5">{t("goal") || "الهدف"}</p>}
-                      <p className={`text-white/65 font-semibold leading-none ${isFeatured ? "text-sm" : compact ? "text-[10px]" : "text-[10px] sm:text-xs"}`}>
+                      <p className={`text-white/65 font-semibold leading-none ${isFeatured ? "text-base" : compact ? "text-[11px]" : "text-[11px] sm:text-sm"}`}>
                         {symbol}{formatNumber(target)}
                       </p>
                     </div>
@@ -276,7 +283,7 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
                 </>
               ) : (
                 <div className="flex items-center justify-between">
-                  <span className={`text-white font-black ${isFeatured ? "text-base" : compact ? "text-[10px]" : "text-[10px] sm:text-xs"}`}>{symbol}{formatNumber(raised)}</span>
+                  <span className={`text-white font-black ${isFeatured ? "text-lg" : compact ? "text-[11px]" : "text-[11px] sm:text-sm"}`}>{symbol}{formatNumber(raised)}</span>
                   <span className="text-white/60 text-[9px] sm:text-[10px]">
                     {campaign.fundraisingMode === "SHARES"
                       ? resolveSharePlural(campaign.shareLabels ?? null, locale) ?? t("sharesCampaignLabel")
@@ -288,21 +295,30 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
           </div>
         </Link>
 
-        {/* Action strip */}
-        <div className="flex">
+        {/* Action strip.
+            Was two equal-width solid bars welded to the card's bottom edge. In a grid
+            of eight cards that produced eight identical full-width blue slabs, which
+            dominated the section and flattened the hierarchy between the featured
+            card and the rest.
+
+            Now: one primary button, with "add to cart" demoted to an icon beside it.
+            The strip sits on white with padding, so the button reads as a control
+            inside the card rather than a bar stuck under it. */}
+        <div className={`flex items-center gap-2 bg-white ${isFeatured ? "p-3" : compact ? "p-2" : "p-2.5"}`}>
           <button
             onClick={handleDonateClick}
-            className={`flex-1 flex items-center justify-center gap-1.5 text-white bg-[#025EB8] hover:bg-[#014fa0] font-bold transition-colors group/btn ${isFeatured ? "text-sm py-3.5" : compact ? "text-[11px] py-2" : "text-xs py-2.5"}`}
+            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg text-white bg-[#025EB8] hover:bg-[#014fa0] font-bold transition-colors group/btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#025EB8] focus-visible:ring-offset-1 ${isFeatured ? "text-sm py-3" : compact ? "text-[11px] py-2" : "text-xs py-2.5"}`}
           >
             <Heart className={`fill-white/30 group-hover/btn:fill-white/60 transition-all ${isFeatured ? "w-4 h-4" : "w-3 h-3"}`} />
             {t("donateNow") || "تبرع الآن"}
           </button>
           <button
             onClick={handleAddToCartClick}
-            className={`flex-1 flex items-center justify-center gap-1.5 text-[#025EB8] hover:bg-[#025EB8]/10 font-semibold transition-colors border-e border-gray-100 ${isFeatured ? "text-sm py-3.5" : compact ? "text-[11px] py-2" : "text-xs py-2.5"}`}
+            aria-label={t("addToCart") || "أضف للسلة"}
+            title={t("addToCart") || "أضف للسلة"}
+            className={`flex items-center justify-center rounded-lg border border-gray-200 text-[#025EB8] hover:bg-[#025EB8]/10 hover:border-[#025EB8]/30 transition-colors flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#025EB8] focus-visible:ring-offset-1 ${isFeatured ? "w-11 h-11" : compact ? "w-8 h-8" : "w-9 h-9"}`}
           >
-            <ShoppingCart className={`${isFeatured ? "w-4 h-4" : "w-3 h-3"}`} />
-            {t("addToCart") || "أضف للسلة"}
+            <ShoppingCart className={`${isFeatured ? "w-4 h-4" : "w-3.5 h-3.5"}`} />
           </button>
         </div>
       </div>

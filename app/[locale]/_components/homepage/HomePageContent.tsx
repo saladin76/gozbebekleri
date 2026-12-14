@@ -251,28 +251,36 @@ const HomePage: React.FC<HomePageContentProps> = ({
         </div>
       </section>
 
-      {/* ── Statistics Banner ── */}
-      <section
-        className="bg-[#ff6a25] py-10 sm:py-14"
-        style={{
-          backgroundImage: "url('/confetti-doodles (1).svg')",
-          backgroundRepeat: "repeat",
-          backgroundSize: "400px",
-          backgroundBlendMode: "multiply",
-        }}
-      >
+      {/* ── Statistics Banner ──
+          Was a full-bleed `#ff6a25` band with repeating confetti doodles.
+
+          Contrast: white on that orange measured 2.86:1, failing WCAG AA even at
+          the 3.0 threshold for large text, and the labels sat at `text-white/80`
+          on top of it. Brand-700 figures on white are 8.8:1 and the labels are
+          darker still.
+
+          Tone: a saturated orange wall with doodles reads as a template. Orange
+          now appears only on the icon and the rule, which makes it an accent
+          again. The ground is white rather than another dark band because the
+          footer immediately below is already navy (#0A2D6E) — two dark bands in
+          a row merge into one slab with a seam through it. White here gives the
+          page a light-to-dark close instead.
+
+          `#ff6a25` was also a fourth orange — neither `brand-orange` (#FA5D17)
+          nor any step of its scale. It appeared exactly once, here. */}
+      <section className="bg-white py-12 sm:py-16 border-t border-gray-100">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-10 gap-x-6 sm:gap-8">
             {STATS.map((stat, i) => (
-              <div
-                key={i}
-                className="flex flex-col items-center text-center text-white"
-              >
-                <stat.icon className="w-10 h-10 mb-2" />
-                <span className="text-4xl sm:text-5xl font-extrabold">
+              <div key={i} className="flex flex-col items-center text-center">
+                <stat.icon className="w-8 h-8 mb-3 text-brand-orange" strokeWidth={1.5} />
+                {/* tabular-nums keeps the four figures on a common width so the
+                    row reads as a set instead of four unrelated numbers. */}
+                <span className="text-4xl sm:text-5xl font-extrabold tabular-nums tracking-tight text-brand-700">
                   {stat.value}
                 </span>
-                <span className="text-sm text-white/80 mt-1 font-medium">
+                <span className="mt-2 h-px w-8 bg-brand-orange" aria-hidden />
+                <span className="text-sm text-gray-600 mt-3 font-medium">
                   {t(stat.labelKey as Parameters<typeof t>[0]) || stat.labelKey}
                 </span>
               </div>

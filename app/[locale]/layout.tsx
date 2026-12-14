@@ -90,7 +90,11 @@ export default async function Rootlayout({
     <IntlProviderClient locale={locale || "ar"} messages={messages}>
       <SyncHtmlDir locale={locale} />
       <MarketingRuntime>
-        <div dir={dir} lang={locale === "ar" ? "ar" : locale === "fr" ? "fr" : locale === "tr" ? "tr" : locale === "id" ? "id" : locale === "pt" ? "pt" : locale === "es" ? "es" : locale === "de" ? "de" : "en"}>
+        {/* The font class lives here, not on <body>, because this wrapper is the first
+            element that knows the locale AND is server-rendered — so Latin locales get
+            Poppins on the very first paint with no swap flash. A class on an element
+            beats the inherited <body> font, so no !important or specificity hack. */}
+        <div className={dir === "rtl" ? "font-arabic" : "font-sans"} dir={dir} lang={locale === "ar" ? "ar" : locale === "fr" ? "fr" : locale === "tr" ? "tr" : locale === "id" ? "id" : locale === "pt" ? "pt" : locale === "es" ? "es" : locale === "de" ? "de" : "en"}>
           <CurrencyProvider>
             <Suspense fallback={null}>
               <CurrencyFromUrlSync />
@@ -98,7 +102,9 @@ export default async function Rootlayout({
             <SessionProvider>
               <PreferredLangSync />
               <Navbar />
-              <main className="pt-16 2xl:pt-[104px]">
+              {/* Must track Navbar's own breakpoint: the info bar + taller nav row
+                  appear at xl, so the fixed-header offset has to grow at xl too. */}
+              <main className="pt-16 xl:pt-[104px]">
                 <ManagedBannerSlots locale={locale} slot="top" />
                 <DonationPauseBanner locale={locale} />
                 {children}

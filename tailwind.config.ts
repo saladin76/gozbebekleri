@@ -10,8 +10,18 @@ export default {
   theme: {
   	extend: {
   		fontFamily: {
-  			arabic: ["var(--font-arabic)"],
-  			poppins: ["var(--font-poppins)"],
+  			// Both stacks list the OTHER script's face as a fallback, so a page in one
+  			// direction still renders stray words of the other correctly instead of
+  			// dropping to a system face mid-sentence (Arabic names on an EN page,
+  			// Latin brand names in Arabic copy).
+  			//
+  			// `sans` overrides Tailwind's default so Latin locales get Poppins. Before
+  			// this, `--font-poppins` was loaded in app/layout.tsx but referenced by
+  			// nothing, and every Latin locale (en/tr/fr/de/es/pt/id) rendered in
+  			// Noto Kufi Arabic — a display Kufi face drawing Latin glyphs.
+  			sans: ["var(--font-poppins)", "var(--font-arabic)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
+  			arabic: ["var(--font-arabic)", "var(--font-poppins)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
+  			poppins: ["var(--font-poppins)", "system-ui", "sans-serif"],
   		},
   		colors: {
   			// Brand palette. Previously the brand blue was pasted as a raw `#025EB8` literal

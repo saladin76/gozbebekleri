@@ -1,3 +1,4 @@
+import { toStripeMinorUnits } from "@/lib/stripe-amount";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { isValidLocale } from "@/lib/locales";
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
     const fees = (totalAmount + teamSupport) * 0.03;
     const finalTotal = totalAmount + teamSupport + (coverFees ? fees : 0);
     const stripeCurrency = String(currency).toLowerCase();
-    const stripeAmount = Math.round(finalTotal * 100);
+    const stripeAmount = toStripeMinorUnits(finalTotal, stripeCurrency);
 
     // Referral
     let referralId: string | null = null;

@@ -132,7 +132,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "division.iium.edu.my" },
     ],
   },
-  eslint: { ignoreDuringBuilds: true },
+  // Next 16 removed the `eslint` config key; linting is gated in CI by
+  // scripts/lint-baseline.mjs instead, so there is nothing to disable here.
   typescript: { ignoreBuildErrors: true },
   devIndicators: { position: "bottom-right" },
   reactStrictMode: true,

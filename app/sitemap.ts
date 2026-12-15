@@ -3,6 +3,35 @@ import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { SITE_URL, LOCALES } from "@/lib/seo";
 
+/**
+ * Bound how long the sitemap waits on the database.
+ *
+ * Each query below is already wrapped in try/catch, but that only covers a
+ * query that FAILS. When the database is merely unreachable, Prisma sits in
+ * server selection until its own timeout, which is longer than Next's 60s
+ * static-generation budget — so the route is killed rather than caught, and
+ * the whole production build fails on a sitemap that has a perfectly good
+ * static fallback. Racing each query against a short deadline turns an
+ * unreachable database into a smaller sitemap instead of a failed deploy.
+ */
+const DB_DEADLINE_MS = 8_000;
+
+async function withDeadline<T>(work: Promise<T>, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<T>((resolve) => {
+        timer = setTimeout(() => resolve(fallback), DB_DEADLINE_MS);
+      }),
+    ]);
+  } catch {
+    return fallback;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 const STATIC_PATHS = [
   { path: "", changeFreq: "daily" as const, priority: 1.0 },
   { path: "/campaigns", changeFreq: "daily" as const, priority: 0.9 },
@@ -63,7 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
-    const campaigns = await prisma.campaign.findMany({
+    const campaigns = await withDeadline(prisma.campaign.findMany({
       where: { isActive: true },
       select: {
         id: true,
@@ -72,7 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         translations: { select: { locale: true, slug: true } },
       },
       orderBy: { updatedAt: "desc" },
-    });
+    }), []);
 
     for (const c of campaigns) {
       const languages = buildLocaleAlternatesForEntity(
@@ -95,13 +124,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
-    const categories = await prisma.category.findMany({
+    const categories = await withDeadline(prisma.category.findMany({
       select: {
         id: true,
         slug: true,
         translations: { select: { locale: true, slug: true } },
       },
-    });
+    }), []);
 
     for (const cat of categories) {
       const languages = buildLocaleAlternatesForEntity(
@@ -124,7 +153,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
-    const posts = await prisma.post.findMany({
+    const posts = await withDeadline(prisma.post.findMany({
       where: { published: true },
       select: {
         id: true,
@@ -133,7 +162,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         translations: { select: { locale: true, slug: true } },
       },
       orderBy: { updatedAt: "desc" },
-    });
+    }), []);
 
     for (const p of posts) {
       const languages = buildLocaleAlternatesForEntity(
@@ -156,7 +185,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   try {
-    const programs = await prisma.superCategory.findMany({ where: {isActive: true}, include: {translations: true, blocks: {include: {translations: true}}} });
+    const programs = await withDeadline(
+      prisma.superCategory.findMany({ where: { isActive: true }, include: { translations: true, blocks: { include: { translations: true } } } }),
+      [],
+    );
     for (const program of programs) {
       const state = statuses("super-categories", program);
       const languages = Object.fromEntries(LOCALES.filter(locale => state[locale]?.complete).map(locale => [locale, `${SITE_URL}/${locale}/programs/${encodeURIComponent(program.slug)}`]));

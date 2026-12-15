@@ -1,5 +1,5 @@
 {
-  "total": 116,
+  "total": 115,
   "errors": {
     "app/(dashboard)/dashboard/blog/create/_components/LanguageTabs.tsx :: TS2322": 1,
     "app/(dashboard)/dashboard/campaigns/new/page.tsx :: TS2322": 7,
@@ -55,7 +55,6 @@
     "lib/blog/pages/main-page-terms-config.ts :: TS2307": 1,
     "lib/marketing/reconciliation-stable.ts :: TS2322": 1,
     "lib/marketing/reconciliation.ts :: TS2322": 1,
-    "next.config.ts :: TS2353": 1,
     "scripts/audit-unique-constraint-duplicates.ts :: TS2322": 1,
     "tests/integration-settings/operational-boundaries.test.ts :: TS2739": 3,
     "tests/integration-settings/projects-content-security.test.ts :: TS1501": 1,

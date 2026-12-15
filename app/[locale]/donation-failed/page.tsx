@@ -25,7 +25,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import BankAccountsBlock from "../bank-transfer/_components/BankAccountsBlock";
+import BankAccountsLoader from "../bank-transfer/_components/BankAccountsLoader";
 import {
   resolvePaymentError,
   type PaymentErrorKey,
@@ -412,7 +412,7 @@ export default function DonationFailedPage() {
         </div>
       </div>
 
-      <BankAccountsBlock />
+      <BankAccountsLoader />
     </main>
   );
 }

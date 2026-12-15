@@ -2838,3 +2838,45 @@ model ContentRouteReservation {
   contentId String @db.ObjectId
   createdAt DateTime @default(now())
 }
+
+/// A bank the association receives transfers into.
+///
+/// These used to be a hard-coded array inside the React component that renders
+/// them, so correcting an IBAN or adding an account meant editing code and
+/// redeploying the site. They are rows now.
+model BankAccount {
+  id       String  @id @default(auto()) @map("_id") @db.ObjectId
+  slug     String  @unique
+  name     String
+  branch   String?
+  swift    String?
+  /// The account holder's name exactly as the bank has it. A transfer can be
+  /// rejected when this does not match, so it is never translated or tidied.
+  holder   String
+  logo     String?
+  order    Int     @default(0)
+  isActive Boolean @default(true)
+
+  currencies BankAccountCurrency[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, order])
+}
+
+/// One currency held on an account, with its own number and IBAN.
+model BankAccountCurrency {
+  id            String  @id @default(auto()) @map("_id") @db.ObjectId
+  bankAccountId String  @db.ObjectId
+  /// ISO 4217, or the label the bank prints (e.g. "TL").
+  code          String
+  accountNo     String?
+  extNo         String?
+  iban          String?
+  order         Int     @default(0)
+
+  bankAccount BankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+
+  @@index([bankAccountId])
+}

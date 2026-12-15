@@ -171,3 +171,43 @@ test("script, inline handlers and javascript: URLs are stripped", () => {
     assert.doesNotMatch(clean, /<script|onerror|javascript:|<style/i, hostile);
   }
 });
+
+// ── Bank account validation ──────────────────────────────────────────────────
+// A wrong IBAN sends a donor's transfer to a stranger, and nothing downstream
+// would notice, so the shape is checked before it can be stored.
+
+test("IBANs are shape-checked and normalised", async () => {
+  const { isPlausibleIban, normalizeIban, SEED_BANKS } = await import("../lib/bank-accounts");
+
+  for (const bank of SEED_BANKS) {
+    for (const currency of bank.currencies) {
+      assert.equal(isPlausibleIban(currency.iban), true, `${bank.slug} ${currency.code}`);
+    }
+  }
+
+  assert.equal(isPlausibleIban("TR79 0020 5000 0080 2385 8000 05"), true);
+  assert.equal(normalizeIban("tr79 0020 5000 0080 2385 8000 05"), "TR790020500000802385800005");
+  for (const junk of ["", "not-an-iban", "1234", "TRX90020500000802385800005"]) {
+    assert.equal(isPlausibleIban(junk), false, junk);
+  }
+});
+
+test("an account is rejected without a holder, a slug or a valid IBAN", async () => {
+  const { validateBankAccount } = await import("../lib/bank-accounts");
+
+  const sound = {
+    slug: "ziraat-bankasi",
+    name: "T.C. Ziraat Bankası",
+    holder: "GÖZBEBEKLERİ",
+    currencies: [{ code: "TL", iban: "TR700001000826824677025004" }],
+  };
+  assert.equal(validateBankAccount(sound), null);
+
+  assert.ok(validateBankAccount({ ...sound, holder: "  " }));
+  assert.ok(validateBankAccount({ ...sound, name: "" }));
+  assert.ok(validateBankAccount({ ...sound, slug: "Not A Slug" }));
+  assert.ok(validateBankAccount({ ...sound, currencies: [] }));
+  assert.ok(validateBankAccount({ ...sound, currencies: [{ code: "TL", iban: "nonsense" }] }));
+  assert.ok(validateBankAccount({ ...sound, currencies: [{ code: "TL", iban: "" }] }));
+  assert.ok(validateBankAccount({ ...sound, currencies: [{ code: "", iban: sound.currencies[0].iban }] }));
+});

@@ -603,9 +603,9 @@ const CartPaymentDialog = ({
           // Save new card fire-and-forget
           if (session?.user?.id && newPan.length >= 13) {
             axios.post("/api/credit-cards", {
+              // No cvc: it is never stored, so it is never sent here.
               cardNumber:     newPan,
               expiryDate:     cardDetails.expiryDate,
-              cvc:            cardDetails.cvv,
               cardholderName: cardDetails.cardholderName || undefined,
             }).catch(() => {});
           }

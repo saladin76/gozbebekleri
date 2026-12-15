@@ -1,16 +1,11 @@
+"use client";
+
 import { CreditCard } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { useTranslations } from "next-intl";
 import BankAccountsBlock from "./_components/BankAccountsBlock";
-import { getPublicBankAccounts } from "@/lib/bank-accounts";
 
-// Account details are edited in the dashboard, so this page must not be built
-// once and frozen. A minute is short enough that a correction appears almost
-// at once and long enough that a burst of donors does not hit the database.
-export const revalidate = 60;
-
-export default async function BankTransferPage() {
-  const t = await getTranslations("BankTransfer");
-  const banks = await getPublicBankAccounts();
+export default function BankTransferPage() {
+  const t = useTranslations("BankTransfer");
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -26,7 +21,7 @@ export default async function BankTransferPage() {
         </div>
       </div>
 
-      <BankAccountsBlock banks={banks} />
+      <BankAccountsBlock />
     </main>
   );
 }

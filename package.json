@@ -38,8 +38,7 @@
     "typecheck:baseline": "node scripts/typecheck-baseline.mjs",
     "lint:ci": "node scripts/lint-baseline.mjs",
     "ui:audit": "node scripts/audit-ui-translation-usage.mjs --strict",
-    "test:payments-security": "node --import tsx --test tests/payments-security.test.ts",
-    "seed:bank-accounts": "tsx scripts/seed-bank-accounts.ts"
+    "test:payments-security": "node --import tsx --test tests/payments-security.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

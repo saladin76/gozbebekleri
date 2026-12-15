@@ -874,6 +874,10 @@ enum SubscriptionStatus {
 }
 
 enum DonationStatus {
+  /// Created, not yet confirmed by the gateway. Rows start here; only a
+  /// webhook, a PayFor callback, the Stripe fallback or the reconciler
+  /// promotes them, and each of those sets `paidAt` in the same write.
+  PENDING
   PAID
   FAILED
 }

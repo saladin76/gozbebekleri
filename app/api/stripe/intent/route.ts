@@ -232,7 +232,7 @@ export async function POST(req: NextRequest) {
               currency,
               fees: coverFees ? fees : 0,
               totalAmount: finalTotal,
-              status: "PAID",
+              status: "PENDING", // not PAID until a gateway confirms and sets paidAt
               locale: validLocale ?? undefined,
               donorCountryCode: donorCountrySnapshot,
               donorId: session.user.id,
@@ -365,7 +365,7 @@ export async function POST(req: NextRequest) {
             currency,
             fees: coverFees ? fees : 0,
             totalAmount: finalTotal,
-            status: "PAID",
+            status: "PENDING", // not PAID until a gateway confirms and sets paidAt
             locale: validLocale ?? undefined,
             donorCountryCode: donorCountrySnapshot,
             donorId: session.user.id,

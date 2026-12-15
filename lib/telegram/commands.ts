@@ -1,3 +1,4 @@
+import type { DonationStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { tgSendMessage } from "./client";
 import { getTelegramConfig } from "./config";
@@ -32,8 +33,13 @@ async function loadStatsSnapshot(periodLabel: string, range: { start: Date | nul
 
   const PAID = { status: "PAID", paidAt: { not: null } } as const;
   const FAILED = { status: "FAILED" } as const;
-  // status=PAID + paidAt null = checkout started but gateway never confirmed (abandoned/in-flight).
-  const PENDING_PAID = { status: "PAID", paidAt: null } as const;
+  // Checkout started but the gateway never confirmed (abandoned/in-flight).
+  // New rows are PENDING; rows written before that state existed sit at PAID
+  // with a null paidAt, so both shapes have to match.
+  const PENDING_PAID = {
+    status: { in: ["PENDING", "PAID"] as DonationStatus[] },
+    paidAt: null,
+  };
 
   // One-time donations are stored with subscriptionId completely absent (Prisma's
   // MongoDB connector doesn't always match {subscriptionId: null} against rows
@@ -359,7 +365,7 @@ export async function dispatchTelegramCommand(input: {
         await reply(
           ctx,
           await recentDonationsList(
-            { status: "PAID", paidAt: null },
+            { status: { in: ["PENDING", "PAID"] }, paidAt: null },
             "⏳ تبرعات قيد التأكيد"
           )
         );

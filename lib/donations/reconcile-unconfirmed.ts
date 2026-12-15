@@ -85,7 +85,10 @@ export async function reconcileUnconfirmedDonations(options: ReconcileOptions = 
   // `null` alone silently hides most of the population.
   const rows = await prisma.donation.findMany({
     where: {
-      status: "PAID",
+      // PENDING is the shape new rows have; PAID-with-null-paidAt is the shape
+      // left by rows created before donations started life as PENDING. Both
+      // mean "created but never confirmed", which is what this sweep is for.
+      status: { in: ["PENDING", "PAID"] },
       AND: [
         { OR: [{ paidAt: null }, { paidAt: { isSet: false } }] },
         { OR: [{ subscriptionId: null }, { subscriptionId: { isSet: false } }] },
@@ -138,6 +141,9 @@ export async function reconcileUnconfirmedDonations(options: ReconcileOptions = 
               await tx.donation.update({
                 where: { id: donation.id },
                 data: {
+                  // Rows arrive here PENDING, so crediting has to promote the
+                  // status as well as stamp paidAt.
+                  status: "PAID",
                   paidAt,
                   provider: "STRIPE",
                   providerAuthCode: donation.providerOrderId,

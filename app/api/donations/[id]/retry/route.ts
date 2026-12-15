@@ -92,7 +92,7 @@ export async function POST(
         coverFees: source.coverFees,
         fees: source.fees,
         totalAmount: source.totalAmount,
-        status: "PAID", // optimistic placeholder — webhook flips paidAt
+        status: "PENDING", // a gateway confirmation promotes this and sets paidAt
         locale: source.locale ?? undefined,
         attribution: source.attribution
           ? (source.attribution as object as object)

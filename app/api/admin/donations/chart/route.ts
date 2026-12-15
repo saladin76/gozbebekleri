@@ -114,7 +114,10 @@ export async function GET(request: NextRequest) {
       // that exemption was wrong and what it cost.
       const isPaid = d.status === 'PAID' && d.paidAt != null;
       const isFailed = d.status === 'FAILED' && d.paidAt == null;
-      const isPending = d.status === 'PAID' && d.paidAt == null;
+      // PENDING for new rows; PAID-with-null-paidAt for rows written before
+      // that state existed.
+      const isPending =
+        (d.status === 'PENDING' || d.status === 'PAID') && d.paidAt == null;
       if (!isPaid && !isFailed && !isPending) continue;
 
       const bucketDate = isPaid ? ((d.paidAt as Date | null) ?? d.createdAt) : d.createdAt;

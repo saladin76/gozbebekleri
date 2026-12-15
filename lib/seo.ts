@@ -2,6 +2,25 @@ import type { Metadata } from "next";
 import { SUPPORTED_LOCALES, type SupportedLocale } from "@/lib/locales";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.gozbebekleri.org").replace(/\/$/, "");
+
+/**
+ * True only on the real production deployment.
+ *
+ * Preview and development builds carry the production canonical and hreflang
+ * tags, which does not stop a crawler indexing the preview URL itself — so
+ * until now every preview deployment was indexable and could compete with the
+ * live site in search results. Everything off production says `noindex`
+ * instead, in one place: the `X-Robots-Tag` header in `next.config.ts`,
+ * `app/robots.ts`, and page metadata.
+ *
+ * `SITE_INDEXING=off` forces it off anywhere, for a staging host that is
+ * technically a production build.
+ */
+export const isProductionDeployment = (): boolean => {
+  if (process.env.SITE_INDEXING === "off") return false;
+  if (process.env.VERCEL) return process.env.VERCEL_ENV === "production";
+  return process.env.NODE_ENV === "production";
+};
 export const SITE_NAME = "Gözbebekleri";
 export const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 

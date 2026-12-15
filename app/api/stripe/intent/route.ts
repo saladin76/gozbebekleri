@@ -1,3 +1,4 @@
+import { validateDonationInput } from "@/lib/donation-input";
 import { toStripeMinorUnits } from "@/lib/stripe-amount";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -65,6 +66,18 @@ export async function POST(req: NextRequest) {
 
     const fees = (totalAmount + teamSupport) * 0.03;
     const finalTotal = totalAmount + teamSupport + (coverFees ? fees : 0);
+
+    const invalid = validateDonationInput({
+      items,
+      categoryItems,
+      teamSupport,
+      currency,
+      total: finalTotal,
+    });
+    if (invalid) {
+      return NextResponse.json(invalid, { status: 400 });
+    }
+
     const stripeCurrency = String(currency).toLowerCase();
     const stripeAmount = toStripeMinorUnits(finalTotal, stripeCurrency);
 

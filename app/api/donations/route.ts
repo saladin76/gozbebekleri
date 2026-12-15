@@ -34,6 +34,7 @@ import { inferLocaleFromRequest } from "@/lib/preferred-lang";
 import { resolveGuestDonor } from "@/lib/users/resolve-guest-donor";
 import { BLOCKED_EMAIL_ERROR, isBlockedEmail } from "@/lib/security/blocked-emails";
 import { istanbulDateKeysToUtcRange } from "@/lib/admin/istanbul-calendar";
+import { validateDonationInput } from "@/lib/donation-input";
 import {
   assertImpactAmountMatches,
   impactLinesCreateData,
@@ -442,6 +443,17 @@ export async function POST(request: NextRequest) {
     const totalAmount = campaignTotal + categoryTotal;
     const fees = (totalAmount + teamSupport) * 0.03;
     const finalTotalAmount = totalAmount + teamSupport + (coverFees ? fees : 0);
+
+    const invalidAmounts = validateDonationInput({
+      items,
+      categoryItems,
+      teamSupport,
+      currency,
+      total: finalTotalAmount,
+    });
+    if (invalidAmounts) {
+      return NextResponse.json(invalidAmounts, { status: 400 });
+    }
 
     const currencyNorm = normalizeDonationCurrencyCode(currency);
     let donationTotalUsd: number;

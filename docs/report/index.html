@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ما سُحب من المنبر</title>
+<meta name="claude:search" content="تقرير عربي يوضح بالضبط ما نُقل من مستودع minberiaksa إلى موقع gozbebekleri، ملفاً ملفاً، مع تصنيف كل عنصر حسب درجة النقل: منسوخ حرفياً، مُكيَّف، أو فكرة فقط. يعرض أيضاً تغييرات التصميم على الصفحة الرئيسية وبطاقات الحملات، وقائمة الإصدارات التسعة على الفرع، وما لم يُنقل عمداً.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: a single reading column of stacked record cards, each row carrying a
+   provenance chip. Brand blue leads; orange marks only what needs attention. */
+:root{
+  --ink:#10213a;
+  --ink-soft:#5a6b84;
+  --paper:#f7f8fa;
+  --card:#ffffff;
+  --line:#e2e7ef;
+  --brand:#025EB8;
+  --brand-deep:#024A92;
+  --flag:#C8410D;
+  --good:#0f7a52;
+  --display:"Noto Kufi Arabic","Segoe UI",system-ui,sans-serif;
+  --body:"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --ink:#e8edf5;
+    --ink-soft:#9aa9bf;
+    --paper:#0d1521;
+    --card:#141f2e;
+    --line:#26344a;
+    --brand:#5aa6ee;
+    --brand-deep:#8cc3f6;
+    --flag:#ff9166;
+    --good:#4cc99a;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#e8edf5; --ink-soft:#9aa9bf; --paper:#0d1521; --card:#141f2e;
+  --line:#26344a; --brand:#5aa6ee; --brand-deep:#8cc3f6; --flag:#ff9166;
+  --good:#4cc99a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:var(--body); font-size:16px; line-height:1.75;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:860px; margin:0 auto; padding:0 20px 80px}
+header.top{
+  background:linear-gradient(180deg,var(--brand-deep),var(--brand));
+  color:#fff; padding:44px 20px 36px; margin-bottom:36px;
+}
+header.top .inner{max-width:860px; margin:0 auto}
+.eyebrow{
+  font-size:12px; letter-spacing:.16em; text-transform:uppercase;
+  opacity:.75; font-weight:600; margin:0 0 10px;
+}
+h1{
+  font-family:var(--display); font-weight:800; font-size:clamp(28px,5vw,40px);
+  margin:0 0 12px; line-height:1.3; text-wrap:balance;
+}
+header.top p{margin:0; opacity:.85; max-width:60ch}
+h2{
+  font-family:var(--display); font-weight:700; font-size:clamp(20px,3.4vw,26px);
+  margin:48px 0 6px; line-height:1.4; text-wrap:balance;
+}
+h2 + .sub{color:var(--ink-soft); margin:0 0 20px; font-size:14.5px}
+h3{font-family:var(--display); font-weight:700; font-size:18px; margin:32px 0 10px}
+p{margin:0 0 14px; max-width:68ch}
+a{color:var(--brand)}
+code{
+  font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:13px;
+  background:color-mix(in srgb,var(--brand) 9%,transparent);
+  padding:1px 5px; border-radius:4px; direction:ltr; display:inline-block;
+}
+.card{
+  background:var(--card); border:1px solid var(--line); border-radius:12px;
+  padding:18px 20px; margin-bottom:12px;
+}
+.card .head{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;
+}
+.card .path{
+  font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:13.5px;
+  font-weight:600; direction:ltr; color:var(--brand-deep); min-width:0;
+  overflow-wrap:anywhere;
+}
+.chip{
+  font-size:11.5px; font-weight:700; padding:2px 9px; border-radius:999px;
+  white-space:nowrap; border:1px solid;
+}
+.chip.verbatim{color:#fff; background:var(--brand); border-color:var(--brand)}
+.chip.adapted{
+  color:var(--brand-deep); background:color-mix(in srgb,var(--brand) 12%,transparent);
+  border-color:color-mix(in srgb,var(--brand) 35%,transparent);
+}
+.chip.idea{
+  color:var(--ink-soft); background:transparent; border-color:var(--line);
+}
+.chip.mine{color:var(--good); background:transparent; border-color:color-mix(in srgb,var(--good) 40%,transparent)}
+.card p{margin:0 0 8px; font-size:14.5px; color:var(--ink-soft)}
+.card p:last-child{margin-bottom:0}
+.card p strong{color:var(--ink); font-weight:600}
+.legend{
+  display:flex; gap:14px; flex-wrap:wrap; padding:14px 18px; margin-bottom:22px;
+  background:var(--card); border:1px solid var(--line); border-radius:12px;
+  font-size:13.5px; color:var(--ink-soft); align-items:center;
+}
+.legend span.item{display:flex; align-items:center; gap:7px}
+.note{
+  border-right:3px solid var(--flag); background:color-mix(in srgb,var(--flag) 7%,transparent);
+  padding:14px 18px; border-radius:0 10px 10px 0; margin:20px 0; font-size:14.5px;
+}
+.note strong{color:var(--flag)}
+.tablewrap{overflow-x:auto; margin-bottom:18px}
+table{border-collapse:collapse; width:100%; font-size:14px; min-width:460px}
+th,td{text-align:right; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-weight:700; color:var(--ink-soft); font-size:12.5px; letter-spacing:.04em}
+td code{font-size:12.5px}
+.sha{font-family:ui-monospace,Menlo,monospace; font-size:12.5px; color:var(--brand); direction:ltr}
+ul{margin:0 0 16px; padding-right:20px; max-width:68ch}
+li{margin-bottom:7px; font-size:15px}
+.count{
+  display:inline-block; font-variant-numeric:tabular-nums; font-weight:700;
+  color:var(--brand-deep);
+}
+footer{margin-top:56px; padding-top:20px; border-top:1px solid var(--line); color:var(--ink-soft); font-size:13.5px}
+@media (max-width:420px){
+  .card{padding:15px 16px}
+  header.top{padding:32px 18px 28px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="inner">
+    <p class="eyebrow">gozbebekleri ← minberiaksa</p>
+    <h1>ما سُحب من المنبر بالضبط</h1>
+    <p>كل عنصر نُقل، مصنَّفاً بدرجة النقل الحقيقية: منسوخ حرفياً، أم مُكيَّف، أم فكرة أخذتها ثم كتبتها بنفسي. ومعه ما لم يُنقل عمداً، وتغييرات التصميم.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="note">
+    <strong>قبل أي شيء:</strong> كل هذا على فرع <code>claude/design-system-foundation</code> ولم يُدمج في <code>main</code> ولم يُنشر. الموقع الحي لم يتغير.
+  </div>
+
+  <h2>كيف أقرأ هذه الصفحة</h2>
+  <div class="legend">
+    <span class="item"><span class="chip verbatim">منسوخ حرفياً</span> الملف نفسه بلا تغيير</span>
+    <span class="item"><span class="chip adapted">مُكيَّف</span> منهم، مع تعديل لازم لموقعنا</span>
+    <span class="item"><span class="chip idea">فكرة فقط</span> أخذت المبدأ وكتبته من الصفر</span>
+  </div>
+
+  <h2>١ — المسحوب من المنبر</h2>
+  <p class="sub">ثمانية عناصر. لا شيء غيرها.</p>
+
+  <div class="card">
+    <div class="head"><span class="path">lib/stripe-amount.ts</span><span class="chip verbatim">منسوخ حرفياً</span></div>
+    <p><strong>ماذا يفعل:</strong> يحوّل المبلغ إلى وحدات Stripe الصغرى حسب العملة. الدينار الكويتي والبحريني والعُماني والأردني بثلاث خانات عشرية، والين الياباني بلا خانات.</p>
+    <p><strong>لماذا احتجناه:</strong> كودنا كان يضرب ×100 دائماً، فكان يحصّل <strong>عُشر</strong> كل تبرع خليجي. تبرع ١٠٠ د.ك يُحصَّل ١٠.</p>
+    <p>الملف مطابق لملفهم حرفاً بحرف — قارنته.</p>
+  </div>
+
+  <div class="card">
+    <div class="head"><span class="path">lib/auth-safe-callback.ts</span><span class="chip adapted">مُكيَّف</span></div>
+    <p><strong>ماذا يفعل:</strong> يرفض أي وجهة إعادة توجيه بعد تسجيل الدخول لا تكون مساراً محلياً على نطاقنا.</p>
+    <p><strong>ما غيّرته:</strong> نطاقهم المكتوب حرفياً <code>https://minberiaksa.org</code> استبدلته بـ<code>SITE_URL</code> عندنا، ووجهتهم الاحتياطية <code>/{locale}/checkout</code> صارت <code>/{locale}</code> لأن مسار السلة عندنا مختلف. أعدت تنسيق الملف من ١٣ سطراً مضغوطة إلى ٥١ سطراً مشروحة. <strong>المنطق والفحوص نفسها تماماً.</strong></p>
+  </div>
+
+  <div class="card">
+    <div class="head"><span class="path">scripts/typecheck-baseline.mjs</span><span class="chip adapted">مُكيَّف</span></div>
+    <p><strong>ماذا يفعل:</strong> يُجمّد عدد أخطاء TypeScript الحالي كسقف، ويُفشل البناء عند أي خطأ <em>جديد</em> فقط.</p>
+    <p><strong>ما غيّرته:</strong> خمسة أسطر في التعليق التمهيدي لتصف وضعنا. الكود نفسه.</p>
+  </div>
+
+  <div class="card">
+    <div class="head"><span class="path">scripts/lint-baseline.mjs</span><span class="chip adapted">مُكيَّف</span></div>
+    <p><strong>ماذا يفعل:</strong> المبدأ نفسه لـESLint، مع استثناء: قائمة قواعد «حرجة» تُفشل البناء عند أي عدد — خطأ تحليل، مكوّن مُستخدَم بلا استيراد، توجيه تجاهل لا يُسكت شيئاً.</p>
+    <p><strong>ما غيّرته:</strong> أربعة أسطر تعليق. قائمة المجلدات المفحوصة مطابقة لهم.</p>
+  </div>
+
+  <div class="card">
+    <div class="head"><span class="path">next.config.ts → SECURITY_HEADERS</span><span class="chip adapted">مُكيَّف</span></div>
+    <p><strong>ماذا يفعل:</strong> سبعة رؤوس أمان على كل مسار: HSTS، nosniff، X-Frame-Options، CSP بـ<code>frame-ancestors</code>، COOP، Referrer-Policy.</p>
+    <p><strong>ما غيّرته:</strong> حذفت سطر <code>Permissions-Policy</code> من القائمة العامة فقط، لأن عندنا قاعدتين خاصتين بصفحتَي البريد الوارد تحتاجان الميكروفون، والقاعدة العامة كانت ستتعارض معهما. الستة الباقية منسوخة كما هي.</p>
+  </div>
+
+  <div class="card">
+    <div class="head"><span class="path">next.config.ts → ASSET_CACHE / IMMUTABLE_CACHE</span><span class="chip verbatim">منسوخ حرفياً</span></div>
+    <p>ثابتان لمدة تخزين الأصول: الخطوط دائمة، الصور ١٢٠ يوماً مع إعادة تحقق. مجلد <code>/public</code> عندنا كان يُقدَّم بـ<code>max-age=0</code>، فكل زيارة تعيد تحميل الشعار والخلفية والخطوط.</p>
+  </div>
+
+  <div class="card">
+    <div class="head"><span class="path">isProductionDeployment() — lib/seo.ts و next.config.ts</span><span class="chip adapted">مُكيَّف</span></div>
+    <p><strong>ماذا يفعل:</strong> قاعدة ثلاثية تميّز الإنتاج الحقيقي عن النسخ التجريبية: مفتاح <code>SITE_INDEXING=off</code>، ثم <code>VERCEL_ENV</code>، ثم <code>NODE_ENV</code>.</p>
+    <p><strong>لماذا احتجناها:</strong> نشراتنا التجريبية كانت <strong>قابلة للفهرسة</strong> — تحمل canonical الإنتاج، وهذا لا يمنع المفهرس من أخذ رابطها هي، فتنافس الموقع الحي في البحث.</p>
+    <p>كتبتها مرتين كما فعلوا — مرة في <code>lib/seo.ts</code> للتطبيق، ومرة في <code>next.config.ts</code> لأن ملف الإعداد لا يستطيع الاستيراد من التطبيق.</p>
+  </div>
+
+  <div class="card">
+    <div class="head"><span class="path">نموذجا BankAccount و BankAccountCurrency</span><span class="chip idea">فكرة فقط</span></div>
+    <p><strong>ماذا يفعل:</strong> بنية جدولَين تُخرج الحسابات البنكية من داخل الكود إلى قاعدة البيانات.</p>
+    <p><strong>ما أخذته:</strong> شكل النموذجين فقط — بنك له عدة عملات، كل عملة برقمها وIBAN الخاص بها.</p>
+    <p><strong>ما تركته:</strong> نموذج <code>BankAccountTranslation</code> وحقل <code>locales[]</code> وكل سلسلة الترجمة والتدقيق والسجل التابعة لهم. صفحتنا تعرض مجموعة واحدة غير مترجمة، وإضافة الترجمة قدرة جديدة لا نملكها. وكتبت المسارات والواجهة ولوحة التحكم من الصفر بما يناسبنا.</p>
+  </div>
+
+  <div class="note">
+    <strong>ولم أنسخ سير عمل CI عندهم.</strong> ملف <code>release-gates.yml</code> لديهم يستدعي ٢١ اختبار متصفح وffmpeg ومجموعات اختبار لا نملك أياً منها. أخذت الفكرة وكتبت سير عمل خاصاً بنا يستدعي فقط ما هو موجود فعلاً في مستودعنا — وشغّلت الستة أوامر هنا أولاً وكلها تخرج بـ0.
+  </div>
+
+  <h2>٢ — ما لم يُنقل، عمداً</h2>
+  <p class="sub">بحسب قيودك، ولأن بعض ما عندنا أفضل.</p>
+  <ul>
+    <li><strong>بنك البركة</strong> — ٧٧٥ سطراً و~٤٥ ملفاً مرتبطاً. ليس عندنا هذا البنك.</li>
+    <li><strong>PayPal</strong> — بوابة جديدة، وأنت حصرت الأمر في زراعت وStripe.</li>
+    <li><strong>كل ما يخص التبرعات الدورية والجدولة</strong> — خدمة غير مفعّلة عندنا.</li>
+    <li><strong>كل ما يخص رمضان.</strong></li>
+    <li><strong>محتواهم ومواد صفحاتهم وهويتهم</strong> — كل موقع يحتفظ بمحتواه.</li>
+    <li><strong>تسع عشرة لغة عندهم و٣٬٧١٤ مفتاح ترجمة</strong> — نحن على ثمان لغات و٩٩٩ مفتاحاً، وفحوصنا الثلاثة تمر بصفر مفقود.</li>
+    <li><strong>إعادة تصميم السلة والدفع</strong> — ملحومة ببوابات لا نملكها.</li>
+    <li><strong>الأرشيف ولوحة إيصالات التحويل</strong> — أرشيفنا ١٣ صفحة فرعية مقابل صفحة واحدة عندهم، ولدينا لوحة إيصالات أصلاً.</li>
+  </ul>
+
+  <h2>٣ — ما ننفرد به نحن</h2>
+  <p class="sub">مستودعنا ليس مجموعة فرعية منهم.</p>
+  <p>بانية «اصنع أثراً» كاملة، صفحة الزكاة، منظومة الذكاء التسويقي (بكسلات، أحداث تحويل، روابط حملات، مزامنة، مولّد روابط)، أرشيف أغنى بكثير، <code>whatsapp.ts</code>، <code>PaymentFallbackCard</code>، ومكتبتا <code>nodemailer</code> و<code>twilio</code> اللتان لا يملكانهما.</p>
+
+  <h2>٤ — التصميم</h2>
+  <p class="sub">إصداران، وثمانية ملفات.</p>
+  <p>الصور التي أرسلتها في المحادثة تُظهر قبل/بعد. ما تغيّر فعلياً:</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>الموضع</th><th>قبل</th><th>بعد</th></tr></thead>
+    <tbody>
+      <tr><td>الخط اللاتيني</td><td>قاعدة CSS تستدعي <code>Inter</code> ولم يكن مُحمَّلاً أصلاً</td><td>Poppins المُحمَّل فعلاً، وكل لغة تسقط على خط الأخرى</td></tr>
+      <tr><td>شريط الإحصاءات</td><td>برتقالي <code>#ff6a25</code>، تباينه مع الأبيض <span class="count">2.86:1</span> — راسب في WCAG</td><td>أرضية بيضاء، أرقام بالأزرق، أيقونات برتقالية، خط فاصل</td></tr>
+      <tr><td>بطاقة الحملة</td><td>شريطان متساويان ملتحمان بأسفل البطاقة</td><td>زر تبرع واحد ممتد + زر سلة أيقوني بتسمية وصفية وحلقة تركيز</td></tr>
+      <tr><td>عناوين الأقسام</td><td><code>text-2xl</code> عادي</td><td><code>text-3xl/4xl</code> أعرض وزناً، تباعد أحرف أوسع</td></tr>
+      <tr><td>شريط التنقل</td><td>يظهر عند <code>2xl</code> فقط</td><td>عند <code>xl</code>، مع نسخة مضغوطة لأضيق عرض</td></tr>
+      <tr><td>أسطر العربية</td><td>ارتفاعات لاتينية تقصّ الحركات</td><td>حد أدنى للارتفاع في RTL</td></tr>
+      <tr><td>مربع الاختيار</td><td>أخضر زمردي لا علاقة له بالهوية</td><td>أزرق العلامة</td></tr>
+      <tr><td>البطل الفارغ</td><td><code>div</code> متدرّج بارتفاع 550px بلا محتوى</td><td>اسم الجمعية وخط برتقالي ورابط للحملات</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>فحصت الصفحة الرئيسية على <strong>ثماني لغات × حجمَي شاشة</strong>: الخط صحيح، الاتجاه صحيح، لا تجاوز أفقي، صفر خطأ في الطرفية.</p>
+
+  <h2>٥ — الإصدارات التسعة</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>الإصدار</th><th>ماذا فيه</th></tr></thead>
+    <tbody>
+      <tr><td class="sha">5f86fa8</td><td>الخطوط ونقطة كسر التنقل وارتفاعات الأسطر العربية</td></tr>
+      <tr><td class="sha">7eb878a</td><td>شريط الإحصاءات والبطل الفارغ</td></tr>
+      <tr><td class="sha">67c7f33</td><td>حذف ملف Vim مؤقت كان مرفوعاً في المستودع</td></tr>
+      <tr><td class="sha">b849b4b</td><td>بطاقات الحملات وتدرّج عناوين الصفحة الرئيسية</td></tr>
+      <tr><td class="sha">210cf70</td><td>وحدات Stripe الصغرى — <strong>كنا نحصّل ١٠٪ من تبرعات الخليج</strong></td></tr>
+      <tr><td class="sha">004f478</td><td>إعادة توجيه مفتوحة، وسلسلة اختطاف حساب عبر تغيير البريد</td></tr>
+      <tr><td class="sha">08d970a</td><td>وثيقة الجرد والمقارنة</td></tr>
+      <tr><td class="sha">053307a</td><td><code>/fail</code> كانت مفتوحة بلا مصادقة، XSS في المدونة، التحقق من المبالغ</td></tr>
+      <tr><td class="sha">dbd5119</td><td>الكروت المحفوظة: حذف CVC المخزَّن، تشفير موثَّق، إزالة مفتاح مكشوف</td></tr>
+      <tr><td class="sha">42119c1</td><td>التبرعات كانت تُسجَّل <code>PAID</code> قبل تأكيد البطاقة</td></tr>
+      <tr><td class="sha">f9d3ce2</td><td>رؤوس الأمان، ومنع فهرسة النسخ التجريبية</td></tr>
+      <tr><td class="sha">0125aeb</td><td>بوابات CI و١٨ اختباراً — المستودع لم يكن محكوماً بشيء</td></tr>
+      <tr><td class="sha">151f9a9</td><td>أرقام IBAN خرجت من داخل الكود إلى لوحة التحكم</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>٦ — ما ينتظرك</h2>
+  <div class="note">
+    <strong>الأهم:</strong> تأكّد أن <code>CARD_ENCRYPTION_KEY</code> مضبوط على Vercel. إن كان الإنتاج يعمل بالمفتاح الاحتياطي الذي كان مكتوباً داخل الكود، فكل كرت محفوظ يجب اعتباره مكشوفاً.
+  </div>
+  <ul>
+    <li>فتح pull request ودمجه — لم أفعل لأنك لم تطلب.</li>
+    <li><code>npm run purge:stored-cvc</code> على الإنتاج — يمسح رموز CVC المخزَّنة ويعيد تشفير القديم.</li>
+    <li><code>npm run seed:bank-accounts</code> — ينقل الحسابات البنكية إلى قاعدة البيانات.</li>
+    <li>تبرع تجريبي واحد قبل النشر — تغيير <code>PENDING</code> يمسّ تدفق الدفع، ولم أستطع تجربته هنا لعدم وجود قاعدة بيانات.</li>
+  </ul>
+
+  <footer>
+    حدود ما تحققت منه: اختبرت المنطق بـ١٨ اختبار وحدة، والصفحات بخادم حقيقي، ورؤوس الأمان بقراءتها فعلاً من الاستجابة. لم أشغّل تبرعاً حقيقياً من البداية إلى التأكيد — الصندوق بلا قاعدة بيانات وبلا مفاتيح إنتاج.
+  </footer>
+
+</div>
+</body>
+</html>

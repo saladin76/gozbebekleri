@@ -15,6 +15,7 @@ import {
   lastFour,
 } from "../lib/card-crypto";
 import { sanitizeEditorHtml } from "../lib/sanitize-html";
+import { parseLimit, parsePage } from "../lib/pagination";
 
 // ── Stripe minor units ───────────────────────────────────────────────────────
 // Three-decimal currencies were charged with *100, i.e. a tenth of the
@@ -170,4 +171,28 @@ test("script, inline handlers and javascript: URLs are stripped", () => {
     const clean = sanitizeEditorHtml(hostile);
     assert.doesNotMatch(clean, /<script|onerror|javascript:|<style/i, hostile);
   }
+});
+
+// ── Pagination ───────────────────────────────────────────────────────────────
+
+test("pagination rejects non-numeric input instead of passing NaN to Prisma", () => {
+  for (const junk of ["abc", "", "   ", null, "NaN", "Infinity"]) {
+    assert.equal(parsePage(junk), 1, `page: ${junk}`);
+    assert.equal(parseLimit(junk), 10, `limit: ${junk}`);
+  }
+});
+
+test("pagination clamps out-of-range values", () => {
+  assert.equal(parsePage("-5"), 1);
+  assert.equal(parsePage("0"), 1);
+  assert.equal(parseLimit("999999"), 100);
+  assert.equal(parseLimit("0"), 1);
+  assert.equal(parseLimit("-1"), 1);
+  assert.equal(parseLimit("999999", { max: 500 }), 500);
+});
+
+test("pagination accepts ordinary values and truncates fractions", () => {
+  assert.equal(parsePage("3"), 3);
+  assert.equal(parseLimit("25"), 25);
+  assert.equal(parseLimit("25.9"), 25);
 });

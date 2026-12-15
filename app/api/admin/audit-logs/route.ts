@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { parseLimit, parsePage } from "@/lib/pagination";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../auth/[...nextauth]/options";
 import { requireAdminOrDashboardPermission } from "@/lib/dashboard/api-auth";
@@ -12,11 +13,8 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = new URL(request.url);
     const stream = searchParams.get("stream");
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-    const limit = Math.min(
-      parseInt(searchParams.get("limit") || "100", 10) || 100,
-      500
-    );
+    const page = parsePage(searchParams.get("page"));
+    const limit = parseLimit(searchParams.get("limit"), { fallback: 100, max: 500 });
     const skip = (page - 1) * limit;
     const dateFrom = searchParams.get("dateFrom");
     const dateTo = searchParams.get("dateTo");

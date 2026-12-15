@@ -20,7 +20,8 @@ export async function markDonationPaidByStripeIntent(
       where: { id: donationId },
       include: { items: true, categoryItems: true },
     });
-    // Rows are created with status=PAID before payment, so paidAt is the only proof.
+    // Rows are created PENDING. paidAt is set here and nowhere else, so it is the
+    // only proof of payment and the only safe idempotency key.
     if (!donation || donation.paidAt != null) return false;
 
     await tx.donation.update({

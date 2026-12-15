@@ -29,6 +29,9 @@ function getStripeSubscriptionIdFromInvoice(invoice: Stripe.Invoice): string | n
   return typeof legacy === "string" ? legacy : null;
 }
 
+/** Stripe events are a few KB; 1 MiB is generous headroom. */
+const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
+
 export async function POST(req: NextRequest) {
   const sig = req.headers.get("stripe-signature");
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -38,7 +41,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Missing signature" }, { status: 400 });
   }
 
+  // Cap the body before buffering it. Signature verification needs the raw
+  // bytes, so they must be held in memory; without a cap, anyone who can reach
+  // this URL can make the server allocate a body of any size, and the signature
+  // check that would reject it only runs after the allocation. Real Stripe
+  // events are a few KB.
+  const declaredLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_WEBHOOK_BODY_BYTES) {
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
   const rawBody = await req.arrayBuffer();
+  if (rawBody.byteLength > MAX_WEBHOOK_BODY_BYTES) {
+    // Reached when Content-Length was absent or understated.
+    return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+
   let event: Stripe.Event;
 
   try {
@@ -65,8 +83,9 @@ export async function POST(req: NextRequest) {
               where: { id: donationId },
               include: { items: true, categoryItems: true },
             });
-            // Idempotency: the row is created with status=PAID by /api/stripe/intent
-            // before Stripe confirms payment, so we key off paidAt (only set here).
+            // Idempotency: keyed on paidAt, which is set here and nowhere else.
+            // Status is not a safe key: the row starts PENDING, and a retried or
+            // duplicated event would find it PAID and credit the donation twice.
             if (!donation || donation.paidAt != null) return;
 
             // Mark donation as paid
@@ -414,7 +433,7 @@ export async function POST(req: NextRequest) {
       case "payment_intent.payment_failed": {
         // Direct PaymentIntent (Stripe Elements) declined or otherwise failed.
         // Mark the corresponding donation as FAILED so the row reflects reality
-        // (donations are created with status=PAID preemptively in /api/stripe/intent).
+        // Donations are created PENDING, so a failure here is a normal transition.
         // We deliberately key off paidAt — a parallel "succeeded" event must always win.
         const intent = event.data.object as Stripe.PaymentIntent;
         if ((intent as any).invoice) break; // subscription invoice — handled elsewhere

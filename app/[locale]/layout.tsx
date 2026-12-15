@@ -24,7 +24,6 @@ import SessionProvider from "@/components/providers/SessionProvider";
 import { ConfettiProvider } from "../../components/providers/confetti-provider";
 import Footer from "@/components/Footer";
 import PreferredLangSync from "@/components/PreferredLangSync";
-import SyncHtmlDir from "@/components/SyncHtmlDir";
 import { MarketingRuntime } from "@/components/MarketingRuntime";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { Analytics } from "@vercel/analytics/react";
@@ -88,7 +87,6 @@ export default async function Rootlayout({
 
   return (
     <IntlProviderClient locale={locale || "ar"} messages={messages}>
-      <SyncHtmlDir locale={locale} />
       <MarketingRuntime>
         {/* The font class lives here, not on <body>, because this wrapper is the first
             element that knows the locale AND is server-rendered — so Latin locales get

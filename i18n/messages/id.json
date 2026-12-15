@@ -415,7 +415,8 @@
     "resultsFound": "proyek ditemukan",
     "featuredBadge": "Proyek Mendesak",
     "openGoalLabel": "Target terbuka",
-    "sharesCampaignLabel": "Paket donasi"
+    "sharesCampaignLabel": "Paket donasi",
+    "ofGoal": "dari {goal}"
   },
   "Campaign": {
     "story": "Deskripsi",

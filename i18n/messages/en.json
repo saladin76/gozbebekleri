@@ -415,7 +415,8 @@
     "home": "Home",
     "heroDescription": "Support meaningful causes and make a lasting difference in people's lives.",
     "resultsFound": "projects found",
-    "featuredBadge": "Urgent Project"
+    "featuredBadge": "Urgent Project",
+    "ofGoal": "of {goal}"
   },
   "Campaign": {
     "story": "Description",

@@ -415,7 +415,8 @@
     "resultsFound": "projets trouvés",
     "featuredBadge": "Projet urgent",
     "openGoalLabel": "Objectif ouvert",
-    "sharesCampaignLabel": "Parts"
+    "sharesCampaignLabel": "Parts",
+    "ofGoal": "sur {goal}"
   },
   "Campaign": {
     "story": "Description",

@@ -415,7 +415,8 @@
     "home": "الرئيسية",
     "heroDescription": "ادعم قضايا هادفة وأحدث فرقًا حقيقيًا في حياة الناس.",
     "resultsFound": "مشاريع موجودة",
-    "featuredBadge": "مشروع عاجل"
+    "featuredBadge": "مشروع عاجل",
+    "ofGoal": "من {goal}"
   },
   "Campaign": {
     "story": "الوصف",

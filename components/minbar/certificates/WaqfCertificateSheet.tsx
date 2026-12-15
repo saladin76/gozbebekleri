@@ -132,7 +132,6 @@ export default function WaqfCertificateSheet({
           </div>
 
           <div style={{ display: "grid", justifyItems: "center", marginTop: "-6.5cqw" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- official artwork sized in container units */}
             
           </div>
 
@@ -180,10 +179,8 @@ export default function WaqfCertificateSheet({
               <span style={{ width: "80%", borderBottom: `1px solid ${RULE}` }} />
               <span style={foot}>{copy.dateLabel}</span>
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element -- the foundation's seal */}
             
             <div style={{ position: "relative", display: "grid", gap: "1.4cqw", justifyItems: "center" }}>
-              {/* eslint-disable-next-line @next/next/no-img-element -- director's stamp and signature */}
               
               <span style={foot}>{copy.directorLabel}</span>
               <span style={{ width: "80%", borderBottom: `1px solid ${RULE}` }} />
@@ -200,11 +197,9 @@ export default function WaqfCertificateSheet({
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- the foundation's full logotype */}
           <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ display: "block", width: "66cqw", maxWidth: 440, height: "auto", marginBottom: "1cqw" }} />
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative rule */}
           
           <p style={{ margin: 0, width: "92%", fontFamily: SANS, fontSize: "clamp(10px,2.9cqw,20px)", fontWeight: 700, lineHeight: 2.05, color: INK }}>{copy.aboutText}</p>
           {details && <p style={{ margin: 0, width: "92%", fontFamily: SANS, fontSize: "clamp(10px,2.3cqw,14px)", lineHeight: 1.7, color: INK, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{details}</p>}
-          {/* eslint-disable-next-line @next/next/no-img-element -- decorative rule, mirrored */}
           
         </div>
       )}

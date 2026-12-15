@@ -81,7 +81,6 @@ export default function ThanksCertificate({ donorName, copy, verse, duaVerse, di
       }}
     >
       <div aria-hidden="true" style={GROUND} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- decorative sheet artwork, sized in container units */}
       
 
       {/* Three nested rules and four corner brackets  the plaque's frame. */}
@@ -136,7 +135,6 @@ export default function ThanksCertificate({ donorName, copy, verse, duaVerse, di
         </div>
 
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, paddingTop: "1.5%", alignSelf: "end" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- sized in container units */}
           
           <div style={{ display: "grid", justifyItems: "end", gap: 6, textAlign: "end" }}>
             <span style={{ fontFamily: SERIF, fontSize: "clamp(13px,1.6cqw,23px)", fontWeight: 700, color: "#B8811C", whiteSpace: "nowrap" }}>{copy.motto}</span>

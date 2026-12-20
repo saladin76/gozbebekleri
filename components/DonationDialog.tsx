@@ -1,4 +1,5 @@
 import { Elements } from "@stripe/react-stripe-js";
+import { presetsAtOrAboveMinimum } from "@/lib/campaign/preset-minimum";
 import { getStripePromise } from "@/lib/stripe-client";
 import { StripePaymentStep, type StripePaymentHandle } from "@/components/StripePaymentStep";
 import { PayForCardForm, type PayForCardState } from "@/components/PayForCardForm";
@@ -571,6 +572,13 @@ const DonationDialog = ({
     }
   })();
 
+  // Hide quick-pick amounts Stripe would refuse (same condition as the minimum
+  // warning above the grid). PayFor one-time payments have no such minimum.
+  const visiblePresetAmounts =
+    !use3D && stripeMinAmount > 1
+      ? presetsAtOrAboveMinimum(presetDonationAmounts, stripeMinAmount)
+      : presetDonationAmounts;
+
   const progress =
     openGoal || !targetAmount
       ? 0
@@ -955,7 +963,7 @@ const DonationDialog = ({
                   />
 
                   <div className="grid grid-cols-3 gap-2">
-                    {presetDonationAmounts.map((amount) => (
+                    {visiblePresetAmounts.map((amount) => (
                       <Button
                         key={amount}
                         variant="outline"

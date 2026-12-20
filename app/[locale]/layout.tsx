@@ -28,6 +28,7 @@ import { MarketingRuntime } from "@/components/MarketingRuntime";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { showcaseFontVars } from "@/lib/fonts/showcase";
 
 // NOTE: this map must stay static (bundled JSON imports). When promoting a future
 // locale from `lib/locales.ts` to public, add its `import` above + an entry here.
@@ -88,11 +89,8 @@ export default async function Rootlayout({
   return (
     <IntlProviderClient locale={locale || "ar"} messages={messages}>
       <MarketingRuntime>
-        {/* The font class lives here, not on <body>, because this wrapper is the first
-            element that knows the locale AND is server-rendered — so Latin locales get
-            Poppins on the very first paint with no swap flash. A class on an element
-            beats the inherited <body> font, so no !important or specificity hack. */}
-        <div className={dir === "rtl" ? "font-arabic" : "font-sans"} dir={dir} lang={locale === "ar" ? "ar" : locale === "fr" ? "fr" : locale === "tr" ? "tr" : locale === "id" ? "id" : locale === "pt" ? "pt" : locale === "es" ? "es" : locale === "de" ? "de" : "en"}>
+        {/* Public-site redesign: Readex Pro on every public page (dashboard keeps Noto Kufi). */}
+        <div dir={dir} className={`${showcaseFontVars} font-brand`} lang={locale === "ar" ? "ar" : locale === "fr" ? "fr" : locale === "tr" ? "tr" : locale === "id" ? "id" : locale === "pt" ? "pt" : locale === "es" ? "es" : locale === "de" ? "de" : "en"}>
           <CurrencyProvider>
             <Suspense fallback={null}>
               <CurrencyFromUrlSync />

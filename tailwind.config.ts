@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { siteColors, siteRadii, siteShadows, siteType, siteSpacing } from "./lib/design/site-tokens";
 
 export default {
     darkMode: ["class"],
@@ -12,8 +13,45 @@ export default {
   		fontFamily: {
   			arabic: ["var(--font-arabic)"],
   			poppins: ["var(--font-poppins)"],
+  			// Public-site redesign: Readex Pro everywhere, Amiri for verses only.
+  			// The variables are set by lib/fonts/showcase.ts on the [locale] layout.
+  			brand: ["var(--font-brand)", "var(--font-arabic)", "system-ui", "sans-serif"],
+  			verse: ["var(--font-verse)", "serif"],
+  		},
+  		// `site-*` tokens: see lib/design/site-tokens.ts.
+  		fontSize: { ...siteType },
+  		boxShadow: {
+  			'site-card': siteShadows.card,
+  			'site-float': siteShadows.float,
+  			'site-float-dark': siteShadows.floatDark,
+  		},
+  		maxWidth: {
+  			'site': siteSpacing.container,
+  		},
+  		spacing: {
+  			'site-section': siteSpacing.section,
+  			'site-section-sm': siteSpacing.sectionMobile,
   		},
   		colors: {
+  			site: {
+  				ink: siteColors.ink,
+  				muted: siteColors.muted,
+  				body: siteColors.body,
+  				blue: siteColors.blue,
+  				'blue-dark': siteColors.blueDark,
+  				tint: siteColors.tint,
+  				panel: siteColors.panel,
+  				ground: siteColors.ground,
+  				line: siteColors.line,
+  				'line-strong': siteColors.lineStrong,
+  				action: siteColors.action,
+  				'action-hover': siteColors.actionHover,
+  				'orange-bright': siteColors.orangeBright,
+  				progress: siteColors.progress,
+  				footer: siteColors.footer,
+  				'footer-deep': siteColors.footerDeep,
+  				overlay: siteColors.overlay,
+  			},
   			// Brand palette. Previously the brand blue was pasted as a raw `#025EB8` literal
   			// in ~750 places across ~170 dashboard files, so a palette change meant editing
   			// every one of them. `brand-600` IS `#025EB8`; `brand-700` is `#024A92` and
@@ -96,7 +134,12 @@ export default {
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
-  			sm: 'calc(var(--radius) - 4px)'
+  			sm: 'calc(var(--radius) - 4px)',
+  			// `site-*`: see lib/design/site-tokens.ts.
+  			'site-btn': siteRadii.btn,
+  			'site-badge': siteRadii.badge,
+  			'site-card': siteRadii.card,
+  			'site-panel': siteRadii.panel,
   		},
   		keyframes: {
   			impactBob: {

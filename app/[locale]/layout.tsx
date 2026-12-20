@@ -29,6 +29,7 @@ import { MarketingRuntime } from "@/components/MarketingRuntime";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { showcaseFontVars } from "@/lib/fonts/showcase";
 
 // NOTE: this map must stay static (bundled JSON imports). When promoting a future
 // locale from `lib/locales.ts` to public, add its `import` above + an entry here.
@@ -90,7 +91,8 @@ export default async function Rootlayout({
     <IntlProviderClient locale={locale || "ar"} messages={messages}>
       <SyncHtmlDir locale={locale} />
       <MarketingRuntime>
-        <div dir={dir} lang={locale === "ar" ? "ar" : locale === "fr" ? "fr" : locale === "tr" ? "tr" : locale === "id" ? "id" : locale === "pt" ? "pt" : locale === "es" ? "es" : locale === "de" ? "de" : "en"}>
+        {/* Public-site redesign: Readex Pro on every public page (dashboard keeps Noto Kufi). */}
+        <div dir={dir} className={`${showcaseFontVars} font-brand`} lang={locale === "ar" ? "ar" : locale === "fr" ? "fr" : locale === "tr" ? "tr" : locale === "id" ? "id" : locale === "pt" ? "pt" : locale === "es" ? "es" : locale === "de" ? "de" : "en"}>
           <CurrencyProvider>
             <Suspense fallback={null}>
               <CurrencyFromUrlSync />

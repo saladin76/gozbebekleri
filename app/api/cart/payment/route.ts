@@ -8,6 +8,7 @@ import { resolveReferralId } from "@/lib/referral-server";
 import { userHasDashboardPermission } from "@/lib/dashboard/permissions";
 import { inferLocaleFromRequest } from "@/lib/preferred-lang";
 import { writeAuditLog, auditStreamForRole } from "@/lib/audit-log";
+import { mintDonationFailToken } from "@/lib/donations/fail-token";
 import {
   convertAmountInCurrencyToUsd,
   normalizeDonationCurrencyCode,
@@ -354,6 +355,7 @@ export async function POST(request: NextRequest) {
         success: true,
         subscription: result.subscription,
         donation: result.donation,
+        failToken: result.donation?.id ? mintDonationFailToken(result.donation.id) : null,
       });
     }
 
@@ -424,6 +426,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       donation,
+      failToken: mintDonationFailToken(donation.id),
     });
   } catch (error) {
     console.error("Error creating donation:", error);

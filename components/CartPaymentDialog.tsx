@@ -523,6 +523,11 @@ const CartPaymentDialog = ({
 
         let targetDonationId: string;
         let clientSecret: string;
+        // Lets /fail authorize this browser's own report without a session — see
+        // lib/donations/fail-token.ts. Unavailable on the PayFor-fallback reuse
+        // path below; that path already relied on the session check alone before
+        // this, so it is no worse off.
+        let targetFailToken: string | null = null;
 
         // Re-use fallback intent if PayFor previously failed
         if (fallbackClientSecret && fallbackDonationId) {
@@ -532,6 +537,7 @@ const CartPaymentDialog = ({
           const res = await axios.post("/api/cart/payment", basePayload);
           if (!res.data?.success) { onClose(); return; }
           targetDonationId = res.data.donation.id as string;
+          targetFailToken = (res.data.failToken as string | null) ?? null;
 
           const intentRes = await axios.post("/api/stripe/charge", { donationId: targetDonationId, locale });
           if (intentRes.data.error) {
@@ -552,6 +558,7 @@ const CartPaymentDialog = ({
           axios
             .patch(`/api/donations/${targetDonationId}/fail`, {
               reason: confirmError.message ?? "stripe_confirm_failed",
+              failToken: targetFailToken,
             })
             .catch(() => {});
           router.push(

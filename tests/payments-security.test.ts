@@ -17,6 +17,9 @@ import {
 import { sanitizeEditorHtml } from "../lib/sanitize-html";
 import { parseLimit, parsePage } from "../lib/pagination";
 
+process.env.NEXTAUTH_SECRET ||= "test-nextauth-secret-for-unit-tests-only";
+import { mintDonationFailToken, donationFailTokenMatches } from "../lib/donations/fail-token";
+
 // ── Stripe minor units ───────────────────────────────────────────────────────
 // Three-decimal currencies were charged with *100, i.e. a tenth of the
 // donation. KWD, BHD, OMR and JOD are all offered to donors.
@@ -195,4 +198,29 @@ test("pagination accepts ordinary values and truncates fractions", () => {
   assert.equal(parsePage("3"), 3);
   assert.equal(parseLimit("25"), 25);
   assert.equal(parseLimit("25.9"), 25);
+});
+
+// ── Donation fail-token ───────────────────────────────────────────────────────
+// PATCH /api/donations/[id]/fail used to require a session, which most donors
+// (guests) never have — silently defeating that fix for most real callers.
+// The token lets the browser that just created a donation prove it without one.
+
+test("a minted fail-token verifies for its own donation id, and no other", () => {
+  const token = mintDonationFailToken("donation-1");
+  assert.equal(typeof token, "string");
+  assert.equal(donationFailTokenMatches("donation-1", token), true);
+  assert.equal(donationFailTokenMatches("donation-2", token), false);
+});
+
+test("a tampered or malformed token never matches", () => {
+  const token = mintDonationFailToken("donation-1")!;
+  assert.equal(donationFailTokenMatches("donation-1", token.slice(0, -1) + (token.at(-1) === "0" ? "1" : "0")), false);
+  for (const bad of [undefined, null, "", "not-hex", 12345, token.toUpperCase()]) {
+    assert.equal(donationFailTokenMatches("donation-1", bad), false, String(bad));
+  }
+});
+
+test("minting is deterministic for the same id and differs across ids", () => {
+  assert.equal(mintDonationFailToken("donation-1"), mintDonationFailToken("donation-1"));
+  assert.notEqual(mintDonationFailToken("donation-1"), mintDonationFailToken("donation-2"));
 });

@@ -13,6 +13,7 @@ import { donationStatusWhere } from "@/lib/dashboard/donation-usd-revenue";
 import { donationProviderWhere } from "@/lib/dashboard/donation-provider-filter";
 import { dashboardLocaleWhere, dashboardCountryWhere } from "@/lib/dashboard/donation-location-scope";
 import { NextRequest, NextResponse } from "next/server";
+import { mintDonationFailToken } from "@/lib/donations/fail-token";
 import { prisma } from "@/lib/prisma";
 import { isValidLocale } from "@/lib/locales";
 import { getServerSession } from "next-auth";
@@ -705,6 +706,7 @@ export async function POST(request: NextRequest) {
         success: true,
         subscription: subscription.subscription,
         donation: subscription.donation,
+        failToken: mintDonationFailToken(subscription.donation.id),
       });
     }
 
@@ -792,6 +794,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       donation,
+      failToken: mintDonationFailToken(donation.id),
     });
   } catch (error) {
     console.error("Error creating donation:", error);

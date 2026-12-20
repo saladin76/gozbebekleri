@@ -1745,6 +1745,11 @@ const DonationDialog = ({
 
         let targetDonationId: string;
         let clientSecret: string;
+        // Lets /fail authorize this browser's own report without a session — see
+        // lib/donations/fail-token.ts. Unavailable on the PayFor-fallback reuse
+        // path below; that path already relied on the session check alone before
+        // this, so it is no worse off.
+        let targetFailToken: string | null = null;
 
         // Re-use fallback intent if PayFor previously failed
         if (fallbackClientSecret && fallbackDonationId) {
@@ -1754,6 +1759,7 @@ const DonationDialog = ({
           const response = await axios.post("/api/donations", donationData);
           if (!response.data.success) { onClose(); return; }
           targetDonationId = response.data.donation.id as string;
+          targetFailToken = (response.data.failToken as string | null) ?? null;
 
           const endpoint = donationType === "MONTHLY" ? "/api/stripe/subscribe" : "/api/stripe/charge";
           const intentRes = await axios.post(endpoint, { donationId: targetDonationId, locale });
@@ -1776,6 +1782,7 @@ const DonationDialog = ({
           axios
             .patch(`/api/donations/${targetDonationId}/fail`, {
               reason: confirmError.message ?? "stripe_confirm_failed",
+              failToken: targetFailToken,
             })
             .catch(() => {});
           tracking?.trackPaymentFailed({
@@ -1845,9 +1852,9 @@ const DonationDialog = ({
               // Save new card (fire-and-forget, non-blocking)
               if (session?.user?.id && newPan.length >= 13) {
                 axios.post("/api/credit-cards", {
+                  // No cvc: it is never stored, so it is never sent here.
                   cardNumber: newPan,
                   expiryDate: cardDetails.expiryDate,
-                  cvc: cardDetails.cvv,
                   cardholderName: cardDetails.cardholderName || undefined,
                 }).catch(() => {});
               }

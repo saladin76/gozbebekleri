@@ -3,6 +3,7 @@
 import React from "react";
 import WysiwygEditor from "../../_components/wysiwyg/wysiwyg-editor";
 import { defaultEditorContent } from "../../_components/wysiwyg/default-content";
+import { sanitizeEditorHtml } from "@/lib/sanitize-html";
 
 interface BlogPostContentProps {
   content: string | null | undefined;
@@ -38,7 +39,10 @@ export default function BlogPostContent({ content }: BlogPostContentProps) {
   return (
     <div
       className="prose max-w-none"
-      dangerouslySetInnerHTML={{ __html: content }}
+      // Legacy posts are raw HTML, so this branch has to inject rather than
+      // render as text — sanitized first so a compromised editor account
+      // can't turn a post into site-wide script execution.
+      dangerouslySetInnerHTML={{ __html: sanitizeEditorHtml(content) }}
     />
   );
 }

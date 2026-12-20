@@ -2,12 +2,26 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
+/* Scoped to the scroll container. As `*` it was recomputed for every element on the
+   page for no benefit — only a scrollport reads this property. */
+html {
   scroll-behavior: smooth;
 }
 
-body {
-  font-family: 'Inter', 'Segoe UI', Arial, Helvetica, sans-serif;
+/* Users who ask their OS for less motion get none of the site's decorative
+   animation. Without this block, `scroll-behavior: smooth`, the hero slider and
+   every `animate-*` utility keep running and can trigger vestibular symptoms. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Scrollbar utilities */
@@ -174,6 +188,19 @@ body {
   }
 }
 
+/* Arabic-safe minimum line heights.
+   Noto Kufi Arabic stacks marks well above and below the baseline (shadda, the dot
+   of a final ـقلّ.), so Tailwind's tight leading values — tuned for Latin — clip or
+   collide them. The homepage hadith heading (`text-4xl leading-snug`) lost the
+   descender of "قلّ." this way. Raising the floor here fixes every such heading at
+   once instead of patching `leading-*` call sites one by one.
+
+   Scoped to [dir="rtl"], so Latin locales keep Tailwind's original values.
+   Two classes of specificity (0,2,0) beats the (0,1,0) utility it overrides. */
+[dir="rtl"] .leading-none { line-height: 1.15; }
+[dir="rtl"] .leading-tight { line-height: 1.35; }
+[dir="rtl"] .leading-snug { line-height: 1.5; }
+
 input[type="checkbox"] {
   width: 19px; /* Adjust size */
   height: 19px;
@@ -187,9 +214,13 @@ input[type="checkbox"] {
 }
 
 /* When checked, change the checkbox appearance */
+/* Brand blue, not emerald. This global override paints every raw
+   `<input type="checkbox">` on the site, so the off-palette green it used to apply
+   was the one control that never matched the brand. (shadcn's <Checkbox> renders a
+   <button>, so it is untouched by this selector either way.) */
 input[type="checkbox"]:checked {
-  background-color: #10b981; /* Equivalent to text-emerald-500 */
-  border-color: #059669; /* Equivalent to border-emerald-600 */
+  background-color: #025EB8; /* brand-600 */
+  border-color: #024A92; /* brand-700 */
 }
 
 /* Add a checkmark when selected */

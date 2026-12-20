@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { parseLimit, parsePage } from "@/lib/pagination";
 import { isValidLocale } from "@/lib/locales";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../../auth/[...nextauth]/options";
@@ -7,6 +8,7 @@ import { resolveReferralId } from "@/lib/referral-server";
 import { userHasDashboardPermission } from "@/lib/dashboard/permissions";
 import { inferLocaleFromRequest } from "@/lib/preferred-lang";
 import { writeAuditLog, auditStreamForRole } from "@/lib/audit-log";
+import { mintDonationFailToken } from "@/lib/donations/fail-token";
 import {
   convertAmountInCurrencyToUsd,
   normalizeDonationCurrencyCode,
@@ -29,8 +31,8 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const campaignId = searchParams.get("campaignId");
     const userId = searchParams.get("userId");
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "10");
+    const page = parsePage(searchParams.get("page"));
+    const limit = parseLimit(searchParams.get("limit"));
     const skip = (page - 1) * limit;
 
     const where: Record<string, unknown> = {
@@ -293,7 +295,7 @@ export async function POST(request: NextRequest) {
             currency,
             fees: coverFees ? fees : 0,
             totalAmount: finalTotalAmount,
-            status: "PAID",
+            status: "PENDING", // not PAID until a gateway confirms and sets paidAt
             locale: validLocale ?? undefined,
             donorCountryCode: donorCountrySnapshot,
             donorId: donorId,
@@ -353,6 +355,7 @@ export async function POST(request: NextRequest) {
         success: true,
         subscription: result.subscription,
         donation: result.donation,
+        failToken: result.donation?.id ? mintDonationFailToken(result.donation.id) : null,
       });
     }
 
@@ -366,7 +369,7 @@ export async function POST(request: NextRequest) {
           currency,
           fees: coverFees ? fees : 0,
           totalAmount: finalTotalAmount,
-          status: "PAID",
+          status: "PENDING", // not PAID until a gateway confirms and sets paidAt
           locale: validLocale ?? undefined,
           donorCountryCode: donorCountrySnapshot,
           donorId: donorId,
@@ -423,6 +426,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       donation,
+      failToken: mintDonationFailToken(donation.id),
     });
   } catch (error) {
     console.error("Error creating donation:", error);

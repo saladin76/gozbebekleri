@@ -24,7 +24,6 @@ import SessionProvider from "@/components/providers/SessionProvider";
 import { ConfettiProvider } from "../../components/providers/confetti-provider";
 import Footer from "@/components/Footer";
 import PreferredLangSync from "@/components/PreferredLangSync";
-import SyncHtmlDir from "@/components/SyncHtmlDir";
 import { MarketingRuntime } from "@/components/MarketingRuntime";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { Analytics } from "@vercel/analytics/react";
@@ -89,7 +88,6 @@ export default async function Rootlayout({
 
   return (
     <IntlProviderClient locale={locale || "ar"} messages={messages}>
-      <SyncHtmlDir locale={locale} />
       <MarketingRuntime>
         {/* Public-site redesign: Readex Pro on every public page (dashboard keeps Noto Kufi). */}
         <div dir={dir} className={`${showcaseFontVars} font-brand`} lang={locale === "ar" ? "ar" : locale === "fr" ? "fr" : locale === "tr" ? "tr" : locale === "id" ? "id" : locale === "pt" ? "pt" : locale === "es" ? "es" : locale === "de" ? "de" : "en"}>
@@ -100,7 +98,9 @@ export default async function Rootlayout({
             <SessionProvider>
               <PreferredLangSync />
               <Navbar />
-              <main className="pt-16 2xl:pt-[104px]">
+              {/* Must track Navbar's own breakpoint: the info bar + taller nav row
+                  appear at xl, so the fixed-header offset has to grow at xl too. */}
+              <main className="pt-16 xl:pt-[104px]">
                 <ManagedBannerSlots locale={locale} slot="top" />
                 <DonationPauseBanner locale={locale} />
                 {children}

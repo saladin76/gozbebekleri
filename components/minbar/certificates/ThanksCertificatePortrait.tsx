@@ -37,7 +37,6 @@ export default function ThanksCertificatePortrait({ donorName, copy, verse, duaV
       style={{ position: "relative", width: "100%", maxWidth: 760, margin: "0 auto", aspectRatio: "1/1.414", containerType: "inline-size", background: "#FFFEFB", boxShadow: "0 26px 70px rgba(16,33,43,.18)", overflow: "hidden", fontFamily: SANS, lineHeight: 1.5, colorScheme: "light", color: "#10212B" }}
     >
       <div aria-hidden="true" style={GROUND} />
-      {/* eslint-disable-next-line @next/next/no-img-element -- decorative sheet artwork */}
       
 
       <div aria-hidden="true" style={{ position: "absolute", inset: "2.4%", border: `2.5px solid ${GOLD}` }} />
@@ -75,7 +74,6 @@ export default function ThanksCertificatePortrait({ donorName, copy, verse, duaV
         </div>
 
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 16, paddingTop: "3%" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- the foundation's seal */}
           
           <div style={{ display: "grid", justifyItems: "end", gap: 6, textAlign: "end" }}>
             <span style={{ fontFamily: SERIF, fontSize: "clamp(13px,2.7cqw,22px)", fontWeight: 700, color: "#B8811C", whiteSpace: "nowrap" }}>{copy.motto}</span>

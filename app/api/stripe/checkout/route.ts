@@ -1,3 +1,4 @@
+import { toStripeMinorUnits } from "@/lib/stripe-amount";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
@@ -57,10 +58,8 @@ export async function POST(req: NextRequest) {
     const categoryNames = donation.categoryItems.map((i) => i.category.name).join(", ");
     const productName = campaignNames || categoryNames || "Donation";
 
-    // Stripe amount must be in smallest currency unit (cents/kuruş/etc.)
-    // For currencies without decimals (e.g. some), multiply by 100 as well.
     const currency = (donation.currency || "USD").toLowerCase();
-    const amountInSmallestUnit = Math.round(donation.totalAmount * 100);
+    const amountInSmallestUnit = toStripeMinorUnits(donation.totalAmount, currency);
 
     const isMonthly = Boolean(donation.subscriptionId);
 

@@ -70,6 +70,39 @@ const marketingRedirects = [
   ["/dashboard/platform-connections/logs", "/dashboard/platform-connections/health"],
 ] as const;
 
+/* Mirrors `isProductionDeployment()` in lib/seo.ts. This file cannot import
+   from the app, so the rule is written out twice on purpose; change both. */
+function isIndexableDeployment(): boolean {
+  if (process.env.SITE_INDEXING === "off") return false;
+  if (process.env.VERCEL) return process.env.VERCEL_ENV === "production";
+  return process.env.NODE_ENV === "production";
+}
+
+/* About 120 days: long enough for Lighthouse to call it efficient, short
+   enough that an image replaced in place still turns over. `/public` is
+   otherwise served with max-age=0, so every visit re-downloaded the logo,
+   the background tile and every font. */
+const ASSET_CACHE = { key: "Cache-Control", value: "public, max-age=10368000, stale-while-revalidate=86400" };
+const IMMUTABLE_CACHE = { key: "Cache-Control", value: "public, max-age=31536000, immutable" };
+
+/* Baseline hardening. Deliberately no `script-src`: GTM, Clarity,
+   Contentsquare, Meta, TikTok and Stripe would each need allow-listing
+   first, and a half-written script-src breaks payments. What is here needs
+   no inventory of third parties:
+     - frame-ancestors / X-Frame-Options stop the donation form being framed
+       by a lookalike site for clickjacking.
+     - COOP keeps the Google sign-in popup working while isolating the page.
+     - base-uri and object-src close two injection paths outright.
+   Adding a script-src is the next step, after auditing what checkout loads. */
+const SECURITY_HEADERS = [
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+];
+
 const nextConfig: NextConfig = {
   // Isolate local QA compilation from an already-running developer server.
   distDir: process.env.QA_NEXT_DIST_DIR || ".next",
@@ -99,7 +132,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "division.iium.edu.my" },
     ],
   },
-  eslint: { ignoreDuringBuilds: true },
+  // Next 16 removed the `eslint` config key; linting is gated in CI by
+  // scripts/lint-baseline.mjs instead, so there is nothing to disable here.
   typescript: { ignoreBuildErrors: true },
   devIndicators: { position: "bottom-right" },
   reactStrictMode: true,
@@ -110,6 +144,18 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/:path*",
+        headers: [
+          // Preview and development deployments must never be indexed; they
+          // carry production canonicals, so nothing else stops a crawler
+          // taking the preview URL. `app/robots.ts` says the same.
+          ...(isIndexableDeployment() ? [] : [{ key: "X-Robots-Tag", value: "noindex, nofollow" }]),
+          ...SECURITY_HEADERS,
+        ],
+      },
+      // The two inbox pages need the microphone for voice notes. Listed after
+      // the site-wide rule so their Permissions-Policy is the one that applies.
+      {
         source: "/dashboard/communication/inbox/:path*",
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), browsing-topics=()" }],
       },
@@ -117,6 +163,9 @@ const nextConfig: NextConfig = {
         source: "/dashboard/communication/conversations/:path*",
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), browsing-topics=()" }],
       },
+      { source: "/fonts/:path*", headers: [IMMUTABLE_CACHE] },
+      { source: "/assets/:path*", headers: [ASSET_CACHE] },
+      { source: "/:file(.+\\.(?:png|jpe?g|webp|avif|svg|ico|woff2?))", headers: [ASSET_CACHE] },
     ];
   },
   async rewrites() {

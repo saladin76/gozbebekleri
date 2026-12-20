@@ -1,0 +1,100 @@
+name: Release gates
+
+# What must pass before a change can ship. Until now nothing gated this
+# repository at all: `next build` runs with TSC_COMPILE_ON_ERROR=true and
+# `npm run lint` had been broken since the Next 16 upgrade, so type errors and
+# lint regressions shipped unnoticed.
+#
+# Each check is its own job so a failure names itself in the pull-request list
+# instead of hiding behind "build failed".
+#
+# The typecheck and lint gates are ratchets, not walls. The repository carries
+# 116 type errors and 363 lint findings; blocking on those outright would mean
+# either weeks of unrelated edits or turning the gate off again, and turning it
+# off is how the numbers got here. A ratchet lets them fall but never rise.
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # tsc over this codebase exceeds Node's default heap and dies part-way with a
+  # V8 fatal error, which looks exactly like "no errors" to anything reading
+  # its output.
+  NODE_OPTIONS: --max-old-space-size=8192
+
+jobs:
+  typecheck:
+    name: TypeScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps --ignore-scripts
+      # The Prisma client is generated code the typecheck reads; without it
+      # every model access is an error. A syntactically valid URL is enough —
+      # nothing here connects to a database.
+      - run: npx prisma generate
+        env:
+          DATABASE_URL: mongodb://127.0.0.1:27017/gozbebekleri_ci
+      - run: npx prisma generate --schema prisma/integration-settings.schema.prisma
+        env:
+          DATABASE_URL: mongodb://127.0.0.1:27017/gozbebekleri_ci
+      - run: npm run typecheck:baseline
+
+  lint:
+    name: ESLint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps --ignore-scripts
+      - run: npx prisma generate
+        env:
+          DATABASE_URL: mongodb://127.0.0.1:27017/gozbebekleri_ci
+      # Fails on any critical finding at all, and on any increase in the rest.
+      - run: npm run lint:ci
+
+  audits:
+    name: i18n and locale audits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps --ignore-scripts
+      - run: npm run i18n:audit:strict
+      - run: npm run locale:audit:strict
+      - run: npm run ui:audit
+
+  money:
+    name: Money and auth unit checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --legacy-peer-deps --ignore-scripts
+      # Currency minor units, donation input validation, saved-card crypto and
+      # the auth callback allow-list. These guard the defects that cost real
+      # money or let an account be taken over, so they are a hard gate.
+      - run: npm run test:payments-security

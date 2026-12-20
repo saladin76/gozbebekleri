@@ -43,6 +43,9 @@ function buildHeroSrcSet(src: string): string {
 
 const HeroSlider: React.FC<HeroSliderProps> = ({ initialSlides = [], initialFirstImage }) => {
   const t = useTranslations("HeroSlider");
+  // The association's name is only carried in the QuickDonate namespace, and it is
+  // already translated for all eight locales there — reused rather than duplicated.
+  const tQuick = useTranslations("QuickDonate");
   const locale = useLocale() as "ar" | "en" | "fr";
   const isRTL = locale === "ar";
   const [slides, setSlides] = useState<SlideItem[]>(initialSlides);
@@ -95,8 +98,24 @@ const HeroSlider: React.FC<HeroSliderProps> = ({ initialSlides = [], initialFirs
   if (slides.length === 0) {
     const fallback = initialFirstImage;
     if (!fallback) {
+      // Reached when neither SSR nor /api/slides returned anything. It still has to
+      // be a painted block above the fold for LCP, but an empty 550px gradient reads
+      // as a broken page, so it carries the association's name and a way forward.
       return (
-        <div className="relative w-full h-[350px] sm:h-[400px] md:h-[450px] lg:h-[500px] xl:h-[550px] bg-gradient-to-br from-[#025EB8] to-[#0f172a]" />
+        <div className="relative w-full h-[350px] sm:h-[400px] md:h-[450px] lg:h-[500px] xl:h-[550px] bg-gradient-to-br from-[#025EB8] to-[#0f172a] flex items-center justify-center">
+          <div className="text-center text-white px-6 max-w-xl">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-snug">
+              {tQuick("associationName")}
+            </h1>
+            <span className="mx-auto mt-4 block h-1 w-12 rounded-full bg-[#FA5D17]" />
+            <Link
+              href="/campaigns"
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#FA5D17] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#e04d0f]"
+            >
+              {t("quickDonate")}
+            </Link>
+          </div>
+        </div>
       );
     }
     return (

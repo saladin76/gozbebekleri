@@ -7,6 +7,8 @@ import EngagementInstrumentation from "@/components/EngagementInstrumentation";
 import { Analytics } from "@vercel/analytics/next";
 import "./[locale]/globals.css";
 import { InboxPermissionsBoundary } from "@/components/dashboard/InboxPermissionsBoundary";
+import { getLocale } from "next-intl/server";
+import { DEFAULT_LOCALE, isKnownLocale, localeDirection } from "@/lib/locales";
 
 const poppins = localFont({
   src: [
@@ -264,20 +266,41 @@ const breadcrumbSchema = {
   ],
 };
 
-export default function RootLayout({
+/**
+ * The locale for the <html> element.
+ *
+ * The root layout sits above the [locale] segment, so it cannot read the route
+ * param. next-intl's getLocale() resolves the request locale anyway, which is
+ * what lets this element be correct in the FIRST response instead of being
+ * patched after mount. Routes outside the [locale] tree (the dashboard) have no
+ * request locale, so fall back to the default rather than throwing and taking
+ * the whole page down.
+ */
+async function resolveHtmlLocale(): Promise<string> {
+  try {
+    return await getLocale();
+  } catch {
+    return DEFAULT_LOCALE;
+  }
+}
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = await resolveHtmlLocale();
+  const lang = isKnownLocale(locale) ? locale : DEFAULT_LOCALE;
+
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang={lang} dir={localeDirection(lang)} suppressHydrationWarning>
       <head>
         <meta name="geo.region" content="SY" />
         <meta name="geo.placename" content="Syria" />
         <meta name="classification" content="charity, humanitarian, nonprofit" />
         <meta name="rating" content="general" />
         <meta name="revisit-after" content="3 days" />
-        <meta name="language" content="Arabic" />
+        <meta name="language" content={lang} />
 
         <link rel="preconnect" href="https://res.cloudinary.com" />
         <link rel="dns-prefetch" href="https://i.ibb.co" />

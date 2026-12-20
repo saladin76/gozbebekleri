@@ -148,10 +148,15 @@ model CreditCard {
   userId         String   @db.ObjectId
   user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  cardNumber     String   // AES-256 encrypted full card number
+  cardNumber     String   // AES-256-GCM encrypted PAN, "v2:iv:tag:ciphertext"
   cardType       String   // "visa" | "mastercard" | "amex" | "troy" | "unknown"
+  last4          String?  // kept in clear so listing a card never decrypts it
   expiryDate     String   // MM/YY stored as-is
-  cvc            String   // bcrypt-hashed
+  // Never store the CVC. PCI DSS 3.2 forbids keeping sensitive authentication
+  // data after authorisation, hashing included — a 3-digit value falls to a
+  // trivial brute force. Nullable only so existing rows can be purged; nothing
+  // writes it. See lib/card-crypto.ts.
+  cvc            String?
   cardholderName String?
 
   isDefault      Boolean  @default(false)
@@ -869,6 +874,10 @@ enum SubscriptionStatus {
 }
 
 enum DonationStatus {
+  /// Created, not yet confirmed by the gateway. Rows start here; only a
+  /// webhook, a PayFor callback, the Stripe fallback or the reconciler
+  /// promotes them, and each of those sets `paidAt` in the same write.
+  PENDING
   PAID
   FAILED
 }

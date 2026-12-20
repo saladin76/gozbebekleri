@@ -15,6 +15,7 @@ import CategoryIcon from "@/components/CategoryIcon";
 
 import HeroSlider, { type SlideItem } from "./HeroSlider";
 import CampaignsSlider from "./CampaignsSlider";
+import SectionHeading from "./SectionHeading";
 import QuickDonate from "./QuickDonate";
 import BlogCard from "../BlogCard";
 import { useTranslations, useLocale } from "next-intl";
@@ -169,25 +170,14 @@ const HomePage: React.FC<HomePageContentProps> = ({
 
       {/* ── Featured Campaigns Slider — fully SSR'd from server-fetched data, so the
               cards render in the initial HTML and there's nothing to shift in. */}
-      <section className="bg-gray-50 pt-10 sm:pt-12 pb-5 sm:pb-6">
+      <section className="bg-gray-50 pt-14 sm:pt-20 pb-6 sm:pb-8">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-end justify-between mb-6">
-            <div>
-              <span className="text-xs font-bold text-[#FA5D17] uppercase tracking-wider">
-                {t("featuredProjects") || "ÖNE ÇIKAN PROJELER"}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">
-                {t("currentProjects") || "Güncel Projeler"}
-              </h2>
-            </div>
-            <Link
-              href="/campaigns"
-              className="flex mb-1 items-center gap-1.5 text-sm font-semibold text-[#025EB8] hover:text-[#FA5D17] transition-colors"
-            >
-              {t("viewAll") || "Tümünü Gör"}{" "}
-              <MoreHorizontal className="w-4 h-4" />
-            </Link>
-          </div>
+          <SectionHeading
+            eyebrow={t("featuredProjects") || "ÖNE ÇIKAN PROJELER"}
+            title={t("currentProjects") || "Güncel Projeler"}
+            href="/campaigns"
+            linkLabel={t("viewAll") || "Tümünü Gör"}
+          />
           {/* Suspense boundary required because CampaignCard descendants call useSearchParams. */}
           <Suspense fallback={null}>
             <CampaignsSlider
@@ -201,33 +191,18 @@ const HomePage: React.FC<HomePageContentProps> = ({
 
       {/* ── Make an impact for a child — compact builder; picks carry over to the full page. */}
       {featuredImpact && (
-        <section className="relative isolate bg-gray-50 pb-8 pt-5 sm:pb-10 sm:pt-6">
+        <section className="relative isolate bg-gray-50 pb-10 pt-6 sm:pb-14 sm:pt-8">
           <ImpactTexture />
           <div className="max-w-7xl mx-auto px-4">
-            <div className="flex items-end justify-between gap-3 mb-4 sm:mb-5">
-              <div className="min-w-0">
-                <span className="text-xs font-bold text-[#FA5D17] uppercase tracking-wider">
-                  {t("impactEyebrow")}
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">
-                  {featuredImpact.title}
-                </h2>
-                {featuredImpact.intro && (
-                  <p className="mt-1 hidden text-sm text-gray-500 sm:block">
-                    {featuredImpact.intro}
-                  </p>
-                )}
-              </div>
-              <Link
-                href={impactCampaignPath(locale, featuredImpact.slug).slice(
-                  locale.length + 1,
-                )}
-                className="flex flex-none mb-1 items-center gap-1.5 text-sm font-semibold text-[#025EB8] hover:text-[#FA5D17] transition-colors"
-              >
-                {t("impactFullPage")}{" "}
-                <ArrowRight className="w-4 h-4 rtl:rotate-180" />
-              </Link>
-            </div>
+            <SectionHeading
+              eyebrow={t("impactEyebrow")}
+              title={featuredImpact.title}
+              intro={featuredImpact.intro}
+              href={impactCampaignPath(locale, featuredImpact.slug).slice(
+                locale.length + 1,
+              )}
+              linkLabel={t("impactFullPage")}
+            />
             <ImpactBuilder
               variant="compact"
               impactCampaignId={featuredImpact.impactCampaignId}
@@ -243,7 +218,7 @@ const HomePage: React.FC<HomePageContentProps> = ({
       )}
 
       {/* ── Quick Donate — also SSR'd with the categories the server already fetched. */}
-      <section className="relative lg:py-10 sm:py-14 overflow-hidden bg-gray-50">
+      <section className="relative py-12 sm:py-16 overflow-hidden bg-gray-50">
         <div className="relative z-10 max-w-7xl mx-auto">
           <Suspense fallback={null}>
             <QuickDonate initialCategories={categories} />
@@ -251,32 +226,43 @@ const HomePage: React.FC<HomePageContentProps> = ({
         </div>
       </section>
 
-      {/* ── Statistics Banner ── */}
-      <section
-        className="bg-[#ff6a25] py-10 sm:py-14"
-        style={{
-          backgroundImage: "url('/confetti-doodles (1).svg')",
-          backgroundRepeat: "repeat",
-          backgroundSize: "400px",
-          backgroundBlendMode: "multiply",
-        }}
-      >
+      {/* ── Statistics Banner ──
+          Was a full-bleed `#ff6a25` band with repeating confetti doodles.
+
+          Contrast: white on that orange measured 2.86:1, failing WCAG AA even at
+          the 3.0 threshold for large text, and the labels sat at `text-white/80`
+          on top of it. Brand-700 figures on white are 8.8:1 and the labels are
+          darker still.
+
+          Tone: a saturated orange wall with doodles reads as a template. Orange
+          now appears only on the icon and the rule, which makes it an accent
+          again. The ground is white rather than another dark band because the
+          footer immediately below is already navy (#0A2D6E) — two dark bands in
+          a row merge into one slab with a seam through it. White here gives the
+          page a light-to-dark close instead.
+
+          `#ff6a25` was also a fourth orange — neither `brand-orange` (#FA5D17)
+          nor any step of its scale. It appeared exactly once, here. */}
+      <section className="bg-white py-12 sm:py-16">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            {STATS.map((stat, i) => (
-              <div
-                key={i}
-                className="flex flex-col items-center text-center text-white"
-              >
-                <stat.icon className="w-10 h-10 mb-2" />
-                <span className="text-4xl sm:text-5xl font-extrabold">
-                  {stat.value}
-                </span>
-                <span className="text-sm text-white/80 mt-1 font-medium">
-                  {t(stat.labelKey as Parameters<typeof t>[0]) || stat.labelKey}
-                </span>
-              </div>
-            ))}
+          {/* One tinted panel with hairline dividers between the figures, per the
+              approved mock-up: the four numbers read as a single claim about the
+              association rather than four loose tiles. */}
+          <div className="rounded-2xl bg-brand-50 px-4 py-8 sm:px-8 sm:py-10">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 divide-y-0 lg:divide-x lg:rtl:divide-x-reverse lg:divide-brand-200/70">
+              {STATS.map((stat, i) => (
+                <div key={i} className="flex flex-col items-center text-center px-2 sm:px-4">
+                  {/* tabular-nums keeps the four figures on a common width so the
+                      row reads as a set instead of four unrelated numbers. */}
+                  <span className="text-[34px] sm:text-[42px] font-extrabold tabular-nums leading-none tracking-tight text-brand-700">
+                    {stat.value}
+                  </span>
+                  <span className="text-[13px] sm:text-sm text-slate-600 mt-2.5 font-medium">
+                    {t(stat.labelKey as Parameters<typeof t>[0]) || stat.labelKey}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
@@ -366,23 +352,12 @@ const HomePage: React.FC<HomePageContentProps> = ({
       {posts.length > 0 && (
         <section className="bg-white py-10 sm:py-14">
           <div className="max-w-7xl mx-auto px-4">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <span className="text-xs font-bold text-[#FA5D17] uppercase tracking-wider">
-                  {t("latestNews") || "SON HABERLER"}
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 mt-1">
-                  {t("news") || "Haberler"}
-                </h2>
-              </div>
-              <Link
-                href="/blog"
-                className="hidden sm:flex items-center gap-1.5 text-sm font-semibold text-[#025EB8] hover:text-[#FA5D17] transition-colors"
-              >
-                {t("viewAll") || "Tümünü Gör"}{" "}
-                <MoreHorizontal className="w-4 h-4" />
-              </Link>
-            </div>
+            <SectionHeading
+              eyebrow={t("latestNews") || "SON HABERLER"}
+              title={t("news") || "Haberler"}
+              href="/blog"
+              linkLabel={t("viewAll") || "Tümünü Gör"}
+            />
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {posts.map((post) => (
                 <BlogCard

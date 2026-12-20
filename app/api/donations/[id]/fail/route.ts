@@ -1,7 +1,10 @@
 import { after, NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import { prisma } from "@/lib/prisma";
 import { dispatchEvent } from "@/lib/events/dispatch";
 import { sendDonationFailedConversions } from "@/lib/tracking/donation-conversion-server";
+import { donationFailTokenMatches } from "@/lib/donations/fail-token";
 
 /**
  * Mark a donation as FAILED.
@@ -11,6 +14,16 @@ import { sendDonationFailedConversions } from "@/lib/tracking/donation-conversio
  * left dangling at status=PAID. Idempotent — re-marking an already-FAILED
  * donation is a no-op, and we never overwrite a donation that has already
  * been confirmed paid (paidAt is set).
+ *
+ * Authorized by the donor's own session when they have one, or by a
+ * `failToken` (lib/donations/fail-token.ts) minted once in the response that
+ * created this donation. Most donors are guests with no session at all, so a
+ * session-only check would lock out exactly the callers this is meant to
+ * protect — the fix would be correct for registered donors and silently
+ * inert for everyone else. Without either, the endpoint is a public write:
+ * anyone who enumerates a donation id could flip an in-flight payment to
+ * FAILED, store an attacker-chosen error message and fire DONATION_FAILED
+ * events and the matching Meta conversions.
  */
 export async function PATCH(
   req: NextRequest,
@@ -22,22 +35,33 @@ export async function PATCH(
   }
 
   let reason = "client_reported_failure";
+  let failToken: unknown;
   try {
     const body = await req.json().catch(() => ({}));
     if (typeof body?.reason === "string" && body.reason.length <= 500) {
       reason = body.reason;
     }
+    failToken = body?.failToken;
   } catch {
     /* fall through with default reason */
   }
 
+  const session = await getServerSession(authOptions);
+
   try {
     const donation = await prisma.donation.findUnique({
       where: { id },
-      select: { id: true, status: true, paidAt: true },
+      select: { id: true, status: true, paidAt: true, donorId: true },
     });
 
     if (!donation) {
+      return NextResponse.json({ error: "Donation not found" }, { status: 404 });
+    }
+
+    const ownedBySession = !!session?.user?.id && donation.donorId === session.user.id;
+    const ownedByToken = !ownedBySession && donationFailTokenMatches(donation.id, failToken);
+    if (!ownedBySession && !ownedByToken) {
+      // 404, not 401/403: neither would confirm the id exists to someone probing.
       return NextResponse.json({ error: "Donation not found" }, { status: 404 });
     }
 

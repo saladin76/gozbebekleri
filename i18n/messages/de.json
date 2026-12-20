@@ -415,7 +415,8 @@
     "home": "Startseite",
     "heroDescription": "Unterstütze sinnvolle Projekte und bewirke einen nachhaltigen Unterschied im Leben von Menschen.",
     "resultsFound": "Projekte gefunden",
-    "featuredBadge": "Dringendes Projekt"
+    "featuredBadge": "Dringendes Projekt",
+    "ofGoal": "von {goal}"
   },
   "Campaign": {
     "story": "Beschreibung",

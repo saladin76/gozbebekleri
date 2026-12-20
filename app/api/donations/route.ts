@@ -13,6 +13,7 @@ import { donationStatusWhere } from "@/lib/dashboard/donation-usd-revenue";
 import { donationProviderWhere } from "@/lib/dashboard/donation-provider-filter";
 import { dashboardLocaleWhere, dashboardCountryWhere } from "@/lib/dashboard/donation-location-scope";
 import { NextRequest, NextResponse } from "next/server";
+import { mintDonationFailToken } from "@/lib/donations/fail-token";
 import { prisma } from "@/lib/prisma";
 import { isValidLocale } from "@/lib/locales";
 import { getServerSession } from "next-auth";
@@ -34,6 +35,7 @@ import { inferLocaleFromRequest } from "@/lib/preferred-lang";
 import { resolveGuestDonor } from "@/lib/users/resolve-guest-donor";
 import { BLOCKED_EMAIL_ERROR, isBlockedEmail } from "@/lib/security/blocked-emails";
 import { istanbulDateKeysToUtcRange } from "@/lib/admin/istanbul-calendar";
+import { validateDonationInput } from "@/lib/donation-input";
 import {
   assertImpactAmountMatches,
   impactLinesCreateData,
@@ -443,6 +445,17 @@ export async function POST(request: NextRequest) {
     const fees = (totalAmount + teamSupport) * 0.03;
     const finalTotalAmount = totalAmount + teamSupport + (coverFees ? fees : 0);
 
+    const invalidAmounts = validateDonationInput({
+      items,
+      categoryItems,
+      teamSupport,
+      currency,
+      total: finalTotalAmount,
+    });
+    if (invalidAmounts) {
+      return NextResponse.json(invalidAmounts, { status: 400 });
+    }
+
     const currencyNorm = normalizeDonationCurrencyCode(currency);
     let donationTotalUsd: number;
     try {
@@ -613,7 +626,7 @@ export async function POST(request: NextRequest) {
             currency,
             fees: coverFees ? fees : 0,
             totalAmount: finalTotalAmount,
-            status: "PAID",
+            status: "PENDING", // not PAID until a gateway confirms and sets paidAt
             locale: validLocale ?? undefined,
             attribution: attribution ?? undefined,
             donorCountryCode: donorCountrySnapshot,
@@ -693,6 +706,7 @@ export async function POST(request: NextRequest) {
         success: true,
         subscription: subscription.subscription,
         donation: subscription.donation,
+        failToken: mintDonationFailToken(subscription.donation.id),
       });
     }
 
@@ -707,7 +721,7 @@ export async function POST(request: NextRequest) {
           currency,
           fees: coverFees ? fees : 0,
           totalAmount: finalTotalAmount,
-          status: "PAID",
+          status: "PENDING", // not PAID until a gateway confirms and sets paidAt
           locale: validLocale ?? undefined,
           attribution: attribution ?? undefined,
           donorCountryCode: donorCountrySnapshot,
@@ -780,6 +794,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       donation,
+      failToken: mintDonationFailToken(donation.id),
     });
   } catch (error) {
     console.error("Error creating donation:", error);

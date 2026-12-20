@@ -1,6 +1,8 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
+import { useLocale } from 'next-intl';
+import { safeAuthCallback } from '@/lib/auth-safe-callback';
 import Image from 'next/image';
 import { Link } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
@@ -9,8 +11,9 @@ import GoogleSignInButton from '@/components/GoogleSignInButton';
 
 export default function AuthError() {
   const searchParams = useSearchParams();
+  const locale = useLocale();
   const error = searchParams.get('error');
-  const callbackUrl = searchParams.get('callbackUrl') || '/';
+  const callbackUrl = safeAuthCallback(searchParams.get('callbackUrl'), locale);
 
   const getErrorMessage = (errorCode: string | null) => {
     switch (errorCode) {

@@ -69,7 +69,6 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
       dir={dir}
       style={{ position: "relative", width: "100%", maxWidth: 810, margin: "0 auto", background: "#FFFEFB", border: `1px solid ${C.line}`, boxShadow: "0 22px 58px rgba(16,33,43,.16)", containerType: "inline-size", containerName: "rcp", overflow: "hidden", fontFamily: SANS, color: C.deep, boxSizing: "border-box" }}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- watermark */}
       
 
       <div className="rcp-head" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "stretch", borderBottom: `2px solid ${C.deep}` }}>
@@ -158,7 +157,6 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
 
       <div className="rcp-sign" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", alignItems: "end", gap: 20, padding: "22px 22px 22px" }}>
         <div style={{ display: "grid", gridTemplateRows: "auto auto auto", gap: 7, justifyItems: "center" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- the official stamp and signature */}
           
           <span style={{ width: "86%", borderBottom: `1px solid ${C.line}` }} />
           <span style={{ fontSize: 11.5, fontWeight: 800 }}>{copy.signatureLabel}</span>

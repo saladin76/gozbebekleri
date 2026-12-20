@@ -379,7 +379,20 @@ export async function PUT(
       where: { id },
       data: {
         ...(name !== undefined && { name }),
-        ...(email !== undefined && { email }),
+        // Changing the address invalidates the proof that the old one was
+        // verified. Keeping `emailVerified` across a change let an account be
+        // moved onto any address not yet registered and still read as verified
+        // — and with `allowDangerousEmailAccountLinking: true` on both OAuth
+        // providers, the real owner of that address would later have their
+        // Google/Facebook sign-in linked into the existing row rather than
+        // getting an account of their own.
+        ...(email !== undefined && {
+          email,
+          // Only when the address actually changes: the profile form posts
+          // every field on each save, so keying off `email !== undefined`
+          // alone would un-verify everyone on an unrelated edit.
+          ...(email !== existing.email && { emailVerified: null }),
+        }),
         ...(countryCode !== undefined && {
           countryCode: countryCode === "" ? null : countryCode,
         }),

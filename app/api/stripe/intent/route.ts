@@ -1,3 +1,5 @@
+import { validateDonationInput } from "@/lib/donation-input";
+import { toStripeMinorUnits } from "@/lib/stripe-amount";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { isValidLocale } from "@/lib/locales";
@@ -64,8 +66,20 @@ export async function POST(req: NextRequest) {
 
     const fees = (totalAmount + teamSupport) * 0.03;
     const finalTotal = totalAmount + teamSupport + (coverFees ? fees : 0);
+
+    const invalid = validateDonationInput({
+      items,
+      categoryItems,
+      teamSupport,
+      currency,
+      total: finalTotal,
+    });
+    if (invalid) {
+      return NextResponse.json(invalid, { status: 400 });
+    }
+
     const stripeCurrency = String(currency).toLowerCase();
-    const stripeAmount = Math.round(finalTotal * 100);
+    const stripeAmount = toStripeMinorUnits(finalTotal, stripeCurrency);
 
     // Referral
     let referralId: string | null = null;
@@ -218,7 +232,7 @@ export async function POST(req: NextRequest) {
               currency,
               fees: coverFees ? fees : 0,
               totalAmount: finalTotal,
-              status: "PAID",
+              status: "PENDING", // not PAID until a gateway confirms and sets paidAt
               locale: validLocale ?? undefined,
               donorCountryCode: donorCountrySnapshot,
               donorId: session.user.id,
@@ -301,7 +315,6 @@ export async function POST(req: NextRequest) {
         customer: customerId,
         items: [
           {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             price_data: {
               currency: stripeCurrency,
               product_data: { name: productName },
@@ -351,7 +364,7 @@ export async function POST(req: NextRequest) {
             currency,
             fees: coverFees ? fees : 0,
             totalAmount: finalTotal,
-            status: "PAID",
+            status: "PENDING", // not PAID until a gateway confirms and sets paidAt
             locale: validLocale ?? undefined,
             donorCountryCode: donorCountrySnapshot,
             donorId: session.user.id,

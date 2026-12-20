@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "prisma generate && prisma generate --schema prisma/integration-settings.schema.prisma && npm run test:content-editors && npm run test:site-qa && npm run typecheck:content-editor-service && npm run test:integration-settings && npm run typecheck:communication-runtime && npm run typecheck:integration-release && TSC_COMPILE_ON_ERROR=true next build && node --import tsx scripts/ensure-content-editor-indexes.ts --production",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "test:integration-settings": "tsc -p tsconfig.integration-tests.json --noEmit && node --import tsx --import ./tests/ported-systems/setup.ts --test tests/integration-settings/*.test.ts",
     "typecheck:communication-runtime": "tsc -p tsconfig.communication-runtime.json",
     "typecheck:integration-release": "tsc -p tsconfig.integration-release.json",
@@ -33,7 +33,12 @@
     "typecheck:content-editor-service": "tsc -p tsconfig.content-editor.json",
     "test:ported-systems": "node --import tsx --import ./tests/ported-systems/setup.ts --test tests/ported-systems/*.test.ts",
     "typecheck:ported-systems": "tsc -p tsconfig.ported-systems.json",
-    "postinstall": "prisma generate && prisma generate --schema prisma/integration-settings.schema.prisma"
+    "postinstall": "prisma generate && prisma generate --schema prisma/integration-settings.schema.prisma",
+    "purge:stored-cvc": "tsx scripts/purge-stored-cvc.ts",
+    "typecheck:baseline": "node scripts/typecheck-baseline.mjs",
+    "lint:ci": "node scripts/lint-baseline.mjs",
+    "ui:audit": "node scripts/audit-ui-translation-usage.mjs --strict",
+    "test:payments-security": "node --import tsx --test tests/payments-security.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
@@ -64,6 +69,7 @@
     "@radix-ui/react-tabs": "^1.1.3",
     "@radix-ui/react-tooltip": "^1.2.8",
     "@sendgrid/mail": "^8.1.6",
+    "@sparticuz/chromium-min": "^138.0.2",
     "@stripe/react-stripe-js": "^6.1.0",
     "@stripe/stripe-js": "^9.1.0",
     "@tanstack/react-table": "^8.20.6",
@@ -108,7 +114,9 @@
     "html-pdf-node": "^1.0.8",
     "i18n": "^0.15.1",
     "install": "^0.13.0",
+    "isomorphic-dompurify": "^4.10.0",
     "jspdf": "^2.5.2",
+    "libphonenumber-js": "^1.12.38",
     "lucide-react": "^0.474.0",
     "motion": "^12.26.2",
     "next": "^16.1.6",
@@ -122,6 +130,7 @@
     "pdfkit-table": "^0.1.99",
     "pdfmake": "^0.2.18",
     "prosemirror-view": "^1.38.0",
+    "puppeteer-core": "^24.43.1",
     "react": "^19.0.0",
     "react-beautiful-dnd": "^13.1.1",
     "react-confetti": "^6.2.0",
@@ -142,6 +151,7 @@
     "react-slugify": "^4.0.1",
     "react-use": "^17.6.0",
     "recharts": "^2.15.1",
+    "server-only": "0.0.1",
     "slick-carousel": "^1.8.1",
     "stripe": "^22.0.0",
     "swiper": "^11.2.2",
@@ -153,11 +163,7 @@
     "use-debounce": "^10.0.0",
     "xlsx": "^0.18.5",
     "zod": "^3.24.1",
-    "zustand": "^5.0.3",
-    "libphonenumber-js": "^1.12.38",
-    "@sparticuz/chromium-min": "^138.0.2",
-    "puppeteer-core": "^24.43.1",
-    "server-only": "0.0.1"
+    "zustand": "^5.0.3"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

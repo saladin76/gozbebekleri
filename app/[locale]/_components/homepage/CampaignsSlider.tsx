@@ -129,9 +129,10 @@ const CampaignsSlider: React.FC<CampaignsSliderProps> = ({
             />
           ))}
         </div>
-        <div className="hidden lg:grid grid-cols-4 auto-rows-fr gap-3">
+        {/* Mirrors the real grid below: three columns, featured 2x2. */}
+        <div className="hidden lg:grid grid-cols-3 auto-rows-fr gap-4">
           <div className="col-span-2 row-span-2 aspect-[2/1.5] bg-gray-200 rounded-2xl animate-pulse" />
-          {Array.from({ length: 4 }).map((_, i) => (
+          {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="aspect-[4/3] bg-gray-200 rounded-2xl animate-pulse" />
           ))}
         </div>
@@ -148,9 +149,7 @@ const CampaignsSlider: React.FC<CampaignsSliderProps> = ({
   }
 
   const featured = campaigns[0];
-  const top4 = campaigns.slice(1, 5);
-  const rest = campaigns.slice(5);
-  const others = [...top4, ...rest];
+  const others = campaigns.slice(1);
 
   return (
     <div className="w-full space-y-4">
@@ -166,23 +165,21 @@ const CampaignsSlider: React.FC<CampaignsSliderProps> = ({
           ))}
         </div>
       ) : (
-        <>
-          <div className="grid grid-cols-4 auto-rows-fr gap-3">
-            <div className="col-span-2 row-span-2">
-              <CampaignCard campaign={featured} isFeatured className="h-full" />
-            </div>
-            {top4.map((c) => (
-              <CampaignCard key={c.id} campaign={c} compact />
-            ))}
+        /* One grid, three columns, every secondary card the same size.
+           The old layout ran a 4-column bento (featured 2x2 + four `compact`
+           cards) and then a SECOND 4-column grid underneath, so the page showed
+           three different card sizes in three different rhythms. The compact
+           cards were half-height, which squeezed the image and pushed the title
+           onto the amount line. The approved mock-up has one uniform grid with
+           a single wide featured tile, so that is what this builds. */
+        <div className="grid grid-cols-3 auto-rows-fr gap-4">
+          <div className="col-span-2 row-span-2">
+            <CampaignCard campaign={featured} isFeatured className="h-full" />
           </div>
-          {rest.length > 0 && (
-            <div className="grid grid-cols-4 gap-3 pt-2">
-              {rest.map((c) => (
-                <CampaignCard key={c.id} campaign={c} />
-              ))}
-            </div>
-          )}
-        </>
+          {others.map((c) => (
+            <CampaignCard key={c.id} campaign={c} />
+          ))}
+        </div>
       )}
 
       {(hasMore || loadingMore) && (

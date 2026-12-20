@@ -415,7 +415,8 @@
     "resultsFound": "proyectos encontrados",
     "featuredBadge": "Proyecto urgente",
     "openGoalLabel": "Meta abierta",
-    "sharesCampaignLabel": "Cuotas"
+    "sharesCampaignLabel": "Cuotas",
+    "ofGoal": "de {goal}"
   },
   "Campaign": {
     "story": "Descripción",

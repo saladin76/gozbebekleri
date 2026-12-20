@@ -256,6 +256,12 @@ const CampaignsPage = ({
     setFilters((prev) => ({ ...prev, [key]: value }));
   };
 
+  // Categories with no active project lead to an empty page; keep them out of the
+  // filters (the selected one stays, so a deep link never loses its chip).
+  const visibleCategories = categories.filter(
+    (cat) => cat.campaignCount == null || cat.campaignCount > 0 || cat.id === selectedCategory,
+  );
+
   const handleCategoryChange = (categoryId: string) => {
     if (categoryId === selectedCategory) return;
     setSelectedCategory(categoryId);
@@ -441,7 +447,7 @@ const CampaignsPage = ({
                     {t("allCampaigns") || "All"}
                   </span>
                 </SelectItem>
-                {categories.map((cat) => (
+                {visibleCategories.map((cat) => (
                   <SelectItem key={cat.id} value={cat.id}>
                     <span className="flex items-center gap-2">
                       <CategoryIcon name={cat.icon} className="w-4 h-4 flex-shrink-0 text-[#025EB8]" />
@@ -470,7 +476,7 @@ const CampaignsPage = ({
               <HandHeart className="w-3.5 h-3.5" />
               {t("allCampaigns") || "All"}
             </button>
-            {categories.map((cat) => (
+            {visibleCategories.map((cat) => (
               <button
                 key={cat.id}
                 dir={isRTL ? "rtl" : "ltr"}

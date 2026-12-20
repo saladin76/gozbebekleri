@@ -56,17 +56,6 @@ function StarPattern({ id, stroke = "#065EA4", className = "" }: { id: string; s
   );
 }
 
-function Eyebrow({ children, light = false, center = false }: { children: ReactNode; light?: boolean; center?: boolean }) {
-  const line = <i className={`block h-px w-[22px] ${light ? "bg-[#BFD6EE]" : "bg-[#065EA4]"}`} />;
-  return (
-    <span className={`flex items-center gap-2.5 text-sm font-semibold tracking-[.5px] ${light ? "text-[#BFD6EE]" : "text-[#065EA4]"}`}>
-      {line}
-      {children}
-      {center && line}
-    </span>
-  );
-}
-
 function Heart({ className = "" }: { className?: string }) {
   return (
     <svg width="17" height="16" viewBox="0 0 24 22" aria-hidden className={`flex-none ${className}`}>
@@ -113,8 +102,11 @@ const ltOnBlue = (c: ReactNode) => <span className="font-medium">{c}</span>;
 const sub = (c: ReactNode) => <span className="text-[.7em] font-medium text-[#1F2842]">{c}</span>;
 const br = () => <br />;
 
+// #C04E0C (site-action): the live color here used to be #D9520C, which at
+// 4.07:1 fails WCAG AA for white button text — see the contrast note in
+// lib/design/site-tokens.ts. This is the same shade used site-wide for buttons.
 const CTA =
-  "flex items-center justify-center gap-2.5 rounded-full bg-[#D9520C] font-bold text-white shadow-[0_14px_30px_-14px_rgba(217,82,12,.7)] transition hover:brightness-105 disabled:opacity-50";
+  "flex items-center justify-center gap-2.5 rounded-full bg-[#C04E0C] font-bold text-white shadow-[0_14px_30px_-14px_rgba(192,78,12,.7)] transition hover:brightness-105 disabled:opacity-50";
 
 // categoryId / categoryName / categoryImage are still accepted (the page passes them) but
 // are no longer read: every donation now goes to a named city, not to the category.
@@ -232,9 +224,6 @@ export default function ZakatPage({ destinations }: Props) {
           <div className="relative flex min-w-0 flex-[1_1_480px] flex-col gap-6">
             <span aria-hidden dir="ltr" className="absolute -top-5 right-0 z-0 text-[150px] font-bold leading-none tracking-[-6px] text-[#065EA4]/[.09] lg:-top-12 lg:-right-2.5 lg:text-[230px]">
               2.5%
-            </span>
-            <span className="relative">
-              <Eyebrow>{t("eyebrow")}</Eyebrow>
             </span>
             <h1 className="relative text-[44px] font-bold leading-[1.2] text-[#065EA4] sm:text-[58px] lg:text-[74px]">{t.rich("title", { or, sub, br })}</h1>
             <p className="relative m-0 max-w-[470px] text-base font-normal leading-[1.9] text-[#5B6475] sm:text-[19px]">{t("intro")}</p>
@@ -386,7 +375,6 @@ export default function ZakatPage({ destinations }: Props) {
       <section className="border-y border-[#D9DEE6] bg-white py-20 lg:py-[110px]">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-7">
           <div className="flex flex-col items-center gap-4 text-center">
-            <Eyebrow center>{t("masarifEyebrow")}</Eyebrow>
             <h2 className="text-[34px] font-bold leading-[1.25] text-[#065EA4] sm:text-[56px]">{t.rich("masarifTitle", { or })}</h2>
             <div aria-hidden className="flex w-[220px] items-center gap-3">
               <span className="h-px flex-1 bg-[#D9DEE6]" />
@@ -441,7 +429,6 @@ export default function ZakatPage({ destinations }: Props) {
             <Image src="/zakat/journey.webp" alt={t("journeyAlt")} fill sizes="(min-width:1024px) 400px, 90vw" className="object-cover [object-position:60%_40%]" />
           </div>
           <div className="relative flex min-w-0 flex-[2_1_480px] flex-col gap-6">
-            <Eyebrow light>{t("journeyEyebrow")}</Eyebrow>
             <h2 className="text-[34px] font-bold leading-[1.25] sm:text-[52px]">{t.rich("journeyTitle", { lt: ltOnBlue })}</h2>
             {steps.map((s, i) => (
               <div key={i} className="flex items-start gap-5 border-b border-white/[.16] pb-[18px]">
@@ -459,7 +446,6 @@ export default function ZakatPage({ destinations }: Props) {
       {/* FAQ */}
       <section className="mx-auto mt-20 max-w-[920px] px-4 sm:px-7 lg:mt-[110px]">
         <div className="mb-8 flex flex-col items-center gap-4 text-center">
-          <Eyebrow center>{t("faqEyebrow")}</Eyebrow>
           <h2 className="text-[34px] font-bold text-[#065EA4] sm:text-[52px]">{t.rich("faqTitle", { lt })}</h2>
         </div>
         <div className="border-t border-[#D9DEE6]">
@@ -493,7 +479,6 @@ export default function ZakatPage({ destinations }: Props) {
         <div className="relative overflow-hidden rounded-[32px] bg-[#EEF4FB] p-5 sm:rounded-[40px] sm:p-10 lg:p-[60px]">
           <div className="relative mb-8 flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-col gap-3.5">
-              <Eyebrow>{t("calcEyebrow")}</Eyebrow>
               <h2 className="text-[34px] font-bold text-[#065EA4] sm:text-[54px]">{t.rich("calcTitle", { lt })}</h2>
             </div>
             <p className="m-0 max-w-[420px] text-base font-normal leading-[1.8] text-[#5B6475]">{t("calcIntro", { currency })}</p>

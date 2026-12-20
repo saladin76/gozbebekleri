@@ -201,7 +201,7 @@ const Footer = () => {
   ] as const;
 
   return (
-    <footer className="bg-[#0A2D6E] text-white">
+    <footer className="bg-site-footer text-white">
       {/* ── Main content ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10 gap-2">
@@ -226,7 +226,7 @@ const Footer = () => {
                   key={label}
                   href={href}
                   aria-label={label}
-                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-[#FA5D17] flex items-center justify-center transition-colors"
+                  className="w-9 h-9 rounded-full bg-white/10 hover:bg-site-action flex items-center justify-center transition-colors"
                 >
                   <Icon className="w-4 h-4" />
                 </a>
@@ -246,7 +246,7 @@ const Footer = () => {
                     href={`/category/${cat.slug || cat.id}`}
                     className="group flex items-center gap-1.5 text-sm text-white/65 hover:text-white transition-colors"
                   >
-                    <ChevronRight className="w-3.5 h-3.5 text-[#FA5D17] flex-shrink-0 ltr:group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-transform" />
+                    <ChevronRight className="w-3.5 h-3.5 text-site-orange-bright flex-shrink-0 ltr:group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-transform" />
                     {cat.name}
                   </Link>
                 </li>
@@ -266,7 +266,7 @@ const Footer = () => {
                     href={item.href}
                     className="group flex items-center gap-1.5 text-sm text-white/65 hover:text-white transition-colors"
                   >
-                    <ChevronRight className="w-3.5 h-3.5 text-[#FA5D17] flex-shrink-0 ltr:group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-transform" />
+                    <ChevronRight className="w-3.5 h-3.5 text-site-orange-bright flex-shrink-0 ltr:group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 transition-transform" />
                     {item.label}
                   </Link>
                 </li>
@@ -283,7 +283,7 @@ const Footer = () => {
             {/* Contact info */}
             <ul className="space-y-3 mb-6">
               <li className="flex items-start gap-3 text-sm text-white/70">
-                <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#FA5D17]" />
+                <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-site-orange-bright" />
                 {t("location")}
               </li>
               <li>
@@ -291,7 +291,7 @@ const Footer = () => {
                   href="tel:+902122885930"
                   className="flex items-center gap-3 text-sm text-white/70 hover:text-white transition-colors"
                 >
-                  <Phone className="w-4 h-4 flex-shrink-0 text-[#FA5D17]" />
+                  <Phone className="w-4 h-4 flex-shrink-0 text-site-orange-bright" />
                   <span dir="ltr">+90 212 288 59 30</span>
                 </a>
               </li>
@@ -300,7 +300,7 @@ const Footer = () => {
                   href="mailto:info@gozbebekleri.org.tr"
                   className="flex items-center gap-3 text-sm text-white/70 hover:text-white transition-colors"
                 >
-                  <Mail className="w-4 h-4 flex-shrink-0 text-[#FA5D17]" />
+                  <Mail className="w-4 h-4 flex-shrink-0 text-site-orange-bright" />
                   info@gozbebekleri.org.tr
                 </a>
               </li>
@@ -318,12 +318,12 @@ const Footer = () => {
                 placeholder={t("messagePlaceholder")}
                 disabled={isSubmitting}
                 rows={3}
-                className="w-full px-4 py-3 text-sm rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-[#FA5D17]/60 focus:bg-white/15 resize-none disabled:opacity-50 transition-colors"
+                className="w-full px-4 py-3 text-sm rounded-xl bg-white/10 border border-white/20 text-white placeholder:text-white/40 focus:outline-none focus:border-site-action/60 focus:bg-white/15 resize-none disabled:opacity-50 transition-colors"
               />
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex items-center justify-center gap-2 w-full py-2.5 bg-[#FA5D17] hover:bg-[#e04d0f] text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-50"
+                className="flex items-center justify-center gap-2 w-full py-2.5 bg-site-action hover:bg-site-action-hover text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-50"
               >
                 <Send className="w-4 h-4" />
                 {isSubmitting ? t("sending") : t("send")}
@@ -341,10 +341,10 @@ const Footer = () => {
       </div>
 
       {/* ── Bottom bar ── */}
-      <div className="border-t border-white/10 bg-[#071d4a]">
+      <div className="border-t border-white/10 bg-site-footer-deep">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-white/50">
           <p className="flex items-center gap-1.5">
-            <Heart className="w-3 h-3 text-[#FA5D17]" />
+            <Heart className="w-3 h-3 text-site-orange-bright" />
             {t("copyright", { year: new Date().getFullYear() })}
           </p>
           <a

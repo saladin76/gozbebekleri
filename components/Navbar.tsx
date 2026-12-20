@@ -216,7 +216,7 @@ const Navbar = () => {
         }`}
       >
         {/* ── Top Info Bar (desktop only) ── */}
-        <div className="bg-[#025EB8] text-white text-xs hidden xl:block">
+        <div className="bg-site-blue text-white text-xs hidden xl:block">
           <div className="max-w-[1600px] mx-auto px-4 flex items-center justify-between h-9">
             {/* Left: social icons + phone */}
             <div className="flex items-center gap-3">
@@ -250,7 +250,7 @@ const Navbar = () => {
         </div>
 
         {/* ── Main Navbar ── */}
-        <nav className="bg-white border-b border-gray-200">
+        <nav className="bg-white border-b border-site-line">
           <div className="max-w-[1600px] mx-auto px-4 flex items-center h-16 xl:h-[68px] gap-2">
 
             {/* Logo — always visible */}
@@ -269,10 +269,10 @@ const Navbar = () => {
                   href={link.href}
                   className={`whitespace-nowrap px-2 2xl:px-3 py-2 text-[13px] 2xl:text-sm font-semibold uppercase tracking-wide transition-colors rounded-md ${
                     pathname === link.href
-                      ? "text-[#025EB8]"
+                      ? "text-site-blue"
                       : "highlight" in link
-                        ? "text-[#FA5D17] hover:text-[#025EB8]"
-                        : "text-gray-700 hover:text-[#025EB8]"
+                        ? "text-site-action hover:text-site-blue"
+                        : "text-gray-700 hover:text-site-blue"
                   }`}
                 >
                   {link.label}
@@ -303,7 +303,7 @@ const Navbar = () => {
             {/* Desktop: Donate button */}
             <Link
               href="/campaigns"
-              className="hidden xl:flex items-center gap-1.5 bg-[#FA5D17] hover:bg-[#e04d0f] text-white font-bold text-sm px-4 py-2.5 rounded-lg transition-colors flex-shrink-0"
+              className="hidden xl:flex items-center gap-1.5 bg-site-action hover:bg-site-action-hover text-white font-bold text-sm px-4 py-2.5 rounded-lg transition-colors flex-shrink-0"
             >
               <Heart className="w-4 h-4" />
               {t("donate") || "BAĞIŞ YAP"}
@@ -322,12 +322,12 @@ const Navbar = () => {
             <button
               type="button"
               onClick={openCart}
-              className="relative p-2 text-gray-600 hover:text-[#025EB8] transition-colors flex-shrink-0"
+              className="relative p-2 text-gray-600 hover:text-site-blue transition-colors flex-shrink-0"
               aria-label="Cart"
             >
               <ShoppingCart className="w-5 h-5" />
               {(session?.user ? cartItems.length : zustandItems.length) > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-[#FA5D17] text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 bg-site-action text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                   {session?.user ? cartItems.length : zustandItems.length}
                 </span>
               )}
@@ -343,7 +343,7 @@ const Navbar = () => {
                 >
                   <Avatar className="w-8 h-8">
                     <AvatarImage src={session.user.image ?? ""} />
-                    <AvatarFallback className="bg-[#025EB8] text-white text-xs">
+                    <AvatarFallback className="bg-site-blue text-white text-xs">
                       {session.user.name?.[0]?.toUpperCase() ?? "U"}
                     </AvatarFallback>
                   </Avatar>
@@ -363,7 +363,7 @@ const Navbar = () => {
                           onClick={() => setIsUserMenuOpen(false)}
                           className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors border-t border-gray-100"
                         >
-                          <LayoutDashboard className="w-4 h-4 text-[#025EB8]" />
+                          <LayoutDashboard className="w-4 h-4 text-site-blue" />
                           {isRTL ? "لوحة التحكم" : "Dashboard"}
                         </a>
                       )}
@@ -372,7 +372,7 @@ const Navbar = () => {
                         onClick={() => setIsUserMenuOpen(false)}
                         className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                       >
-                        <UserCircle className="w-4 h-4 text-[#025EB8]" />
+                        <UserCircle className="w-4 h-4 text-site-blue" />
                         {t("profile") || "Profilim"}
                       </Link>
                  
@@ -398,9 +398,11 @@ const Navbar = () => {
       );
                   setIsSignInOpen(true);
                 }}
-                className="hidden xl:flex items-center gap-1.5 text-sm font-medium text-gray-700 hover:text-[#025EB8] transition-colors flex-shrink-0"
+                aria-label={t("signIn") || "Giriş Yap"}
+                title={t("signIn") || "Giriş Yap"}
+                className="hidden xl:flex p-2 text-gray-600 hover:text-site-blue transition-colors flex-shrink-0"
               >
-                {t("signIn") || "Giriş Yap"}
+                <UserCircle className="w-5 h-5" />
               </button>
             )}
 
@@ -417,7 +419,7 @@ const Navbar = () => {
 
           {/* ── Mobile Menu ── */}
           {isMobileMenuOpen && (
-            <div className="xl:hidden overflow-hidden border-t border-gray-200 bg-white animate-fade-in">
+            <div className="xl:hidden overflow-hidden border-t border-site-line bg-white animate-fade-in">
                 {/* Search */}
                 {/* <form
                   onSubmit={handleSearch}
@@ -430,7 +432,7 @@ const Navbar = () => {
                     placeholder={t("searchPlaceholder") || "Ara..."}
                     className="flex-1 text-sm outline-none text-gray-700"
                   />
-                  <button type="submit" className="text-gray-400 hover:text-[#025EB8] transition-colors">
+                  <button type="submit" className="text-gray-400 hover:text-site-blue transition-colors">
                     <Search className="w-4 h-4" />
                   </button>
                 </form> */}
@@ -443,9 +445,9 @@ const Navbar = () => {
                     onClick={() => setIsMobileMenuOpen(false)}
                     className={`flex items-center px-4 py-3 text-sm font-semibold uppercase tracking-wide border-b border-gray-100 transition-colors ${
                       pathname === link.href
-                        ? "text-[#025EB8] bg-blue-50"
+                        ? "text-site-blue bg-site-tint"
                         : "highlight" in link
-                          ? "text-[#FA5D17] hover:bg-gray-50"
+                          ? "text-site-action hover:bg-gray-50"
                           : "text-gray-700 hover:bg-gray-50"
                     }`}
                   >
@@ -458,7 +460,7 @@ const Navbar = () => {
                   <div className="px-4 py-3 border-b border-gray-100 flex items-center gap-3">
                     <Avatar className="w-9 h-9">
                       <AvatarImage src={session.user.image ?? ""} />
-                      <AvatarFallback className="bg-[#025EB8] text-white text-xs">
+                      <AvatarFallback className="bg-site-blue text-white text-xs">
                         {session.user.name?.[0]?.toUpperCase() ?? "U"}
                       </AvatarFallback>
                     </Avatar>
@@ -470,7 +472,7 @@ const Navbar = () => {
                       <Link
                         href="/profile"
                         onClick={() => setIsMobileMenuOpen(false)}
-                        className="p-2 rounded-lg bg-blue-50 text-[#025EB8] hover:bg-blue-100 transition-colors"
+                        className="p-2 rounded-lg bg-site-tint text-site-blue hover:bg-site-blue/10 transition-colors"
                       >
                         <LayoutDashboard className="w-4 h-4" />
                       </Link>
@@ -490,7 +492,7 @@ const Navbar = () => {
                   <Link
                     href="/campaigns"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex-1 flex items-center justify-center gap-1.5 bg-[#FA5D17] hover:bg-[#e04d0f] text-white font-bold text-sm px-4 py-2.5 rounded-lg transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1.5 bg-site-action hover:bg-site-action-hover text-white font-bold text-sm px-4 py-2.5 rounded-lg transition-colors"
                   >
                     <Heart className="w-4 h-4" />
                     {t("donate") || "BAĞIŞ YAP"}
@@ -499,7 +501,7 @@ const Navbar = () => {
                     <button
                       type="button"
                       onClick={() => { setIsMobileMenuOpen(false); setIsSignInOpen(true); }}
-                      className="flex-1 flex items-center justify-center text-sm font-medium text-[#025EB8] border border-[#025EB8] rounded-lg px-4 py-2.5 hover:bg-blue-50 transition-colors"
+                      className="flex-1 flex items-center justify-center text-sm font-medium text-site-blue border border-site-blue rounded-lg px-4 py-2.5 hover:bg-site-tint transition-colors"
                     >
                       {t("signIn") || "Giriş Yap"}
                     </button>
@@ -508,19 +510,19 @@ const Navbar = () => {
 
                 {/* Social links */}
                 <div className="px-4 py-3 flex items-center justify-center gap-5">
-                  <a href={social.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-[#025EB8] hover:text-white transition-colors">
+                  <a href={social.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-site-blue hover:text-white transition-colors">
                     <Instagram className="w-4 h-4" />
                   </a>
-                  <a href={social.youtube} target="_blank" rel="noopener noreferrer" aria-label="Youtube" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-[#025EB8] hover:text-white transition-colors">
+                  <a href={social.youtube} target="_blank" rel="noopener noreferrer" aria-label="Youtube" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-site-blue hover:text-white transition-colors">
                     <Youtube className="w-4 h-4" />
                   </a>
-                  <a href={social.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-[#025EB8] hover:text-white transition-colors">
+                  <a href={social.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-site-blue hover:text-white transition-colors">
                     <Facebook className="w-4 h-4" />
                   </a>
-                  <a href={social.twitter} target="_blank" rel="noopener noreferrer" aria-label="Twitter" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-[#025EB8] hover:text-white transition-colors">
+                  <a href={social.twitter} target="_blank" rel="noopener noreferrer" aria-label="Twitter" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-site-blue hover:text-white transition-colors">
                     <Twitter className="w-4 h-4" />
                   </a>
-                  <a href="https://wa.me/905380308212" aria-label="WhatsApp" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-[#025EB8] hover:text-white transition-colors">
+                  <a href="https://wa.me/905380308212" aria-label="WhatsApp" className="p-2 rounded-full bg-gray-100 text-gray-600 hover:bg-site-blue hover:text-white transition-colors">
                     <MessageCircle className="w-4 h-4" />
                   </a>
                 </div>

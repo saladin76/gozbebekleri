@@ -1056,6 +1056,8 @@
     "toCalc": "Calculez votre zakat ↓",
     "masarifEyebrow": "Où votre zakat est dépensée",
     "masarifTitle": "Huit <or>catégories</or>",
+    "bankTransferTitle": "Virement bancaire direct",
+    "bankTransferIntro": "Vous pouvez virer votre zakat directement sur les comptes bancaires de l'association, puis nous contacter pour confirmation et reçu officiel.",
     "ayahRef": "At-Tawba : 60",
     "masarif": {
       "m0": "Les pauvres",

@@ -10,6 +10,8 @@ import { showcaseFontVars } from "@/lib/fonts/showcase";
 // Stripe + dialog load only when the donor opens checkout. The cart dialog is used
 // because one zakat payment can cover several cities at once.
 const CartPaymentDialog = dynamic(() => import("@/components/CartPaymentDialog"), { ssr: false });
+// Reused as-is from /bank-transfer: same real account data, no duplication.
+const BankAccountsBlock = dynamic(() => import("@/app/[locale]/bank-transfer/_components/BankAccountsBlock"), { ssr: false });
 
 export type ZakatDestination = { id: string; title: string; image?: string | null };
 
@@ -97,6 +99,12 @@ const or = (c: ReactNode) => (
     {BRUSH}
   </span>
 );
+/**
+ * Page-title highlight: orange key word, no brush underline — per the design-integration
+ * plan (docs/design-integration/README.md §3.4), the hero <h1> drops the brush stroke used
+ * elsewhere on this page. Color only, matching the site's single-highlighted-word rule.
+ */
+const orNoBrush = (c: ReactNode) => <span className="text-[#FC6A1C]">{c}</span>;
 const lt = (c: ReactNode) => <span className="font-medium text-[#1F2842]">{c}</span>;
 const ltOnBlue = (c: ReactNode) => <span className="font-medium">{c}</span>;
 const sub = (c: ReactNode) => <span className="text-[.7em] font-medium text-[#1F2842]">{c}</span>;
@@ -222,10 +230,7 @@ export default function ZakatPage({ destinations }: Props) {
         <StarPattern id="zk-hero" className="bottom-0 right-0 h-[220px] w-[300px]" />
         <div className="relative mx-auto -mt-16 flex max-w-[1280px] flex-wrap items-center gap-10 px-4 pb-16 sm:px-7 xl:mt-0 lg:gap-12 lg:pb-20 xl:pt-[72px]">
           <div className="relative flex min-w-0 flex-[1_1_480px] flex-col gap-6">
-            <span aria-hidden dir="ltr" className="absolute -top-5 right-0 z-0 text-[150px] font-bold leading-none tracking-[-6px] text-[#065EA4]/[.09] lg:-top-12 lg:-right-2.5 lg:text-[230px]">
-              2.5%
-            </span>
-            <h1 className="relative text-[44px] font-bold leading-[1.2] text-[#065EA4] sm:text-[58px] lg:text-[74px]">{t.rich("title", { or, sub, br })}</h1>
+            <h1 className="relative text-[44px] font-bold leading-[1.2] text-[#065EA4] sm:text-[58px] lg:text-[74px]">{t.rich("title", { or: orNoBrush, sub, br })}</h1>
             <p className="relative m-0 max-w-[470px] text-base font-normal leading-[1.9] text-[#5B6475] sm:text-[19px]">{t("intro")}</p>
             <div className="relative mt-1.5 grid grid-cols-3 gap-2.5 sm:flex sm:gap-0">
               {[
@@ -472,6 +477,16 @@ export default function ZakatPage({ destinations }: Props) {
             );
           })}
         </div>
+      </section>
+
+      {/* Direct bank transfer — an offline alternative to the card/online flow above.
+          Reuses the same BankAccountsBlock shown on /bank-transfer: no new account data. */}
+      <section className="mx-auto mt-20 max-w-[920px] px-4 sm:px-7 lg:mt-[110px]">
+        <div className="mb-2 flex flex-col items-center gap-2 text-center">
+          <h2 className="text-[34px] font-bold text-[#065EA4] sm:text-[52px]">{t("bankTransferTitle")}</h2>
+          <p className="m-0 max-w-[560px] text-base font-normal leading-[1.9] text-[#5B6475]">{t("bankTransferIntro")}</p>
+        </div>
+        <BankAccountsBlock />
       </section>
 
       {/* Calculator — last, by design */}

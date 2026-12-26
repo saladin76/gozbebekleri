@@ -6,7 +6,13 @@ import {
   ALLOWED_URL_CURRENCIES,
   normalizeCurrencyParamToCookie,
 } from '@/lib/currency-link';
-import { localeFromPathname, startingCurrency } from '@/lib/currency/starting-currency';
+import {
+  CURRENCY_SET_BY_SITE,
+  CURRENCY_SET_BY_VISITOR,
+  CURRENCY_SOURCE_COOKIE,
+  localeFromPathname,
+  startingCurrency,
+} from '@/lib/currency/starting-currency';
 import { localeForCountry } from '@/lib/geo/country-to-locale';
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE } from '@/lib/ported-systems/locales';
 
@@ -52,6 +58,10 @@ function localizedResponse(req: NextRequest) {
 
   const currencyParam = req.nextUrl.searchParams.get('currency');
   let normalized: string | null = null;
+  // Whether what we are about to write is our choice or the visitor's. A link
+  // that names a currency is theirs; a first visit we decided for them is ours,
+  // and stays ours until they say otherwise.
+  let setBySite = false;
   if (currencyParam) {
     const upper = currencyParam.toUpperCase();
     if (ALLOWED_URL_CURRENCIES.has(upper)) {
@@ -74,6 +84,7 @@ function localizedResponse(req: NextRequest) {
     const country = countryFromHeaders(req);
     const chosen = startingCurrency(localeFromPathname(pathname), country);
     normalized = chosen;
+    setBySite = true;
     req.cookies.set('currency', normalized);
   }
 
@@ -81,6 +92,11 @@ function localizedResponse(req: NextRequest) {
 
   if (normalized) {
     response.cookies.set('currency', normalized, {
+      maxAge: CURRENCY_COOKIE_MAX_AGE,
+      path: '/',
+      sameSite: 'lax',
+    });
+    response.cookies.set(CURRENCY_SOURCE_COOKIE, setBySite ? CURRENCY_SET_BY_SITE : CURRENCY_SET_BY_VISITOR, {
       maxAge: CURRENCY_COOKIE_MAX_AGE,
       path: '/',
       sameSite: 'lax',

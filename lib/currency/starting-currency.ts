@@ -43,3 +43,20 @@ export function startingCurrency(
 export function localeFromPathname(pathname: string | null | undefined): string {
   return String(pathname || "/").split("/")[1] || "";
 }
+
+/**
+ * Marks a currency this site picked rather than the visitor.
+ *
+ * The edge decides the first visit, so the edge is what writes this, and a
+ * cookie is the only thing it can write. While it says `auto` the currency
+ * keeps following the language, so a visitor who starts on the Turkish site
+ * and switches to Arabic moves from the lira to the dollar with it. The first
+ * time they pick a currency themselves — from the menu or through a
+ * `?currency=` link — it becomes `user` and nothing moves it again.
+ *
+ * Someone whose cookie predates this has no mark at all, and no mark is read
+ * as `user`: a currency that has been theirs for a year is not ours to change.
+ */
+export const CURRENCY_SOURCE_COOKIE = "currency_src";
+export const CURRENCY_SET_BY_SITE = "auto";
+export const CURRENCY_SET_BY_VISITOR = "user";

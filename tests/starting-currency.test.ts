@@ -5,6 +5,9 @@ import {
   currencyForLocale,
   localeFromPathname,
   startingCurrency,
+  CURRENCY_SET_BY_SITE,
+  CURRENCY_SET_BY_VISITOR,
+  CURRENCY_SOURCE_COOKIE,
   DEFAULT_CURRENCY_BY_LOCALE,
   FALLBACK_CURRENCY,
 } from "../lib/currency/starting-currency";
@@ -76,27 +79,40 @@ test("the edge decides the first visit, with the language ahead of the country",
 // beside it — which means "the visitor chose this" — and left it alone. The
 // Turkish site shipped showing dollars, with every unit test passing.
 
-test("only the selector writes the starting currency", () => {
+test("only the edge invents a starting currency", () => {
   const sync = readFileSync("components/CurrencyFromUrlSync.tsx", "utf8");
   // It may still write what a ?currency= link asks for; what it must not do is
   // invent a default, because it knows nothing of the language or the country.
   assert.equal(/Cookies\.set\(\s*"currency"\s*,\s*"[A-Z]{3}"/.test(sync), false);
 });
 
-test("whose choice the currency was is recorded in one place, not as a cookie", () => {
-  const sync = readFileSync("components/CurrencyFromUrlSync.tsx", "utf8");
+// Who chose the currency has to be written where the chooser can write it. The
+// edge decides the first visit and can only write cookies, so the mark is a
+// cookie; it was briefly localStorage, which the edge cannot reach, and the
+// mark was then never set at all.
+test("the mark is a cookie, and the edge sets it with the currency", () => {
+  const proxy = readFileSync("proxy.ts", "utf8");
+  assert.match(proxy, new RegExp(`cookies\\.set\\(${CURRENCY_SOURCE_COOKIE}`.replace(CURRENCY_SOURCE_COOKIE, "CURRENCY_SOURCE_COOKIE")));
+  assert.match(proxy, /setBySite \? CURRENCY_SET_BY_SITE : CURRENCY_SET_BY_VISITOR/);
+  assert.equal(/localStorage/.test(proxy), false);
+});
+
+test("the three marks are distinct, and an unmarked cookie is the visitor's", () => {
+  assert.notEqual(CURRENCY_SET_BY_SITE, CURRENCY_SET_BY_VISITOR);
   const selector = readFileSync("components/CurrencySelector.tsx", "utf8");
-  // It was a second cookie once. The currency cookie landed on production and
-  // this one did not, so the site read "the visitor chose this" from its
-  // absence and the Turkish site stayed on whatever currency it first saw.
-  assert.equal(/currency_auto/.test(sync + selector), false);
-  assert.match(sync, /CURRENCY_CHOSEN_BY_SITE_KEY = "currency:setBySite"/);
-  // Reading and writing it must never throw: Safari in private mode denies
-  // localStorage, and a currency menu is not worth taking the page down for.
-  assert.match(sync, /catch\s*\{/);
-  // A link that names a currency is a choice, so it must clear the mark too,
-  // or the language would go on overriding what the donor was sent.
-  assert.match(sync, /markCurrencySetBySite\(false\)/);
-  assert.match(selector, /markCurrencySetBySite\(true\)/);
-  assert.match(selector, /markCurrencySetBySite\(false\)/);
+  // Reading "ours" as an exact match means no mark reads as the visitor's,
+  // which is what every cookie from before this existed is.
+  assert.match(
+    selector,
+    /Cookies\.get\(CURRENCY_SOURCE_COOKIE\) === CURRENCY_SET_BY_SITE/
+  );
+});
+
+test("choosing a currency, by menu or by link, ends the language following it", () => {
+  const selector = readFileSync("components/CurrencySelector.tsx", "utf8");
+  const sync = readFileSync("components/CurrencyFromUrlSync.tsx", "utf8");
+  for (const source of [selector, sync]) {
+    assert.match(source, /CURRENCY_SOURCE_COOKIE, CURRENCY_SET_BY_VISITOR/);
+  }
+  assert.match(selector, /CURRENCY_SOURCE_COOKIE, CURRENCY_SET_BY_SITE/);
 });

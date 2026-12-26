@@ -485,7 +485,7 @@ export default function ImpactBuilder({
   );
 
   return (
-    <div className={`${showcaseFontVars} relative isolate overflow-x-clip font-[family-name:var(--font-brand)] text-[#1F2842] ${compact ? "" : "bg-[#F9F9F9] pb-28 lg:pb-[72px]"}`}>
+    <div className={`${showcaseFontVars} relative isolate overflow-x-clip font-brand text-[#1F2842] ${compact ? "" : "bg-[#F9F9F9] pb-28 lg:pb-[72px]"}`}>
       {!compact && <ImpactTexture />}
       <section className={`mx-auto max-w-[1100px] text-center ${compact ? "" : "px-4 pt-6 sm:pt-9 lg:pt-11"}`}>
         {!compact && (

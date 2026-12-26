@@ -213,7 +213,7 @@ export default function ZakatPage({ destinations }: Props) {
 
 
   return (
-    <div className={`${showcaseFontVars} relative overflow-x-clip bg-[#F9F9F9] pb-24 font-[family-name:var(--font-brand)] text-[#1F2842] lg:pb-0`}>
+    <div className={`${showcaseFontVars} relative overflow-x-clip bg-[#F9F9F9] pb-24 font-brand text-[#1F2842] lg:pb-0`}>
       {/* Hero: field photo dissolving into the background (brand template K) */}
       <section className="relative border-t border-[#D9DEE6] xl:min-h-[640px]">
         <div className="relative h-[300px] sm:h-[380px] xl:absolute xl:inset-y-0 xl:left-0 xl:h-auto xl:w-[56%] ltr:xl:left-auto ltr:xl:right-0">
@@ -388,7 +388,7 @@ export default function ZakatPage({ destinations }: Props) {
             </div>
             <p lang="ar" dir="rtl" className="m-0 max-w-[1120px] font-[family-name:var(--font-verse)] text-[22px] leading-[1.9] text-[#07438C] sm:text-[27px]">
               ﴿إِنَّمَا الصَّدَقَاتُ لِلْفُقَرَاءِ وَالْمَسَاكِينِ وَالْعَامِلِينَ عَلَيْهَا وَالْمُؤَلَّفَةِ قُلُوبُهُمْ وَفِي الرِّقَابِ وَالْغَارِمِينَ وَفِي سَبِيلِ اللَّهِ وَابْنِ السَّبِيلِ﴾{" "}
-              <span className="font-[family-name:var(--font-brand)] text-sm text-[#5B6475]">{t("ayahRef")}</span>
+              <span className="font-brand text-sm text-[#5B6475]">{t("ayahRef")}</span>
             </p>
           </div>
           <div className="relative mt-10 xl:h-[760px]">

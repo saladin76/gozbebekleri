@@ -309,9 +309,11 @@ test("Release font regression: bundled fonts contain the expected families, weig
   assert.ok(arabic.variationAxes.wght.min <= 400 && arabic.variationAxes.wght.max >= 700);
   for (const char of "قرةالعيونشكراً") assert.ok(arabic.hasGlyphForCodePoint(char.codePointAt(0)), char);
 
-  // Readex Pro and Amiri moved off next/font/google after a Google download failed a production
+  // Amiri moved off next/font/google after a Google download failed a production
   // build. They must stay unsubsetted: a replacement missing Turkish or Arabic glyphs would show
   // as silent fallback text on the zakat and impact pages, not as a build error.
+  // Readex Pro is no longer referenced by any code — the association asked for the
+  // earlier face back — but its file is kept here so switching back is one line.
   const brand = create(readFileSync("app/fonts/ReadexPro-Variable.woff2"));
   assert.equal(brand.familyName, "Readex Pro");
   assert.ok(brand.variationAxes.wght.min <= 300 && brand.variationAxes.wght.max >= 700);

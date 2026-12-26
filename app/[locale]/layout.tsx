@@ -89,7 +89,9 @@ export default async function Rootlayout({
   return (
     <IntlProviderClient locale={locale || "ar"} messages={messages}>
       <MarketingRuntime>
-        {/* Public-site redesign: Readex Pro on every public page (dashboard keeps Noto Kufi). */}
+        {/* `font-brand` is the public site's face, defined once in tailwind.config.ts;
+            `showcaseFontVars` carries Amiri for verses. The dashboard sits outside
+            this wrapper and is unaffected. */}
         <div dir={dir} className={`${showcaseFontVars} font-brand`} lang={locale === "ar" ? "ar" : locale === "fr" ? "fr" : locale === "tr" ? "tr" : locale === "id" ? "id" : locale === "pt" ? "pt" : locale === "es" ? "es" : locale === "de" ? "de" : "en"}>
           <CurrencyProvider>
             <Suspense fallback={null}>

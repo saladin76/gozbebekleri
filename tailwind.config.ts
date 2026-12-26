@@ -23,9 +23,12 @@ export default {
   			sans: ["var(--font-poppins)", "var(--font-arabic)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
   			arabic: ["var(--font-arabic)", "var(--font-poppins)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
   			poppins: ["var(--font-poppins)", "system-ui", "sans-serif"],
-  			// Public-site redesign: Readex Pro everywhere, Amiri for verses only.
-  			// The variables are set by lib/fonts/showcase.ts on the [locale] layout.
-  			brand: ["var(--font-brand)", "var(--font-arabic)", "system-ui", "sans-serif"],
+  			// The public site's face. It was Readex Pro through the design-system
+  			// work; the association asked for the earlier one back, so this is the
+  			// `arabic` stack again — Noto Kufi for Arabic, Poppins for Latin words
+  			// inside it. Every public page goes through this one token, so the
+  			// face is changed here and nowhere else.
+  			brand: ["var(--font-arabic)", "var(--font-poppins)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
   			verse: ["var(--font-verse)", "serif"],
   		},
   		// `site-*` tokens: see lib/design/site-tokens.ts.

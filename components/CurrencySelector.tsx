@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import Cookies from "js-cookie";
 import { ChevronDown } from "lucide-react";
 import {
@@ -9,7 +9,7 @@ import {
   normalizeCurrencyParamToCookie,
 } from "@/lib/currency-link";
 import { PUBLIC_CURRENCY_OPTIONS, SUPPORTED_CURRENCY_OPTIONS } from "@/lib/supported-currencies";
-import { currencyForCountry } from "@/lib/currency/country-default";
+import { countryWouldDecide, startingCurrency } from "@/lib/currency/starting-currency";
 import { CURRENCY_COOKIE_UPDATED_EVENT } from "@/components/CurrencyFromUrlSync";
 
 export const DEFAULT_CURRENCY_CODE = "DEFAULT";
@@ -27,11 +27,23 @@ type CurrencySelectorProps = {
   onDark?: boolean;
 };
 
+/**
+ * Set by us rather than by the visitor. While this is present the starting
+ * currency follows the language, so somebody who switches the site to Turkish
+ * without ever opening this menu moves to the lira with it. The moment they
+ * pick a currency themselves it is removed and their choice is final.
+ */
+const AUTO_COOKIE = "currency_auto";
+
 function CurrencySelectorInner({
   showDefaultCurrencyOption = false,
   onDark = true,
 }: CurrencySelectorProps) {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
+  // Read off the URL rather than through next-intl: this component is also
+  // mounted in the dashboard shell, which is outside the intl provider.
+  const localeFromPath = (pathname || "/").split("/")[1] || "";
   const [selectedCurrency, setSelectedCurrency] = useState(
     showDefaultCurrencyOption ? DEFAULT_CURRENCY_CODE : "USD"
   );
@@ -43,46 +55,61 @@ function CurrencySelectorInner({
     ? currencies
     : currencies.filter((c) => c.code !== DEFAULT_CURRENCY_CODE);
 
-  /**
-   * Move a brand-new visitor onto their country's currency, once.
-   *
-   * Only when nothing has been chosen before: a stored choice, and a
-   * `?currency=` link, both win over this and are handled above. The lookup is
-   * the site's own endpoint, so the visitor's address never leaves our servers.
-   */
-  const startedFromCountry = useRef(false);
-  const startFromCountry = useCallback(() => {
-    if (startedFromCountry.current) return;
-    startedFromCountry.current = true;
-    fetch("/api/geo/client")
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        const next = currencyForCountry(data?.country_code);
-        // Re-read the cookie: the visitor may have picked a currency while this
-        // request was in flight, and their choice is not ours to overwrite.
-        if (!next || (Cookies.get("currency") || "USD") !== "USD") return;
-        Cookies.set("currency", next, { expires: 365 });
-        setSelectedCurrency(next);
-        window.dispatchEvent(
-          new CustomEvent(CURRENCY_COOKIE_UPDATED_EVENT, { detail: { code: next } })
-        );
-      })
-      .catch(() => {
-        // No country, no change: the dollar already written stands.
-      });
+
+  const adoptStartingCurrency = useCallback((next: string, previous?: string) => {
+    Cookies.set("currency", next, { expires: 365 });
+    Cookies.set(AUTO_COOKIE, "1", { expires: 365 });
+    setSelectedCurrency(next);
+    if (previous && previous !== next) {
+      // Prices on screen were drawn in the old currency; tell them to redraw
+      // rather than leaving the menu and the amounts disagreeing.
+      window.dispatchEvent(
+        new CustomEvent(CURRENCY_COOKIE_UPDATED_EVENT, { detail: { code: next } })
+      );
+    }
   }, []);
+
+  /**
+   * Ask the site where the visitor is, for a language that names no currency.
+   * The lookup is our own endpoint, so their address never leaves our servers,
+   * and the answer is dropped if they have chosen a currency meanwhile.
+   */
+  const askedCountry = useRef(false);
+  const askCountry = useCallback(
+    (current: string) => {
+      if (askedCountry.current) return;
+      askedCountry.current = true;
+      fetch("/api/geo/client")
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          const next = startingCurrency(localeFromPath, data?.country_code);
+          if (next === current) return;
+          if (Cookies.get(AUTO_COOKIE) !== "1") return;
+          adoptStartingCurrency(next, current);
+        })
+        .catch(() => {
+          // No country, no change: what the language gave us stands.
+        });
+    },
+    [localeFromPath, adoptStartingCurrency]
+  );
 
   const applyCookieToUi = useCallback(
     (saved: string | undefined) => {
       if (!showDefaultCurrencyOption) {
-        if (!saved || saved === DEFAULT_CURRENCY_CODE) {
-          Cookies.set("currency", "USD", { expires: 365 });
-          setSelectedCurrency("USD");
-          // A first-time visitor has just been put on the dollar. Ask where
-          // they are, and move them to their own currency if we start one
-          // there. The cookie is written now rather than left unset so every
-          // other reader has a currency to work with meanwhile.
-          startFromCountry();
+        const fromLanguage = startingCurrency(localeFromPath);
+        const neverChosen = !saved || saved === DEFAULT_CURRENCY_CODE;
+        // A visitor we started off ourselves keeps following the language.
+        // One who picked a currency has no auto marker and is left alone —
+        // including everyone from before this existed, whose cookie predates
+        // the marker and must not be overwritten on their next visit.
+        const weSetIt = Cookies.get(AUTO_COOKIE) === "1";
+        if (neverChosen || (weSetIt && saved !== fromLanguage)) {
+          adoptStartingCurrency(fromLanguage, saved);
+          // English, French and the rest name no currency of their own, so for
+          // those the country is asked — and only then, which keeps the Arabic
+          // and Turkish sites, nearly all of the traffic, free of the lookup.
+          if (countryWouldDecide(localeFromPath)) askCountry(fromLanguage);
           return;
         }
         setSelectedCurrency(saved);
@@ -90,7 +117,7 @@ function CurrencySelectorInner({
       }
       setSelectedCurrency(saved || DEFAULT_CURRENCY_CODE);
     },
-    [showDefaultCurrencyOption, startFromCountry]
+    [showDefaultCurrencyOption, localeFromPath, adoptStartingCurrency, askCountry]
   );
 
   /** URL param wins; then cookie. Keeps selector in sync on client navigations (?currency=). */
@@ -104,6 +131,8 @@ function CurrencySelectorInner({
         return;
       }
       Cookies.set("currency", normalized, { expires: 365 });
+      // A link that names a currency is a choice as much as the menu is.
+      Cookies.remove(AUTO_COOKIE);
       setSelectedCurrency(normalized);
       return;
     }
@@ -172,6 +201,8 @@ function CurrencySelectorInner({
   const handleChange = (code: string) => {
     setSelectedCurrency(code);
     Cookies.set("currency", code, { expires: 365 });
+    // Theirs now, so the language stops deciding it.
+    Cookies.remove(AUTO_COOKIE);
     setOpen(false);
     window.location.reload();
   };

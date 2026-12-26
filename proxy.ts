@@ -37,6 +37,19 @@ function countryFromHeaders(req: NextRequest): string | null {
   return null;
 }
 
+/**
+ * Whether this is Next fetching a page the visitor has not asked for: a
+ * prefetch of a link, or the data for a client-side navigation. Both carry the
+ * site's own `?currency=` and neither is the visitor choosing anything.
+ */
+function isPrefetchRequest(req: NextRequest) {
+  return (
+    req.headers.get('next-router-prefetch') === '1' ||
+    req.headers.get('purpose') === 'prefetch' ||
+    req.headers.get('rsc') === '1'
+  );
+}
+
 // Runs before SSR so the page renders with `currency` already in cookies —
 // otherwise scripts/pixels would fire with the default (USD) before the
 // client-side `?currency=` sync catches up.
@@ -66,14 +79,18 @@ function localizedResponse(req: NextRequest) {
     const upper = currencyParam.toUpperCase();
     if (ALLOWED_URL_CURRENCIES.has(upper)) {
       normalized = normalizeCurrencyParamToCookie(upper);
-      // A link that names a currency the visitor is not already on is a choice
-      // — a donor following a campaign link priced in euros. One that names
-      // the currency they already have chose nothing: the site writes its own
-      // currency into every internal link, and Next prefetches those links, so
-      // treating that as a choice marked every visitor as having picked their
-      // currency seconds after arriving, and the language then stopped
-      // following them from site to site.
-      if (normalized !== existing) source = 'user';
+      // A link that names a currency is the visitor's choice only when the
+      // visitor actually followed it — a donor opening a campaign link priced
+      // in euros. Two things that are not that:
+      //
+      //   - A prefetch. The site writes its own currency into every internal
+      //     link and Next fetches those links ahead of any click; on a first
+      //     visit a prefetch can also outrun the cookie the page response is
+      //     setting, so it sees no currency at all and the link looks like a
+      //     decision. This marked every visitor as having chosen within
+      //     seconds of arriving, and the language then stopped following them.
+      //   - A link naming the currency they already have. Nothing was decided.
+      if (!isPrefetchRequest(req) && normalized !== existing) source = 'user';
       // Update the request cookies so anything that reads cookies() during SSR
       // (e.g. server-side currency helpers) sees the new value immediately.
       req.cookies.set('currency', normalized);

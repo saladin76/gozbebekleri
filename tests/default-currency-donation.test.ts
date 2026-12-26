@@ -82,3 +82,20 @@ test("a real currency still converts by its own rate, and lira passes through", 
 test("a currency with no rate still throws — the guard is not weakened", () => {
   assert.throws(() => convertAmountInCurrencyToTry(100, "XYZ", RATES), /Missing USD-base rate/);
 });
+
+// /api/cart/payment summed item amounts straight from the request body: the payment
+// hardening added validateDonationInput to the other donation routes and missed this
+// one. Verified against production — it accepted an item with amount 0 and created
+// the donation. DonationItem rows move a campaign's public progress, so this is the
+// same hole that check was written to close.
+test("cart totals: the amounts a cart posts are held to the same rules", () => {
+  const cart = (items: unknown, total: number) =>
+    validateDonationInput({ items, teamSupport: 0, currency: "USD", total });
+
+  assert.deepEqual(cart([{ amount: 0 }], 0)?.error?.startsWith("Invalid campaign item amount"), true);
+  assert.deepEqual(cart([{ amount: -50 }], -50)?.error?.startsWith("Invalid campaign item amount"), true);
+  assert.deepEqual(cart([{ amount: "100" }], 100)?.error?.startsWith("Invalid campaign item amount"), true);
+  assert.deepEqual(cart([{ amount: Number.NaN }], 0)?.error?.startsWith("Invalid campaign item amount"), true);
+  // A real cart still goes through untouched.
+  assert.equal(cart([{ amount: 100 }, { amount: 50 }], 150), null);
+});

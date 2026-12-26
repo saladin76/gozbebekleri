@@ -1,3 +1,4 @@
+import { validateDonationInput } from "@/lib/donation-input";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseLimit, parsePage } from "@/lib/pagination";
@@ -189,6 +190,23 @@ export async function POST(request: NextRequest) {
     );
     const fees = (totalAmount + teamSupport) * 0.03;
     const finalTotalAmount = totalAmount + teamSupport + (coverFees ? fees : 0);
+
+    // The payment hardening added this check to /api/donations and /api/stripe/intent
+    // but not here, so the cart went on summing `item.amount` straight out of the
+    // request body. A zero, negative, NaN or absurd amount flowed into the stored
+    // total and into DonationItem rows — and those rows move a campaign's public
+    // progress, so a crafted request could drive a campaign's figures up or down
+    // without a single lira being paid. Verified against production: this route
+    // accepted an item with amount 0 and created the donation.
+    const invalidAmounts = validateDonationInput({
+      items,
+      teamSupport,
+      currency,
+      total: finalTotalAmount,
+    });
+    if (invalidAmounts) {
+      return NextResponse.json(invalidAmounts, { status: 400 });
+    }
 
     const currencyNorm = normalizeDonationCurrencyCode(currency);
     let donationTotalUsd: number;

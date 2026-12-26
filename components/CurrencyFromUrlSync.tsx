@@ -7,38 +7,12 @@ import {
   isValidCurrencyParam,
   normalizeCurrencyParamToCookie,
 } from "@/lib/currency-link";
+import {
+  CURRENCY_SET_BY_VISITOR,
+  CURRENCY_SOURCE_COOKIE,
+} from "@/lib/currency/starting-currency";
 
 export const CURRENCY_COOKIE_UPDATED_EVENT = "app:currency-cookie-updated";
-
-/**
- * Where we record that a currency was picked by this site and not by the
- * visitor. It lives in localStorage rather than in a cookie: it is a note to
- * the interface about whose decision the currency was, the server never reads
- * it, and as a cookie it did not survive on production — the currency cookie
- * landed and this one was gone by the time the page settled, which left the
- * Turkish site stuck on whatever currency the visitor first arrived with.
- */
-export const CURRENCY_CHOSEN_BY_SITE_KEY = "currency:setBySite";
-
-/** Reading and writing it from either component, and never throwing: Safari in
- *  private mode denies localStorage outright, and a currency menu is not worth
- *  taking the page down for. */
-export function currencyWasSetBySite(): boolean {
-  try {
-    return window.localStorage.getItem(CURRENCY_CHOSEN_BY_SITE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function markCurrencySetBySite(bySite: boolean) {
-  try {
-    if (bySite) window.localStorage.setItem(CURRENCY_CHOSEN_BY_SITE_KEY, "1");
-    else window.localStorage.removeItem(CURRENCY_CHOSEN_BY_SITE_KEY);
-  } catch {
-    // Denied storage: the visitor simply keeps the currency they land on.
-  }
-}
 
 /** Lets client UI (e.g. `CurrencySelector`) react without a full page refresh. */
 function dispatchCurrencyCookieUpdated(code: string) {
@@ -53,13 +27,9 @@ function dispatchCurrencyCookieUpdated(code: string) {
  * param from the URL so shared links apply the currency silently.
  *
  * It does NOT write a default when there is no param. It used to, and that made
- * two components race to write the same cookie: this one wrote USD, and
- * `CurrencySelector` — which decides the starting currency from the language
- * and the country — found a cookie already there and left it alone, because a
- * cookie with no mark beside it means the visitor chose it themselves.
- * The Turkish site shipped showing dollars for exactly that reason. The
- * selector mounts in the navbar of every public page, so the default is covered
- * there, in one place, with the marker that says we set it.
+ * three places write the same cookie — this one, the selector, and the edge —
+ * with the first to run deciding. The edge owns the first visit now; this owns
+ * the link; the selector owns the menu and a later change of language.
  */
 export function CurrencyFromUrlSync() {
   const searchParams = useSearchParams();
@@ -73,7 +43,7 @@ export function CurrencyFromUrlSync() {
       Cookies.set("currency", normalized, { expires: 365 });
       // A link that names a currency is the visitor's choice, so the language
       // stops deciding it from here on.
-      markCurrencySetBySite(false);
+      Cookies.set(CURRENCY_SOURCE_COOKIE, CURRENCY_SET_BY_VISITOR, { expires: 365 });
       dispatchCurrencyCookieUpdated(normalized);
 
       // Strip ?currency= from the URL so it doesn't persist

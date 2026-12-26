@@ -64,3 +64,27 @@ test("every listed currency is one the site can actually price in", () => {
     assert.ok((SUPPORTED_CURRENCY_CODES as readonly string[]).includes(currency), currency);
   }
 });
+
+// The rule above only reaches the visitor if one component writes the cookie.
+// Two of them wrote it once: CurrencyFromUrlSync set USD whenever none was
+// there, and CurrencySelector then saw a cookie with no `currency_auto` marker
+// beside it — which means "the visitor chose this" — and left it alone. The
+// Turkish site shipped showing dollars, with every unit test passing.
+import { readFileSync } from "node:fs";
+
+test("only the selector writes the starting currency", () => {
+  const sync = readFileSync("components/CurrencyFromUrlSync.tsx", "utf8");
+  // It may still write what a ?currency= link asks for; what it must not do is
+  // invent a default, because it knows nothing of the language or the country.
+  assert.equal(/Cookies\.set\(\s*"currency"\s*,\s*"[A-Z]{3}"/.test(sync), false);
+});
+
+test("both writers agree on the name of the marker", () => {
+  const sync = readFileSync("components/CurrencyFromUrlSync.tsx", "utf8");
+  const selector = readFileSync("components/CurrencySelector.tsx", "utf8");
+  assert.match(sync, /AUTO_CURRENCY_COOKIE = "currency_auto"/);
+  assert.match(selector, /AUTO_COOKIE = AUTO_CURRENCY_COOKIE/);
+  // A link that names a currency is a choice, so it must clear the marker too,
+  // or the language would go on overriding what the donor was sent.
+  assert.match(sync, /Cookies\.remove\(AUTO_CURRENCY_COOKIE\)/);
+});

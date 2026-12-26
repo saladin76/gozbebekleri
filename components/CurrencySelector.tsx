@@ -10,7 +10,7 @@ import {
 } from "@/lib/currency-link";
 import { PUBLIC_CURRENCY_OPTIONS, SUPPORTED_CURRENCY_OPTIONS } from "@/lib/supported-currencies";
 import { countryWouldDecide, startingCurrency } from "@/lib/currency/starting-currency";
-import { CURRENCY_COOKIE_UPDATED_EVENT } from "@/components/CurrencyFromUrlSync";
+import { AUTO_CURRENCY_COOKIE, CURRENCY_COOKIE_UPDATED_EVENT } from "@/components/CurrencyFromUrlSync";
 
 export const DEFAULT_CURRENCY_CODE = "DEFAULT";
 
@@ -33,7 +33,7 @@ type CurrencySelectorProps = {
  * without ever opening this menu moves to the lira with it. The moment they
  * pick a currency themselves it is removed and their choice is final.
  */
-const AUTO_COOKIE = "currency_auto";
+const AUTO_COOKIE = AUTO_CURRENCY_COOKIE;
 
 function CurrencySelectorInner({
   showDefaultCurrencyOption = false,

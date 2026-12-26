@@ -4,6 +4,7 @@ import { LOCALES, SUPPORTED_LOCALES } from "@/lib/locales";
 import { SUPPORTED_CURRENCY_OPTIONS } from "@/lib/supported-currencies";
 import { FINANCE_CONFIRMATION } from "@/lib/content-editor/advanced-settings";
 import { DEFAULT_SUGGESTED_TEAM_SUPPORT_AMOUNTS } from "@/lib/campaign/suggested-team-support";
+import { MAX_IMPACT_OPTIONS, type RawImpactOption } from "@/lib/campaign/suggested-donations";
 import type { ContentRecord } from "@/lib/content-editor/contracts";
 const inputClass="w-full rounded-lg border bg-white p-2 text-sm";
 const buttonClass="rounded-lg border bg-white px-3 py-2 text-sm disabled:opacity-40";
@@ -32,6 +33,55 @@ function CurrencyOverrides({value,onChange,prices=false}:{value:unknown;onChange
     <p className="text-xs text-slate-500">عند غياب تخصيص للعملة، تُستخدم القيم الافتراضية. لا يُغيّر هذا أسعار الصرف.</p>
   </div>;
 }
+function labelMap(value:unknown):Record<string,string>{
+  if(typeof value==="string")return {ar:value};
+  return value&&typeof value==="object"&&!Array.isArray(value)?{...(value as Record<string,string>)}:{};
+}
+/**
+ * "المبالغ المسمّاة" (named amounts / "السعر = الأثر") editor — docs/design-integration/README.md §4.
+ * Writes suggestedDonations.options; must never touch amounts/byCurrency (handled by the caller,
+ * which always spreads the current `donation` object before overriding one key).
+ */
+function ImpactOptionsEditor({value,onChange}:{value:RawImpactOption[];onChange:(value:RawImpactOption[])=>void}){
+  const options=Array.isArray(value)?value:[];
+  const update=(i:number,patch:Partial<RawImpactOption>)=>{
+    const next=options.map((o,idx)=>idx===i?{...o,...patch}:o);
+    onChange(next);
+  };
+  const setDefault=(i:number)=>onChange(options.map((o,idx)=>({...o,default:idx===i})));
+  const remove=(i:number)=>onChange(options.filter((_,idx)=>idx!==i));
+  const add=()=>onChange([...options,{amountUSD:0,label:{},default:options.length===0}]);
+  return <div className="space-y-4">
+    <div className="space-y-1"><h4 className="font-semibold">المبالغ المسمّاة («السعر = الأثر»)</h4>
+      <p className="text-xs text-slate-500">مثال: 15$ ملابس وحذاء · 100$ سهم في خيمة · 1000$ خيمة كاملة. اختياري — بوجودها تحل محل أزرار المبالغ المجرّدة في نافذة التبرع. حتى {MAX_IMPACT_OPTIONS} مبالغ.</p>
+    </div>
+    {options.length===0?<p className="text-sm text-slate-500">لا توجد مبالغ مسمّاة لهذه الحملة بعد.</p>:null}
+    {options.map((option,i)=>{const labels=labelMap(option.label);return (
+      <div key={i} className="space-y-3 rounded-lg border p-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm">المبلغ (USD)
+            <input aria-label={`المبلغ بالدولار · مبلغ مسمّى ${i+1}`} className={inputClass+" w-32"} dir="ltr" type="number" min="0.01" step="any"
+              value={String(option.amountUSD||"")} onChange={e=>update(i,{amountUSD:e.target.value===""?0:Number(e.target.value)})}/>
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="radio" name="impact-option-default" checked={option.default===true} onChange={()=>setDefault(i)}/>افتراضي
+          </label>
+          <button type="button" className={buttonClass+" ms-auto"} onClick={()=>remove(i)}>إزالة</button>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {SUPPORTED_LOCALES.map(locale=>(
+            <label key={locale} className="block text-sm">{LOCALES[locale].nativeLabel}
+              <input aria-label={`تسمية المبلغ المسمّى ${i+1} · ${locale}`} className={inputClass} dir={LOCALES[locale].direction} maxLength={80}
+                value={labels[locale]||""} onChange={e=>update(i,{label:{...labels,[locale]:e.target.value}})}/>
+            </label>
+          ))}
+        </div>
+      </div>
+    );})}
+    <button type="button" className={buttonClass} disabled={options.length>=MAX_IMPACT_OPTIONS} onClick={add}>+ إضافة مبلغ مسمّى</button>
+    <p className="text-xs text-slate-500">يجب كتابة المبلغ وتسمية واحدة على الأقل (أي لغة) لكل صف، وإلا رُفض الحفظ. لا تُحفظ حتى تضغط حفظ التغييرات.</p>
+  </div>;
+}
 export function CampaignAdvancedSettings({settings,saved,onChange}:{settings:ContentRecord;saved:ContentRecord;onChange:(key:string,value:unknown)=>void}){
   const [financeOpen,setFinanceOpen]=useState(Boolean(settings.financialAdjustment));
   const [confirmation,setConfirmation]=useState("");
@@ -41,6 +91,8 @@ export function CampaignAdvancedSettings({settings,saved,onChange}:{settings:Con
     {settings.fundraisingMode!=="SHARES"?<section className="space-y-4 rounded-xl border bg-white p-5"><h3 className="font-bold">مبالغ التبرع المقترحة</h3>
       <Numbers label="المبالغ الافتراضية لجميع العملات" value={donation.amounts} onChange={amounts=>onChange("suggestedDonations",{...donation,amounts})}/>
       <CurrencyOverrides value={donation.byCurrency} onChange={byCurrency=>onChange("suggestedDonations",{...donation,byCurrency})}/>
+      <hr className="border-slate-200"/>
+      <ImpactOptionsEditor value={Array.isArray(donation.options)?donation.options as RawImpactOption[]:[]} onChange={options=>onChange("suggestedDonations",{...donation,options})}/>
     </section>:<><section className="space-y-4 rounded-xl border bg-white p-5"><h3 className="font-bold">إعدادات الأسهم حسب العملة</h3>
       <Numbers integer label="أعداد الأسهم المقترحة" value={shares.counts} onChange={counts=>onChange("suggestedShareCounts",{...shares,counts})}/>
       <CurrencyOverrides prices value={shares.priceByCurrency} onChange={priceByCurrency=>onChange("suggestedShareCounts",{...shares,priceByCurrency})}/>

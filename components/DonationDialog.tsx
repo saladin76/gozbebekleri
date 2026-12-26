@@ -33,6 +33,8 @@ import {
   resolveSuggestedAmountsForCurrency,
   type SuggestedDonationsConfig,
 } from "@/lib/campaign/suggested-donations";
+import { parseImpactOptions } from "@/lib/campaign/impact-options";
+import { ImpactOptions } from "@/components/site/ImpactAmount";
 import {
   resolveFinalTeamSupportAmounts,
   type SuggestedTeamSupportConfig,
@@ -481,6 +483,7 @@ const DonationDialog = ({
     }
   }, [isOpen, initialDonationAmount]);
 
+
   useEffect(() => {
     if (!isOpen || typeof window === "undefined") return;
 
@@ -556,6 +559,57 @@ const DonationDialog = ({
     const cfg = parseSuggestedDonations(suggestedDonations);
     return resolveSuggestedAmountsForCurrency(cfg, getCurrency());
   }, [campaignId, isCategoryMode, suggestedDonations, isOpen]);
+
+  // Named amounts ("المبالغ المسمّاة" / "السعر = الأثر") — docs/design-integration/README.md §2.
+  // When a campaign has them, they replace the plain preset-amount grid below. Category-mode
+  // donations have no single campaign to read them from, so they keep the plain grid.
+  const impactOptions = useMemo(() => {
+    if (!campaignId || isCategoryMode) return [];
+    return parseImpactOptions(suggestedDonations, locale);
+  }, [campaignId, isCategoryMode, suggestedDonations, locale]);
+
+  // USD -> selected currency, same cached-rate source and convention as stripeMinAmount above
+  // (rate = currency units per 1 USD). Falls back to a 1:1 "as USD" read if rates aren't cached
+  // yet, same fallback stripeMinAmount already relies on.
+  const convertUsdToCurrency = useCallback(
+    (usd: number): number => {
+      const cur = payCurrencyCode();
+      if (cur === "USD") return usd;
+      try {
+        const cached = typeof window !== "undefined" ? localStorage.getItem("cachedExchangeRates") : null;
+        if (!cached) return usd;
+        const { rates } = JSON.parse(cached) as { rates: Record<string, number> };
+        const rate = rates?.[cur];
+        return rate ? usd * rate : usd;
+      } catch {
+        return usd;
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [getCurrency()]
+  );
+
+  const formatImpactAmount = useCallback(
+    (usd: number) => `${Math.round(convertUsdToCurrency(usd)).toLocaleString("en-US")} ${getCurrency()}`,
+    [convertUsdToCurrency]
+  );
+
+  const selectedImpactUSD = useMemo(() => {
+    const match = impactOptions.find((o) => Math.round(convertUsdToCurrency(o.amountUSD)) === donationAmount);
+    return match ? match.amountUSD : null;
+  }, [impactOptions, convertUsdToCurrency, donationAmount]);
+
+  // Pre-select the campaign's default named amount on open (parseImpactOptions always marks
+  // exactly one `isDefault` when the list is non-empty). Skipped when initialDonationAmount or
+  // share mode already set an amount, and only runs once per open to not fight manual picks.
+  useEffect(() => {
+    if (!isOpen || shareMode) return;
+    if (initialDonationAmount != null && initialDonationAmount > 0) return;
+    if (!impactOptions.length) return;
+    const def = impactOptions.find((o) => o.isDefault) ?? impactOptions[0];
+    setDonationAmount(Math.round(convertUsdToCurrency(def.amountUSD)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, impactOptions]);
 
   // Minimum Stripe charge = 1 USD converted to the selected currency, rounded up.
   const stripeMinAmount = (() => {
@@ -962,22 +1016,31 @@ const DonationDialog = ({
                     placeholder={t("enterDonationAmount")}
                   />
 
-                  <div className="grid grid-cols-3 gap-2">
-                    {visiblePresetAmounts.map((amount) => (
-                      <Button
-                        key={amount}
-                        variant="outline"
-                        onClick={() => setDonationAmount(amount)}
-                        className={`${
-                          donationAmount === amount
-                            ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8]"
-                            : ""
-                        }`}
-                      >
-                        <span dir="ltr">{amount} {getCurrency()}</span>
-                      </Button>
-                    ))}
-                  </div>
+                  {impactOptions.length > 0 ? (
+                    <ImpactOptions
+                      options={impactOptions}
+                      selectedUSD={selectedImpactUSD}
+                      onSelect={(amountUSD) => setDonationAmount(Math.round(convertUsdToCurrency(amountUSD)))}
+                      format={formatImpactAmount}
+                    />
+                  ) : (
+                    <div className="grid grid-cols-3 gap-2">
+                      {visiblePresetAmounts.map((amount) => (
+                        <Button
+                          key={amount}
+                          variant="outline"
+                          onClick={() => setDonationAmount(amount)}
+                          className={`${
+                            donationAmount === amount
+                              ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8]"
+                              : ""
+                          }`}
+                        >
+                          <span dir="ltr">{amount} {getCurrency()}</span>
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                 </>
               )}
             </div>

@@ -353,6 +353,7 @@ export async function PUT(
         goalType: true,
         title: true,
         categoryPriorities: true,
+        suggestedDonations: true,
       },
     });
 
@@ -486,7 +487,13 @@ export async function PUT(
         if (body.suggestedDonations === null) {
           updateData.suggestedDonations = null;
         } else {
-          const v = validateSuggestedDonationsBody(body.suggestedDonations);
+          const existingOptions =
+            existingCampaign.suggestedDonations &&
+            typeof existingCampaign.suggestedDonations === "object" &&
+            !Array.isArray(existingCampaign.suggestedDonations)
+              ? (existingCampaign.suggestedDonations as Record<string, unknown>).options
+              : undefined;
+          const v = validateSuggestedDonationsBody(body.suggestedDonations, existingOptions);
           if (v) updateData.suggestedDonations = v as unknown as Prisma.InputJsonValue;
         }
       } catch (e) {

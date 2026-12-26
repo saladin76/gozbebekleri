@@ -102,7 +102,29 @@ test("settings-only workspace saves accept an empty text delta without changing 
   assert.equal(saved.values.ar.title, initial.title);
   assert.equal(m.read().currentAmount, initial.currentAmount);
   assert.deepEqual(m.read().translations, []);
-  assert.deepEqual(m.read().suggestedDonations, {amounts:[10,25],byCurrency:{EUR:[20]}});
+  assert.deepEqual(m.read().suggestedDonations, {amounts:[10,25],byCurrency:{EUR:[20]},options:[]});
+});
+test("saving plain donation amounts through the dashboard never drops a campaign's named amounts, and vice versa (docs/design-integration/README.md §4)", async () => {
+  const withOptions = {amounts:[10,25],byCurrency:{EUR:[20]},options:[{amountUSD:15,label:{ar:"ملابس وحذاء"},default:true}]};
+  const initial = {id, title:"مشروع", description:"وصف", goalType:"OPEN", currentAmount:0, translations:[], updates:[], suggestedDonations:withOptions};
+  const m = memory("campaigns", initial);
+  // Editing only the plain amounts (the existing editor never sends `options`) must not erase them.
+  await saveWorkspace(m.store, {kind:"campaigns", id, revision:fingerprint(initial), locale:"ar", changes:{}, settings:{suggestedDonations:{amounts:[50],byCurrency:{}}}});
+  assert.deepEqual(m.read().suggestedDonations, {amounts:[50],byCurrency:{},options:withOptions.options});
+
+  // Explicitly editing `options` through the new editor must persist exactly what was submitted,
+  // without touching the amounts/byCurrency the admin didn't send alongside it... except the admin
+  // UI always spreads the current donation object first (see CampaignAdvancedSettings.tsx), so in
+  // practice amounts/byCurrency are always included too — assert that combined, realistic shape.
+  const revision2 = fingerprint(m.read());
+  const nextOptions = [{amountUSD:1000,label:{ar:"خيمة كاملة"},default:true}];
+  await saveWorkspace(m.store, {kind:"campaigns", id, revision:revision2, locale:"ar", changes:{}, settings:{suggestedDonations:{amounts:[50],byCurrency:{},options:nextOptions}}});
+  assert.deepEqual(m.read().suggestedDonations, {amounts:[50],byCurrency:{},options:nextOptions});
+
+  // Explicitly clearing named amounts (admin deletes every row in the editor) must actually clear them.
+  const revision3 = fingerprint(m.read());
+  await saveWorkspace(m.store, {kind:"campaigns", id, revision:revision3, locale:"ar", changes:{}, settings:{suggestedDonations:{amounts:[50],byCurrency:{},options:[]}}});
+  assert.deepEqual(m.read().suggestedDonations, {amounts:[50],byCurrency:{},options:[]});
   for (const changes of [null, undefined, [], "", {title: 4}, {forged:"x"}]) assert.throws(() => validateChanges(fieldsFor("campaigns", initial), changes));
 });
 test("invalid advanced relations roll back content and every campaign configuration", async () => {

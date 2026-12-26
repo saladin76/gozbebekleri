@@ -74,3 +74,33 @@ export function parseImpactOptions(suggestedDonations: unknown, locale: string):
 export function primaryImpactOption(options: ImpactOption[]): ImpactOption | null {
   return options[0] ?? null;
 }
+
+/**
+ * Named amounts are stored in USD, so showing them in another currency needs a rate.
+ * `cachedRates` is the raw `localStorage.cachedExchangeRates` string the donation dialog
+ * already reads for the Stripe minimum (rate = currency units per 1 USD).
+ *
+ * Returns `null` whenever no trustworthy rate is available — missing cache, unparsable
+ * JSON, unknown currency, or a rate that is not a positive finite number. Callers MUST
+ * treat null as "cannot show named amounts" and fall back to the plain, per-currency
+ * configured presets. Never substitute a 1:1 rate: that would show a 15 USD option as
+ * "15 TRY" and take a donation worth a fraction of what the donor believes they gave.
+ */
+export function convertImpactAmount(
+  amountUSD: number,
+  currency: string | null | undefined,
+  cachedRates: string | null,
+): number | null {
+  if (!Number.isFinite(amountUSD) || amountUSD <= 0) return null;
+  const code = !currency || currency === "DEFAULT" ? "USD" : currency;
+  if (code === "USD") return amountUSD;
+  if (!cachedRates) return null;
+  try {
+    const parsed = JSON.parse(cachedRates) as { rates?: Record<string, unknown> };
+    const rate = parsed?.rates?.[code];
+    if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) return null;
+    return amountUSD * rate;
+  } catch {
+    return null;
+  }
+}

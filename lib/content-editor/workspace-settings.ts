@@ -17,7 +17,7 @@ export function validateWorkspaceSettings(
   for (const [key, value] of Object.entries(input)) {
     if (["super-categories", "urgent-banners"].includes(kind) && key === "slugAdjustment") { validateSlugAdjustment(value); continue; }
     if (kind === "campaigns" && CAMPAIGN_CONFIG_KEYS.includes(key)) {
-      result[key] = validateCampaignConfig(key, value);
+      result[key] = validateCampaignConfig(key, value, key === "suggestedDonations" ? row[key] : undefined);
       continue;
     }
     if (kind === "campaigns" && key === "campaignUpdates") continue;

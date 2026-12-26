@@ -2,6 +2,7 @@ import { SUPPORTED_LOCALES } from "../locales";
 import { SUPPORTED_CURRENCY_CODES } from "../supported-currencies";
 import { safeEditorUrl } from "./urls";
 import type { ContentRecord } from "./contracts";
+import { normalizeOptionsArrayLenient, validateOptionsArray, type RawImpactOption } from "../campaign/suggested-donations";
 
 export const CAMPAIGN_CONFIG_KEYS = ["suggestedDonations", "suggestedTeamSupport", "suggestedShareCounts", "shareLabels"];
 export const FINANCE_CONFIRMATION = "أؤكد تعديل المبلغ";
@@ -17,7 +18,14 @@ function numbers(value: unknown, integer = false, empty = false): number[] {
     throw new Error("أدخل من قيمة إلى 12 قيمة موجبة صالحة؛ أعداد الأسهم أعداد صحيحة");
   return [...new Set(value as number[])];
 }
-export function validateCampaignConfig(key: string, input: unknown): ContentRecord | null {
+/**
+ * `existingRaw` is the campaign's current, unparsed `suggestedDonations` DB value. Only used for
+ * key === "suggestedDonations", to carry its `options` (named amounts, set by the separate
+ * ImpactOptionsEditor UI) through unchanged when this save isn't touching them — see
+ * docs/design-integration/README.md §4: saving plain amounts/byCurrency must never silently
+ * drop an existing `options`, and vice versa.
+ */
+export function validateCampaignConfig(key: string, input: unknown, existingRaw?: unknown): ContentRecord | null {
   if (input === null) return null;
   const value = object(input);
   if (key === "shareLabels") {
@@ -43,7 +51,20 @@ export function validateCampaignConfig(key: string, input: unknown): ContentReco
       resultMap[currency] = entry;
     } else resultMap[currency] = numbers(entry);
   }
-  return { [shares ? "counts" : "amounts"]: numbers(value[shares ? "counts" : "amounts"], shares, key === "suggestedTeamSupport"), [mapKey]: resultMap };
+  const result: ContentRecord = { [shares ? "counts" : "amounts"]: numbers(value[shares ? "counts" : "amounts"], shares, key === "suggestedTeamSupport"), [mapKey]: resultMap };
+  if (key === "suggestedDonations") {
+    const existingOptions = existingRaw && typeof existingRaw === "object" && !Array.isArray(existingRaw)
+      ? (existingRaw as Record<string, unknown>).options
+      : undefined;
+    let options: RawImpactOption[];
+    try {
+      options = value.options === undefined ? normalizeOptionsArrayLenient(existingOptions) : validateOptionsArray(value.options);
+    } catch (e) {
+      throw new Error(e instanceof Error ? `المبالغ المسمّاة: ${e.message}` : "المبالغ المسمّاة غير صالحة");
+    }
+    result.options = options;
+  }
+  return result;
 }
 export function validateFinancialAdjustment(value: unknown): number {
   const input = object(value);

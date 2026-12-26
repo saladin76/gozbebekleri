@@ -57,15 +57,23 @@ function localizedResponse(req: NextRequest) {
   }
 
   const currencyParam = req.nextUrl.searchParams.get('currency');
+  const existing = req.cookies.get('currency')?.value ?? null;
   let normalized: string | null = null;
-  // Whether what we are about to write is our choice or the visitor's. A link
-  // that names a currency is theirs; a first visit we decided for them is ours,
-  // and stays ours until they say otherwise.
-  let setBySite = false;
+  // Whether what we are about to write is our choice or the visitor's, or
+  // whether there is nothing new to record about whose choice it was.
+  let source: 'auto' | 'user' | null = null;
   if (currencyParam) {
     const upper = currencyParam.toUpperCase();
     if (ALLOWED_URL_CURRENCIES.has(upper)) {
       normalized = normalizeCurrencyParamToCookie(upper);
+      // A link that names a currency the visitor is not already on is a choice
+      // — a donor following a campaign link priced in euros. One that names
+      // the currency they already have chose nothing: the site writes its own
+      // currency into every internal link, and Next prefetches those links, so
+      // treating that as a choice marked every visitor as having picked their
+      // currency seconds after arriving, and the language then stopped
+      // following them from site to site.
+      if (normalized !== existing) source = 'user';
       // Update the request cookies so anything that reads cookies() during SSR
       // (e.g. server-side currency helpers) sees the new value immediately.
       req.cookies.set('currency', normalized);
@@ -84,7 +92,7 @@ function localizedResponse(req: NextRequest) {
     const country = countryFromHeaders(req);
     const chosen = startingCurrency(localeFromPathname(pathname), country);
     normalized = chosen;
-    setBySite = true;
+    source = 'auto';
     req.cookies.set('currency', normalized);
   }
 
@@ -96,11 +104,14 @@ function localizedResponse(req: NextRequest) {
       path: '/',
       sameSite: 'lax',
     });
-    response.cookies.set(CURRENCY_SOURCE_COOKIE, setBySite ? CURRENCY_SET_BY_SITE : CURRENCY_SET_BY_VISITOR, {
-      maxAge: CURRENCY_COOKIE_MAX_AGE,
-      path: '/',
-      sameSite: 'lax',
-    });
+  }
+
+  if (source) {
+    response.cookies.set(
+      CURRENCY_SOURCE_COOKIE,
+      source === 'auto' ? CURRENCY_SET_BY_SITE : CURRENCY_SET_BY_VISITOR,
+      { maxAge: CURRENCY_COOKIE_MAX_AGE, path: '/', sameSite: 'lax' },
+    );
   }
 
   return response;

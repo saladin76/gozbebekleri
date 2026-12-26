@@ -92,8 +92,9 @@ test("only the edge invents a starting currency", () => {
 // mark was then never set at all.
 test("the mark is a cookie, and the edge sets it with the currency", () => {
   const proxy = readFileSync("proxy.ts", "utf8");
-  assert.match(proxy, new RegExp(`cookies\\.set\\(${CURRENCY_SOURCE_COOKIE}`.replace(CURRENCY_SOURCE_COOKIE, "CURRENCY_SOURCE_COOKIE")));
-  assert.match(proxy, /setBySite \? CURRENCY_SET_BY_SITE : CURRENCY_SET_BY_VISITOR/);
+  assert.match(proxy, /response\.cookies\.set\(\s*CURRENCY_SOURCE_COOKIE/);
+  assert.equal(CURRENCY_SOURCE_COOKIE, "currency_src");
+  assert.match(proxy, /source === 'auto' \? CURRENCY_SET_BY_SITE : CURRENCY_SET_BY_VISITOR/);
   assert.equal(/localStorage/.test(proxy), false);
 });
 
@@ -115,4 +116,28 @@ test("choosing a currency, by menu or by link, ends the language following it", 
     assert.match(source, /CURRENCY_SOURCE_COOKIE, CURRENCY_SET_BY_VISITOR/);
   }
   assert.match(selector, /CURRENCY_SOURCE_COOKIE, CURRENCY_SET_BY_SITE/);
+});
+
+// The site writes its own currency into every internal link, and Next prefetches
+// those links. Treating a link that names the currency the visitor already has
+// as a choice marked every visitor as having chosen, seconds after arriving —
+// which is how the language quietly stopped following them. The rule has to hold
+// at the edge and in the client, because both see these links.
+test("a link naming the currency already held is not a choice", () => {
+  const proxy = readFileSync("proxy.ts", "utf8");
+  const selector = readFileSync("components/CurrencySelector.tsx", "utf8");
+  const sync = readFileSync("components/CurrencyFromUrlSync.tsx", "utf8");
+  assert.match(proxy, /if \(normalized !== existing\) source = 'user'/);
+  for (const source of [selector, sync]) {
+    assert.match(source, /const wasOn = Cookies\.get\("currency"\)/);
+    assert.match(source, /if \(normalized !== wasOn\) \{/);
+  }
+});
+
+test("the source is written only when there is something new to say", () => {
+  const proxy = readFileSync("proxy.ts", "utf8");
+  // Not folded into the currency write: a request that changes neither must
+  // leave the mark exactly as it found it.
+  assert.match(proxy, /let source: 'auto' \| 'user' \| null = null/);
+  assert.match(proxy, /if \(source\) \{/);
 });

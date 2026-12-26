@@ -116,9 +116,14 @@ function CurrencySelectorInner({
         setSelectedCurrency("USD");
         return;
       }
+      // Only a currency they are not already on is a choice: the site puts its
+      // own currency into its internal links, and following one of those chose
+      // nothing. Same rule as the edge, which sees these links first.
+      const wasOn = Cookies.get("currency");
       Cookies.set("currency", normalized, { expires: 365 });
-      // A link that names a currency is a choice as much as the menu is.
-      Cookies.set(CURRENCY_SOURCE_COOKIE, CURRENCY_SET_BY_VISITOR, { expires: 365 });
+      if (normalized !== wasOn) {
+        Cookies.set(CURRENCY_SOURCE_COOKIE, CURRENCY_SET_BY_VISITOR, { expires: 365 });
+      }
       setSelectedCurrency(normalized);
       return;
     }

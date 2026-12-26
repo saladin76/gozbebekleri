@@ -1,22 +1,70 @@
 import localFont from "next/font/local";
 
 /**
- * Brand guidelines v2: Readex Pro for Arabic and Turkish, Amiri only for Quran verses and hadith.
- * Scoped to the zakat and impact pages through CSS variables.
+ * The public site's typefaces: the pair the association already designs with.
  *
- * Self-hosted, not `next/font/google`: that loader downloads the font from Google's servers at
- * build time, so one network hiccup fails the whole production deploy — it did, on 2026-12-26,
- * with `module-not-found` on the generated readex_pro module CSS. Poppins and Noto Kufi Arabic
- * were moved off the Google loader earlier for the same reason; these two were added later and
- * were the last ones still fetched over the network. The files sit beside them in app/fonts —
- * see that folder's README for sources and checksums.
+ * Tajawal for Arabic and Plus Jakarta Sans for Latin — a geometric Arabic sans
+ * and its Latin counterpart, chosen so the two scripts read as one family. The
+ * site had been on Readex Pro since the design-system work, then briefly back
+ * on Noto Kufi Arabic, which is a Kufi display face: its sharp angular
+ * terminals are the point of the design and are not what the association wants
+ * for body copy.
+ *
+ * Tajawal here is the Arabic subset only — no Latin letters and no digits. That
+ * is deliberate: a browser picks a font per character, so every Latin word and
+ * every price in an Arabic page falls through to Plus Jakarta Sans on its own,
+ * which is exactly the pairing the association's designs use. Giving Tajawal
+ * its Latin glyphs would quietly undo that.
+ *
+ * Plus Jakarta Sans comes in two faces for the same reason: the `latin` subset
+ * has no ğ ş İ ı, so Turkish pages fall through to the `latin-ext` face for
+ * those letters alone. Same typeface, so the join is invisible.
+ *
+ * Amiri stays for Quran verses and hadith, and for nothing else.
+ *
+ * All four are self-hosted rather than loaded through `next/font/google`: that
+ * loader downloads the font from Google's servers at build time, so one network
+ * hiccup fails the whole production deploy — it did, on 2026-12-26. See
+ * app/fonts/README for sources and checksums.
  */
-export const readexPro = localFont({
-  // One variable file, wght 160–700; the site uses 300–700. Its second axis (HEXP) stays at its
-  // default of 0, which is the shape Google served for these weights.
-  src: [{ path: "../../app/fonts/ReadexPro-Variable.woff2", weight: "300 700", style: "normal" }],
-  variable: "--font-brand",
+export const tajawal = localFont({
+  src: [
+    { path: "../../app/fonts/Tajawal-400.woff2", weight: "400", style: "normal" },
+    { path: "../../app/fonts/Tajawal-500.woff2", weight: "500", style: "normal" },
+    { path: "../../app/fonts/Tajawal-700.woff2", weight: "700", style: "normal" },
+    { path: "../../app/fonts/Tajawal-800.woff2", weight: "800", style: "normal" },
+  ],
+  variable: "--font-tajawal",
   display: "swap",
+});
+
+export const plusJakartaSans = localFont({
+  src: [
+    { path: "../../app/fonts/PlusJakartaSans-400.woff2", weight: "400", style: "normal" },
+    { path: "../../app/fonts/PlusJakartaSans-500.woff2", weight: "500", style: "normal" },
+    { path: "../../app/fonts/PlusJakartaSans-600.woff2", weight: "600", style: "normal" },
+    { path: "../../app/fonts/PlusJakartaSans-700.woff2", weight: "700", style: "normal" },
+    { path: "../../app/fonts/PlusJakartaSans-800.woff2", weight: "800", style: "normal" },
+  ],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
+/**
+ * Turkish letters only. Not preloaded: seven of the eight locales never touch
+ * it, and the Arabic site would be paying for five files it never draws from.
+ */
+export const plusJakartaSansExt = localFont({
+  src: [
+    { path: "../../app/fonts/PlusJakartaSans-ext-400.woff2", weight: "400", style: "normal" },
+    { path: "../../app/fonts/PlusJakartaSans-ext-500.woff2", weight: "500", style: "normal" },
+    { path: "../../app/fonts/PlusJakartaSans-ext-600.woff2", weight: "600", style: "normal" },
+    { path: "../../app/fonts/PlusJakartaSans-ext-700.woff2", weight: "700", style: "normal" },
+    { path: "../../app/fonts/PlusJakartaSans-ext-800.woff2", weight: "800", style: "normal" },
+  ],
+  variable: "--font-jakarta-ext",
+  display: "swap",
+  preload: false,
 });
 
 export const amiri = localFont({
@@ -25,4 +73,4 @@ export const amiri = localFont({
   display: "swap",
 });
 
-export const showcaseFontVars = `${readexPro.variable} ${amiri.variable}`;
+export const showcaseFontVars = `${tajawal.variable} ${plusJakartaSans.variable} ${plusJakartaSansExt.variable} ${amiri.variable}`;

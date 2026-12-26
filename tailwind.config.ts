@@ -23,9 +23,16 @@ export default {
   			sans: ["var(--font-poppins)", "var(--font-arabic)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
   			arabic: ["var(--font-arabic)", "var(--font-poppins)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
   			poppins: ["var(--font-poppins)", "system-ui", "sans-serif"],
-  			// Public-site redesign: Readex Pro everywhere, Amiri for verses only.
-  			// The variables are set by lib/fonts/showcase.ts on the [locale] layout.
-  			brand: ["var(--font-brand)", "var(--font-arabic)", "system-ui", "sans-serif"],
+  			// The public site's face: Tajawal for Arabic, Plus Jakarta Sans for
+  			// Latin — the pair the association already designs with. The order is
+  			// the mechanism, not a preference: a browser picks a font per
+  			// character, and Tajawal here carries no Latin letters and no digits,
+  			// so every Latin word and every price falls through to Jakarta by
+  			// itself. The `-ext` face catches Turkish ğ ş İ ı, which the Latin
+  			// subset leaves out. Every public page goes through this one token,
+  			// so the faces change here and nowhere else. The dashboard sits
+  			// outside it and keeps Noto Kufi and Poppins.
+  			brand: ["var(--font-tajawal)", "var(--font-jakarta)", "var(--font-jakarta-ext)", "system-ui", "Segoe UI", "Arial", "sans-serif"],
   			verse: ["var(--font-verse)", "serif"],
   		},
   		// `site-*` tokens: see lib/design/site-tokens.ts.

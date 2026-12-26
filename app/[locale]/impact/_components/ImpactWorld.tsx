@@ -47,7 +47,7 @@ export default function ImpactWorld({ regions, regionKey, onSelect, intro }: Pro
   );
 
   return (
-    <section className={`${showcaseFontVars} mx-auto max-w-[1384px] px-4 font-[family-name:var(--font-brand)] sm:px-7`}>
+    <section className={`${showcaseFontVars} mx-auto max-w-[1384px] px-4 font-brand sm:px-7`}>
       {/* Phones: heading above the map. */}
       <div className="mb-4 flex flex-col gap-2.5 lg:hidden">
         {heading("h1")}

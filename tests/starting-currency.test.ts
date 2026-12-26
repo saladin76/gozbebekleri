@@ -2,15 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  countryWouldDecide,
-  currencyForCountry,
   currencyForLocale,
+  localeFromPathname,
   startingCurrency,
-  DEFAULT_CURRENCY_BY_COUNTRY,
   DEFAULT_CURRENCY_BY_LOCALE,
   FALLBACK_CURRENCY,
 } from "../lib/currency/starting-currency";
+import { currencyForCountry } from "../lib/geo/country-to-currency";
 import { SUPPORTED_CURRENCY_CODES } from "../lib/supported-currencies";
+import { readFileSync } from "node:fs";
 
 test("the Turkish site starts on the lira and the Arabic site on the dollar", () => {
   assert.equal(startingCurrency("tr"), "TRY");
@@ -18,36 +18,34 @@ test("the Turkish site starts on the lira and the Arabic site on the dollar", ()
 });
 
 test("the language decides even against the country it is read from", () => {
-  // An Arabic reader inside Turkey starts on the dollar: the association asked
-  // for Arabic to mean the dollar, and the language is the visitor's own choice.
+  // This is the whole point: the association is in Turkey, so going by the
+  // address alone put every Arabic reader on the lira. Most of them are abroad.
   assert.equal(startingCurrency("ar", "TR"), "USD");
   assert.equal(startingCurrency("tr", "US"), "TRY");
 });
 
-test("a language that names no currency lets the country answer", () => {
+test("a language that names no currency keeps the country map it always had", () => {
   assert.equal(startingCurrency("en", "TR"), "TRY");
-  assert.equal(startingCurrency("fr", "TR"), "TRY");
-  assert.equal(startingCurrency("en", "US"), FALLBACK_CURRENCY);
-  assert.equal(startingCurrency("de", null), FALLBACK_CURRENCY);
+  assert.equal(startingCurrency("en", "SA"), currencyForCountry("SA"));
+  assert.equal(startingCurrency("fr", "DE"), currencyForCountry("DE"));
+  assert.equal(startingCurrency("de", "GB"), currencyForCountry("GB"));
 });
 
-test("the country is only looked up when it could change the answer", () => {
-  assert.equal(countryWouldDecide("ar"), false);
-  assert.equal(countryWouldDecide("tr"), false);
-  for (const locale of ["en", "fr", "de", "es", "pt", "id"]) {
-    assert.equal(countryWouldDecide(locale), true, locale);
-  }
+test("a reader of one of those languages from nowhere known gets the dollar", () => {
+  assert.equal(startingCurrency("en", null), FALLBACK_CURRENCY);
+  assert.equal(startingCurrency("pt", "XX"), FALLBACK_CURRENCY);
+});
+
+test("the locale comes off the path the way the edge and the navbar both read it", () => {
+  assert.equal(localeFromPathname("/tr/kampanyalar"), "tr");
+  assert.equal(localeFromPathname("/ar"), "ar");
+  assert.equal(localeFromPathname("/"), "");
+  assert.equal(localeFromPathname(null), "");
 });
 
 test("a locale tag with a region or odd casing is still recognised", () => {
   for (const tag of ["TR", "tr-TR", " tr ", "Tr-tr"]) {
     assert.equal(currencyForLocale(tag), "TRY", tag);
-  }
-});
-
-test("a missing or malformed country code is not guessed at", () => {
-  for (const code of [null, undefined, "", "T", "TUR", "12", "XX "]) {
-    assert.equal(currencyForCountry(code as string | null), null, String(code));
   }
 });
 
@@ -57,12 +55,19 @@ test("nothing known still gives a currency to show", () => {
 });
 
 test("every listed currency is one the site can actually price in", () => {
-  for (const currency of [
-    ...Object.values(DEFAULT_CURRENCY_BY_LOCALE),
-    ...Object.values(DEFAULT_CURRENCY_BY_COUNTRY),
-  ]) {
+  for (const currency of Object.values(DEFAULT_CURRENCY_BY_LOCALE)) {
     assert.ok((SUPPORTED_CURRENCY_CODES as readonly string[]).includes(currency), currency);
   }
+});
+
+// The edge is what actually writes the cookie on a first visit: it runs before
+// SSR so pixels fire with the right currency. A rule that lives only in the
+// client is a rule the visitor never sees — the Turkish site showed dollars
+// through two merged attempts for exactly that reason.
+test("the edge decides the first visit, with the language ahead of the country", () => {
+  const proxy = readFileSync("proxy.ts", "utf8");
+  assert.match(proxy, /startingCurrency\(localeFromPathname\(pathname\), country\)/);
+  assert.equal(/currencyForCountry\(country\)/.test(proxy), false);
 });
 
 // The rule above only reaches the visitor if one component writes the cookie.
@@ -70,7 +75,6 @@ test("every listed currency is one the site can actually price in", () => {
 // there, and CurrencySelector then saw a cookie with no `currency_auto` marker
 // beside it — which means "the visitor chose this" — and left it alone. The
 // Turkish site shipped showing dollars, with every unit test passing.
-import { readFileSync } from "node:fs";
 
 test("only the selector writes the starting currency", () => {
   const sync = readFileSync("components/CurrencyFromUrlSync.tsx", "utf8");

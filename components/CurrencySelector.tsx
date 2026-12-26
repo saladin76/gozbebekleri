@@ -9,7 +9,11 @@ import {
   normalizeCurrencyParamToCookie,
 } from "@/lib/currency-link";
 import { PUBLIC_CURRENCY_OPTIONS, SUPPORTED_CURRENCY_OPTIONS } from "@/lib/supported-currencies";
-import { countryWouldDecide, startingCurrency } from "@/lib/currency/starting-currency";
+import {
+  currencyForLocale,
+  FALLBACK_CURRENCY,
+  localeFromPathname,
+} from "@/lib/currency/starting-currency";
 import {
   CURRENCY_COOKIE_UPDATED_EVENT,
   currencyWasSetBySite,
@@ -41,7 +45,7 @@ function CurrencySelectorInner({
   const pathname = usePathname();
   // Read off the URL rather than through next-intl: this component is also
   // mounted in the dashboard shell, which is outside the intl provider.
-  const localeFromPath = (pathname || "/").split("/")[1] || "";
+  const localeFromPath = localeFromPathname(pathname);
   const [selectedCurrency, setSelectedCurrency] = useState(
     showDefaultCurrencyOption ? DEFAULT_CURRENCY_CODE : "USD"
   );
@@ -69,47 +73,28 @@ function CurrencySelectorInner({
     }
   }, []);
 
-  /**
-   * Ask the site where the visitor is, for a language that names no currency.
-   * The lookup is our own endpoint, so their address never leaves our servers,
-   * and the answer is dropped if they have chosen a currency meanwhile.
-   */
-  const askedCountry = useRef(false);
-  const askCountry = useCallback(
-    (current: string) => {
-      if (askedCountry.current) return;
-      askedCountry.current = true;
-      fetch("/api/geo/client")
-        .then((response) => (response.ok ? response.json() : null))
-        .then((data) => {
-          const next = startingCurrency(localeFromPath, data?.country_code);
-          if (next === current) return;
-          if (!currencyWasSetBySite()) return;
-          adoptStartingCurrency(next, current);
-        })
-        .catch(() => {
-          // No country, no change: what the language gave us stands.
-        });
-    },
-    [localeFromPath, adoptStartingCurrency]
-  );
-
   const applyCookieToUi = useCallback(
     (saved: string | undefined) => {
       if (!showDefaultCurrencyOption) {
-        const fromLanguage = startingCurrency(localeFromPath);
+        // The edge already set a currency before this page rendered, from the
+        // language and the country together. All that is left here is the
+        // visitor switching language afterwards.
+        const fromLanguage = currencyForLocale(localeFromPath);
         const neverChosen = !saved || saved === DEFAULT_CURRENCY_CODE;
         // A visitor we started off ourselves keeps following the language.
         // One who picked a currency has no auto marker and is left alone —
         // including everyone from before this existed, whose cookie predates
         // the marker and must not be overwritten on their next visit.
         const weSetIt = currencyWasSetBySite();
-        if (neverChosen || (weSetIt && saved !== fromLanguage)) {
+        if (fromLanguage && (neverChosen || (weSetIt && saved !== fromLanguage))) {
           adoptStartingCurrency(fromLanguage, saved);
-          // English, French and the rest name no currency of their own, so for
-          // those the country is asked — and only then, which keeps the Arabic
-          // and Turkish sites, nearly all of the traffic, free of the lookup.
-          if (countryWouldDecide(localeFromPath)) askCountry(fromLanguage);
+          return;
+        }
+        if (neverChosen) {
+          // A language that names no currency, and the edge did not reach us —
+          // a prefetched page, or a browser that kept an older document. The
+          // dollar is what this has always fallen back to.
+          adoptStartingCurrency(FALLBACK_CURRENCY, saved);
           return;
         }
         setSelectedCurrency(saved);
@@ -117,7 +102,7 @@ function CurrencySelectorInner({
       }
       setSelectedCurrency(saved || DEFAULT_CURRENCY_CODE);
     },
-    [showDefaultCurrencyOption, localeFromPath, adoptStartingCurrency, askCountry]
+    [showDefaultCurrencyOption, localeFromPath, adoptStartingCurrency]
   );
 
   /** URL param wins; then cookie. Keeps selector in sync on client navigations (?currency=). */

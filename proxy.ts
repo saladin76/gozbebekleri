@@ -38,21 +38,26 @@ function countryFromHeaders(req: NextRequest): string | null {
 }
 
 /**
- * Whether this is Next fetching a page the visitor has not asked for: a
- * prefetch of a link, or the data for a client-side navigation. Both carry the
- * site's own `?currency=` and neither is the visitor choosing anything.
+ * Whether the visitor actually opened this page, as opposed to Next fetching
+ * it on their behalf — a prefetched link, or the data for a client-side
+ * navigation. Only the first can be the visitor choosing a currency.
+ *
+ * `Sec-Fetch-Dest` is the browser's own word for it and it is the only signal
+ * that was found to survive the trip here. The framework's markers were tried
+ * first and measured against production: `purpose: prefetch` arrives, but an
+ * `RSC` header, a `Next-Router-Prefetch` header and the `_rsc` query parameter
+ * all failed to — `req.nextUrl` has `_rsc` stripped before middleware sees it.
+ * They are kept below only as a fallback for a client that sends no
+ * `Sec-Fetch-Dest` at all, where a plain request is the safe reading.
  */
-function isPrefetchRequest(req: NextRequest) {
-  // `_rsc` is in the URL, and the URL is the one thing that reaches here
-  // intact. The headers are checked too, but they were not enough on their
-  // own: the site kept marking first-time visitors as having chosen a
-  // currency, and the requests doing it were plainly `?currency=TRY&_rsc=…`
-  // in the network log while the header checks let them through.
-  return (
-    req.nextUrl.searchParams.has('_rsc') ||
-    req.headers.get('next-router-prefetch') === '1' ||
+function isVisitorNavigation(req: NextRequest) {
+  const dest = req.headers.get('sec-fetch-dest');
+  if (dest) return dest === 'document';
+  return !(
     req.headers.get('purpose') === 'prefetch' ||
-    req.headers.get('rsc') === '1'
+    req.headers.has('next-router-prefetch') ||
+    req.headers.has('rsc') ||
+    req.url.includes('_rsc=')
   );
 }
 
@@ -96,7 +101,7 @@ function localizedResponse(req: NextRequest) {
       //     decision. This marked every visitor as having chosen within
       //     seconds of arriving, and the language then stopped following them.
       //   - A link naming the currency they already have. Nothing was decided.
-      if (!isPrefetchRequest(req) && normalized !== existing) source = 'user';
+      if (isVisitorNavigation(req) && normalized !== existing) source = 'user';
       // Update the request cookies so anything that reads cookies() during SSR
       // (e.g. server-side currency helpers) sees the new value immediately.
       req.cookies.set('currency', normalized);

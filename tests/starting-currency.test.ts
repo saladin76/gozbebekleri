@@ -146,15 +146,20 @@ test("the source is written only when there is something new to say", () => {
 // outrun the cookie the page response is setting, so it sees no currency at
 // all and the site's own ?currency= link looks like a decision — which marked
 // every visitor as having chosen within seconds of arriving.
-test("a prefetch is never the visitor choosing a currency", () => {
+test("only a page the visitor actually opened can be them choosing a currency", () => {
   const proxy = readFileSync("proxy.ts", "utf8");
-  assert.match(proxy, /if \(!isPrefetchRequest\(req\) && normalized !== existing\) source = 'user'/);
-  for (const header of ["next-router-prefetch", "purpose", "rsc"]) {
-    assert.ok(proxy.includes(`'${header}'`), header);
-  }
-  // The headers alone were not enough: requests reading plainly as
-  // `?currency=TRY&_rsc=…` in the network log went through all three checks
-  // and marked the visitor as having chosen. The query parameter is in the
-  // URL, and the URL is the one thing that reaches the edge intact.
-  assert.match(proxy, /searchParams\.has\('_rsc'\)/);
+  assert.match(proxy, /if \(isVisitorNavigation\(req\) && normalized !== existing\) source = 'user'/);
+  // Sec-Fetch-Dest is the browser's own word for it, and measuring against
+  // production is how it was picked: `purpose: prefetch` arrives at the edge,
+  // while an RSC header, a Next-Router-Prefetch header and the _rsc query
+  // parameter all do not — Next strips _rsc from nextUrl before middleware
+  // sees it. Everything but Sec-Fetch-Dest here is a fallback for clients that
+  // send none of it.
+  assert.match(proxy, /const dest = req\.headers\.get\('sec-fetch-dest'\)/);
+  assert.match(proxy, /if \(dest\) return dest === 'document'/);
+  // The fallbacks test for presence, not for a value: the values were what
+  // the earlier attempts got wrong.
+  assert.match(proxy, /req\.headers\.has\('rsc'\)/);
+  assert.match(proxy, /req\.headers\.has\('next-router-prefetch'\)/);
+  assert.match(proxy, /req\.url\.includes\('_rsc='\)/);
 });

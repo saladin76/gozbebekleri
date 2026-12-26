@@ -43,7 +43,13 @@ function countryFromHeaders(req: NextRequest): string | null {
  * site's own `?currency=` and neither is the visitor choosing anything.
  */
 function isPrefetchRequest(req: NextRequest) {
+  // `_rsc` is in the URL, and the URL is the one thing that reaches here
+  // intact. The headers are checked too, but they were not enough on their
+  // own: the site kept marking first-time visitors as having chosen a
+  // currency, and the requests doing it were plainly `?currency=TRY&_rsc=…`
+  // in the network log while the header checks let them through.
   return (
+    req.nextUrl.searchParams.has('_rsc') ||
     req.headers.get('next-router-prefetch') === '1' ||
     req.headers.get('purpose') === 'prefetch' ||
     req.headers.get('rsc') === '1'

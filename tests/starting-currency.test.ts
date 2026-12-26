@@ -152,4 +152,9 @@ test("a prefetch is never the visitor choosing a currency", () => {
   for (const header of ["next-router-prefetch", "purpose", "rsc"]) {
     assert.ok(proxy.includes(`'${header}'`), header);
   }
+  // The headers alone were not enough: requests reading plainly as
+  // `?currency=TRY&_rsc=…` in the network log went through all three checks
+  // and marked the visitor as having chosen. The query parameter is in the
+  // URL, and the URL is the one thing that reaches the edge intact.
+  assert.match(proxy, /searchParams\.has\('_rsc'\)/);
 });

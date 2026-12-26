@@ -308,4 +308,18 @@ test("Release font regression: bundled fonts contain the expected families, weig
   assert.equal(arabic.familyName, "Noto Kufi Arabic");
   assert.ok(arabic.variationAxes.wght.min <= 400 && arabic.variationAxes.wght.max >= 700);
   for (const char of "قرةالعيونشكراً") assert.ok(arabic.hasGlyphForCodePoint(char.codePointAt(0)), char);
+
+  // Readex Pro and Amiri moved off next/font/google after a Google download failed a production
+  // build. They must stay unsubsetted: a replacement missing Turkish or Arabic glyphs would show
+  // as silent fallback text on the zakat and impact pages, not as a build error.
+  const brand = create(readFileSync("app/fonts/ReadexPro-Variable.woff2"));
+  assert.equal(brand.familyName, "Readex Pro");
+  assert.ok(brand.variationAxes.wght.min <= 300 && brand.variationAxes.wght.max >= 700);
+  for (const char of "قرةالعيونéèçĞİşßñãõáöü") assert.ok(brand.hasGlyphForCodePoint(char.codePointAt(0)), char);
+
+  const verse = create(readFileSync("app/fonts/Amiri-Regular.woff2"));
+  assert.equal(verse.familyName, "Amiri");
+  assert.equal(verse["OS/2"].usWeightClass, 400);
+  // Verse text: Arabic letters, diacritics, Arabic-Indic digits and the ornate parentheses.
+  for (const char of "بسماللهًٌَُِّْ٠١٢﴾﴿") assert.ok(verse.hasGlyphForCodePoint(char.codePointAt(0)), char);
 });

@@ -116,14 +116,22 @@ export async function getUsdBaseRatesForServer(): Promise<Record<string, number>
   return await refreshExchangeRatesFromApi();
 }
 
+
+/** Same rule as normalizeDonationCurrencyCode; defined here to avoid an import cycle. */
+function normalizeDonationCurrencyCode(currency: string): string {
+  const c = String(currency || "").trim().toUpperCase();
+  return !c || c === "DEFAULT" ? "USD" : c;
+}
+
 export function convertAmountInCurrencyToTry(
   amount: number,
   fromCurrency: string,
   rates: Record<string, number>
 ): number {
-  const from = String(fromCurrency || "USD")
-    .trim()
-    .toUpperCase();
+  // "DEFAULT" is the currency selector's pseudo-code for "whatever the site
+  // shows", not a currency: there is no rate for it, so an unresolved value used
+  // to throw here and fail the PayFor charge for donations that stored it.
+  const from = normalizeDonationCurrencyCode(String(fromCurrency || "USD"));
   if (from === "TRY") return amount;
   const rFrom = rates[from];
   const rTry = rates.TRY;

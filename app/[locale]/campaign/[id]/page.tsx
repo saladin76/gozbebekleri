@@ -81,7 +81,7 @@ async function fetchCampaignSeoDocuments(campaignId: string, locale: string) {
 
 async function fetchCampaignForSeo(idOrSlug: string) {
   return prisma.campaign.findFirst({
-    where: whereByIdOrAnyLocaleSlug(idOrSlug),
+    where: whereByIdOrAnyLocaleSlug(idOrSlug, "translations", true),
     select: {
       id: true,
       slug: true,
@@ -248,7 +248,7 @@ export default async function CampaignPage({ params }: Props) {
 
   try {
     const campaign = await prisma.campaign.findFirst({
-      where: whereByIdOrAnyLocaleSlug(id),
+      where: whereByIdOrAnyLocaleSlug(id, "translations", true),
       select: {
         id: true,
         slug: true,

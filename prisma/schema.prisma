@@ -430,6 +430,7 @@ model Campaign {
   /// URL slug for human-friendly campaign links (unique across campaigns)
   slug          String?  @unique
 
+
   targetAmount  Float
   /// Total shown publicly = baselineAmount + settled donation items.
   /// NEVER recompute this from donations alone — that silently destroys baselineAmount.
@@ -511,7 +512,22 @@ model Campaign {
 
   // Fields required by the transferred systems; existing fields are retained.
   recommendedFrequency String?
+
+  /// Every slug this campaign has ever been reachable by, base and per-locale alike.
+  ///
+  /// A campaign's slug is derived from its title, so renaming a campaign in the
+  /// dashboard changes its URL. Without matching these, every link already shared —
+  /// a WhatsApp broadcast, an ad, a post, a donor's own bookmark — stops reaching the
+  /// campaign and quietly lands the donor on the generic projects list. No error is
+  /// shown and nothing is logged, so the loss is invisible.
+  ///
+  /// The field and its index existed before anything filled them for campaigns; the
+  /// PATCH route now appends here on every slug move and the public lookup passes
+  /// `includePreviousSlugs`, which is what categories have always done
+  /// (lib/content-editor/service.ts). Entries are only appended: a slug that was once
+  /// public stays answerable, because there is no knowing who still holds the link.
   previousSlugs String[] @default([])
+  /// Audit trail of slug moves: { from, to, at, actor }. Same shape categories use.
   slugChanges Json?
   @@index([previousSlugs])
 }

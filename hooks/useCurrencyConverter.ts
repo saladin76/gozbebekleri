@@ -3,8 +3,19 @@ import Cookies from 'js-cookie';
 import { CURRENCY_COOKIE_UPDATED_EVENT } from '@/components/CurrencyFromUrlSync';
 
 const CACHE_KEY = "cachedExchangeRates";
-/** Slightly under 1h so we pick up server hourly refresh without extra third-party API calls. */
-const CACHE_DURATION = 50 * 60 * 1000;
+/**
+ * How long a browser keeps the rates before asking again.
+ *
+ * It was 50 minutes, tuned to the hourly market refresh. That no longer holds:
+ * the association now fixes rates by hand from the dashboard, and the server
+ * picks a saved rate up within a minute while the browser kept showing the old
+ * one for up to fifty — so for that stretch a donor was quoted one lira price
+ * and charged another, with nothing on screen to say so.
+ *
+ * Five minutes bounds that gap while still sparing the endpoint a request on
+ * every page view; the edge cache in front of it holds for a minute anyway.
+ */
+const CACHE_DURATION = 5 * 60 * 1000;
 
 const useCurrencyConverter = () => {
   const [exchangeRates, setExchangeRates] = useState<{ [key: string]: number } | null>(null);

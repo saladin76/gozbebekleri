@@ -34,7 +34,15 @@ export async function GET() {
       },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3300",
+          // Short on purpose. These rates are no longer only the market's: the
+          // association fixes some of them by hand from the dashboard, and that
+          // number has to reach donors' browsers quickly. The previous hour-long
+          // stale-while-revalidate meant a rate saved in the dashboard could keep
+          // being served at the old value for up to an hour — long enough for the
+          // price a donor is shown to disagree with what the server charges, since
+          // server-side conversion reads the database directly and picks the new
+          // rate up within a minute.
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=60",
         },
       }
     );

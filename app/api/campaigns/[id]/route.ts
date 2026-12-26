@@ -78,7 +78,7 @@ export async function GET(
     const campaign = await prisma.campaign.findFirst({
       where: {
         AND: [
-          whereByIdOrAnyLocaleSlug(id),
+          whereByIdOrAnyLocaleSlug(id, "translations", true),
           NOT_SOFT_DELETED,
         ],
       },
@@ -354,6 +354,10 @@ export async function PUT(
         title: true,
         categoryPriorities: true,
         suggestedDonations: true,
+        slug: true,
+        previousSlugs: true,
+        slugChanges: true,
+        translations: { select: { locale: true, slug: true } },
       },
     });
 
@@ -364,6 +368,21 @@ export async function PUT(
       );
     }
     const id = existingCampaign.id;
+
+    // Slugs this save is taking out of circulation. Renaming a campaign changes its
+    // URL, and every link already shared for it — a WhatsApp broadcast, an ad, a
+    // donor's bookmark — would otherwise stop reaching it, with no error and nothing
+    // logged. Each one is kept so the campaign still answers on it; the canonical
+    // redirect then carries the visitor to the current URL.
+    const retiredSlugs = new Set<string>();
+    const retireSlug = (slug: string | null | undefined) => {
+      const value = slug?.trim();
+      // Nothing to retire for a campaign that never had this slug public, and a slug
+      // already on the list stays once: these are matched by `has`, so duplicates
+      // only grow the row.
+      if (!value || existingCampaign.previousSlugs.includes(value)) return;
+      retiredSlugs.add(value);
+    };
 
     // ✅ STEP 2: Prepare update data
     // Separate main fields from translation fields
@@ -554,6 +573,9 @@ export async function PUT(
         fallbackPrefix: "campaign",
         currentId: id,
       });
+      // The campaign keeps answering on the URL it is losing. Renaming a campaign
+      // must never cost it the links already shared for it.
+      retireSlug(existingCampaign.slug);
     }
 
     // ✅ STEP 3: Handle translations if provided
@@ -659,6 +681,8 @@ export async function PUT(
                 currentTranslationId: existingTrans?.id,
               }
             );
+            // A locale's slug is a public URL of its own; it is retired the same way.
+            retireSlug(existingSlug);
           } else if (!existingSlug) {
             translationData.slug = await generateUniqueLocaleSlug(
               tx.campaignTranslation as any,
@@ -703,6 +727,38 @@ export async function PUT(
               ...createData,
             },
           });
+        }
+
+        // Written last, because the per-locale slugs above are only settled here.
+        // A slug the save happens to land back on is not retired: it is the live
+        // URL again, and listing it as a past one would be plainly wrong.
+        // Shape follows the category slug-change path in lib/content-editor/service.ts:
+        // a deduped `previousSlugs` plus a `slugChanges` entry per move.
+        if (retiredSlugs.size) {
+          const live = new Set(
+            [updateData.slug as string | undefined, ...translationUpdates.map((t) => t.data?.slug)]
+              .filter((s): s is string => Boolean(s)),
+          );
+          const retired = [...retiredSlugs].filter((s) => !live.has(s));
+          if (retired.length) {
+            const history = Array.isArray(existingCampaign.slugChanges)
+              ? [...(existingCampaign.slugChanges as unknown[])]
+              : [];
+            const at = new Date().toISOString();
+            const actor = session?.user?.email ?? session?.user?.id ?? null;
+            for (const from of retired) {
+              history.push({ from, to: updateData.slug ?? existingCampaign.slug ?? null, at, actor });
+            }
+            await tx.campaign.update({
+              where: { id },
+              data: {
+                previousSlugs: [
+                  ...new Set([...existingCampaign.previousSlugs, ...retired]),
+                ].filter((s) => !live.has(s)),
+                slugChanges: history as Prisma.InputJsonValue,
+              },
+            });
+          }
         }
       },
       { maxWait: 10_000, timeout: 60_000 }

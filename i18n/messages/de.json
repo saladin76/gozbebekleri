@@ -556,6 +556,13 @@
     "goal": "Ziel",
     "sharePriceLabel": "Preis pro Anteil:",
     "sharesLabel": "Anteile",
+    "sharesCountLabel": "{count, plural, one {# Anteil} other {# Anteile}}",
+    "sharesEachCosts": "Je Anteil {amount}",
+    "sharesCompleted": "{done, plural, one {# Anteil} other {# Anteile}} von {total, number} finanziert",
+    "sharesPickLabel": "Wähle deinen Beitrag",
+    "sharesYourShare": "Dein Beitrag",
+    "sharesOtherCount": "Andere Anzahl",
+    "sharesProjectReaches": "Bringt das Projekt auf {percent}%",
     "sharesPickHint": "Wähle, wie viele Anteile du spenden möchtest.",
     "sharesPickHintCustom": "Wähle, wie viele {unit} du spenden möchtest.",
     "donationTotal": "Spendensumme",
@@ -635,7 +642,10 @@
     "sslSecurePayment": "256-Bit-SSL-verschlüsselt · Sichere Zahlung",
     "stripeMinDonation": "Mindestspende: {amount} {currency}",
     "certificateNoteTitle": "Erhalte deine Spendenbescheinigung ✨",
-    "certificateNoteBody": "Gib deine echte E-Mail-Adresse an, damit wir dir die offizielle Spendenbescheinigung und Quittung des Vereins zusenden können."
+    "certificateNoteBody": "Gib deine echte E-Mail-Adresse an, damit wir dir die offizielle Spendenbescheinigung und Quittung des Vereins zusenden können.",
+    "sharesCompletedCustom": "{done, number} von {total, number} {unit} finanziert",
+    "sharesEachCostsCustom": "Jede {unit} kostet {amount}",
+    "sharesCountCustom": "{count, number} {unit}"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Die Zahlung ist noch nicht bestätigt",

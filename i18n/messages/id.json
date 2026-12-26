@@ -556,6 +556,13 @@
     "goal": "Target",
     "sharePriceLabel": "Harga per paket:",
     "sharesLabel": "paket",
+    "sharesCountLabel": "{count, plural, other {# paket}}",
+    "sharesEachCosts": "Tiap paket {amount}",
+    "sharesCompleted": "{done, plural, other {# paket}} dari {total, number} terpenuhi",
+    "sharesPickLabel": "Pilih kontribusimu",
+    "sharesYourShare": "Kontribusimu",
+    "sharesOtherCount": "Jumlah lain",
+    "sharesProjectReaches": "Membawa proyek ke {percent}%",
     "sharesPickHint": "Pilih berapa paket yang ingin Anda donasikan.",
     "sharesPickHintCustom": "Pilih berapa {unit} yang ingin Anda donasikan.",
     "donationTotal": "Total donasi",
@@ -635,7 +642,10 @@
     "sslSecurePayment": "Enkripsi SSL 256-bit · Pembayaran aman",
     "stripeMinDonation": "Donasi minimum: {amount} {currency}",
     "certificateNoteTitle": "Dapatkan sertifikat donasi Anda ✨",
-    "certificateNoteBody": "Masukkan email asli Anda agar kami dapat mengirimkan sertifikat donasi resmi dan kuitansi kepada Anda."
+    "certificateNoteBody": "Masukkan email asli Anda agar kami dapat mengirimkan sertifikat donasi resmi dan kuitansi kepada Anda.",
+    "sharesCompletedCustom": "{done, number} dari {total, number} {unit} telah terpenuhi",
+    "sharesEachCostsCustom": "Setiap {unit} seharga {amount}",
+    "sharesCountCustom": "{count, number} {unit}"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Pembayaran belum dikonfirmasi",

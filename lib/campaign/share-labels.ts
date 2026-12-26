@@ -54,10 +54,14 @@ export function parseShareLabels(raw: unknown): ShareLabelsConfig | null {
  * Pick the singular or plural unit name for a locale. Returns null if the
  * campaign hasn't defined one for this locale, so the caller can fall back.
  *
- * Pluralization rule: count === 1 → singular, otherwise → plural. (Most
- * locales we support follow this; for Arabic dual/plural edge cases we'd
- * need ICU rules, but the admin can set their preferred form in the plural
- * slot if they want a specific grammatical number.)
+ * The admin gives us two forms, singular and plural, and the locale's own
+ * counting rules decide which one a number takes. For most of our locales that
+ * is simply "one → singular, otherwise plural". Arabic counts differently: the
+ * noun goes back to the singular from eleven upward, so "100 ربطة خبز" is right
+ * and "100 ربطات خبز" is not — which is what the screen used to say.
+ *
+ * We read the rule off the locale rather than naming Arabic, so a language that
+ * counts the same way is handled without another branch here.
  */
 export function resolveShareUnit(
   labels: ShareLabelsConfig | null | undefined,
@@ -67,8 +71,46 @@ export function resolveShareUnit(
   if (!labels) return null;
   const entry = labels[locale];
   if (!entry) return null;
-  const want = count === 1 ? entry.singular : entry.plural;
+  const want = pluralFormForCount(locale, count) === "singular" ? entry.singular : entry.plural;
   return want && want.trim() ? want : null;
+}
+
+/**
+ * Which of the two forms a count takes in this locale. Exported for tests.
+ *
+ * `Intl.PluralRules` gives the count's category; which of our two forms that
+ * category maps to depends on whether the language counts the way Arabic does.
+ * A language with a dual AND a "many" category (Arabic) sends its large numbers
+ * back to the singular; elsewhere "other" is the ordinary plural.
+ */
+export function pluralFormForCount(locale: string, count: number): "singular" | "plural" {
+  let rules: Intl.PluralRules;
+  try {
+    rules = new Intl.PluralRules(locale);
+  } catch {
+    // An unknown locale tag must not take the unit name down with it.
+    return count === 1 ? "singular" : "plural";
+  }
+  const categories = rules.resolvedOptions().pluralCategories;
+  // Indonesian marks no plural at all, so every count is "other" and the rule
+  // below would hand a single bundle the plural word.
+  if (!categories.includes("one")) return count === 1 ? "singular" : "plural";
+  const countsLikeArabic = categories.includes("two") && categories.includes("many");
+  switch (rules.select(count)) {
+    case "one":
+      return "singular";
+    case "few":
+      return "plural";
+    case "many":
+      // Arabic 11–99: back to the singular.
+      return countsLikeArabic ? "singular" : "plural";
+    case "other":
+      // Arabic 100, 1000, …: singular again. Everywhere else this is the plural.
+      return countsLikeArabic ? "singular" : "plural";
+    default:
+      // "zero", and "two" where we have no dual form to offer.
+      return "plural";
+  }
 }
 
 /** Convenience: the locale's plural form (or null), used for "Shares" badges

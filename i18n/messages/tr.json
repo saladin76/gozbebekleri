@@ -556,6 +556,13 @@
     "goal": "Hedef",
     "sharePriceLabel": "Hisse başına fiyat:",
     "sharesLabel": "hisse",
+    "sharesCountLabel": "{count, plural, other {# hisse}}",
+    "sharesEachCosts": "Hisse başına {amount}",
+    "sharesCompleted": "{total, number} hissenin {done, plural, other {# tanesi}} tamamlandı",
+    "sharesPickLabel": "Katkını seç",
+    "sharesYourShare": "Katkın",
+    "sharesOtherCount": "Başka sayı",
+    "sharesProjectReaches": "Projeyi %{percent} seviyesine taşır",
     "sharesPickHint": "Kaç hisse bağışlamak istediğinizi seçin",
     "sharesPickHintCustom": "Kaç {unit} bağışlamak istediğinizi seçin",
     "donationTotal": "Bağış toplamı",
@@ -635,7 +642,10 @@
     "sslSecurePayment": "256 bit SSL şifreli · Güvenli ödeme",
     "stripeMinDonation": "Minimum bağış: {amount} {currency}",
     "certificateNoteTitle": "Bağış sertifikanızı alın ✨",
-    "certificateNoteBody": "Resmi bağış sertifikanızı ve makbuzunuzu gönderebilmemiz için gerçek e-posta adresinizi girin."
+    "certificateNoteBody": "Resmi bağış sertifikanızı ve makbuzunuzu gönderebilmemiz için gerçek e-posta adresinizi girin.",
+    "sharesCompletedCustom": "{total, number} {unit} içinden {done, number} tamamlandı",
+    "sharesEachCostsCustom": "Her {unit} {amount}",
+    "sharesCountCustom": "{count, number} {unit}"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Ödeme henüz onaylanmadı",

@@ -556,6 +556,13 @@
     "goal": "Objectif",
     "sharePriceLabel": "Prix par part :",
     "sharesLabel": "parts",
+    "sharesCountLabel": "{count, plural, one {# part} other {# parts}}",
+    "sharesEachCosts": "Chaque part {amount}",
+    "sharesCompleted": "{done, plural, one {# part} other {# parts}} sur {total, number} financées",
+    "sharesPickLabel": "Choisissez votre contribution",
+    "sharesYourShare": "Votre contribution",
+    "sharesOtherCount": "Autre nombre",
+    "sharesProjectReaches": "Porte le projet à {percent}%",
     "sharesPickHint": "Choisissez le nombre de parts que vous souhaitez offrir.",
     "sharesPickHintCustom": "Choisissez le nombre de {unit} que vous souhaitez offrir.",
     "donationTotal": "Total du don",
@@ -635,7 +642,10 @@
     "sslSecurePayment": "Chiffrement SSL 256 bits · Paiement sécurisé",
     "stripeMinDonation": "Don minimum : {amount} {currency}",
     "certificateNoteTitle": "Recevez votre certificat de don ✨",
-    "certificateNoteBody": "Indiquez votre vraie adresse e-mail afin que nous puissions vous envoyer le certificat officiel de don et votre reçu."
+    "certificateNoteBody": "Indiquez votre vraie adresse e-mail afin que nous puissions vous envoyer le certificat officiel de don et votre reçu.",
+    "sharesCompletedCustom": "{done, number} {unit} financés sur {total, number}",
+    "sharesEachCostsCustom": "Chaque {unit} coûte {amount}",
+    "sharesCountCustom": "{count, number} {unit}"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Le paiement n’est pas encore confirmé",

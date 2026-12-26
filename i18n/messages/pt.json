@@ -645,7 +645,9 @@
     "certificateNoteBody": "Informe seu e-mail real para que possamos enviar o certificado oficial de doação e o recibo.",
     "sharesCompletedCustom": "{done, number} de {total, number} {unit} financiados",
     "sharesEachCostsCustom": "Cada {unit} custa {amount}",
-    "sharesCountCustom": "{count, number} {unit}"
+    "sharesCountCustom": "{count, number} {unit}",
+    "sharesDecrease": "Diminuir",
+    "sharesIncrease": "Aumentar"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "O pagamento ainda não está confirmado",

@@ -645,7 +645,9 @@
     "certificateNoteBody": "Add your real email address so we can send you the official donation certificate and receipt.",
     "sharesCompletedCustom": "{done, number} of {total, number} {unit} funded",
     "sharesEachCostsCustom": "Each {unit} costs {amount}",
-    "sharesCountCustom": "{count, number} {unit}"
+    "sharesCountCustom": "{count, number} {unit}",
+    "sharesDecrease": "Decrease",
+    "sharesIncrease": "Increase"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Payment is not confirmed yet",

@@ -645,7 +645,9 @@
     "certificateNoteBody": "أدخل بريدك الإلكتروني الصحيح حتى نتمكن من إرسال شهادة التبرع الرسمية والإيصال إليك.",
     "sharesCompletedCustom": "اكتمل {done, number} من {total, number} {unit}",
     "sharesEachCostsCustom": "كل {unit} {amount}",
-    "sharesCountCustom": "{count, number} {unit}"
+    "sharesCountCustom": "{count, number} {unit}",
+    "sharesDecrease": "إنقاص العدد",
+    "sharesIncrease": "زيادة العدد"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "لم يتأكد نجاح الدفع بعد",

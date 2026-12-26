@@ -645,7 +645,9 @@
     "certificateNoteBody": "Resmi bağış sertifikanızı ve makbuzunuzu gönderebilmemiz için gerçek e-posta adresinizi girin.",
     "sharesCompletedCustom": "{total, number} {unit} içinden {done, number} tamamlandı",
     "sharesEachCostsCustom": "Her {unit} {amount}",
-    "sharesCountCustom": "{count, number} {unit}"
+    "sharesCountCustom": "{count, number} {unit}",
+    "sharesDecrease": "Azalt",
+    "sharesIncrease": "Artır"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Ödeme henüz onaylanmadı",

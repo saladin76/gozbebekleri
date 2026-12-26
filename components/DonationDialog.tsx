@@ -1048,20 +1048,51 @@ const DonationDialog = ({
                       {t("sharesOtherCount")}
                     </Button>
                   </div>
+                  {/* − and + beside the field, not a stepper above the grid.
+                      The grid is still the only picker; these two just make the
+                      field usable, because a bare number input leaves the donor
+                      the browser's own arrows, which on this dialog are a few
+                      pixels tall and all but unhittable on a phone. */}
                   {otherCountOpen && (
-                    <input
-                      type="number"
-                      min={1}
-                      step={1}
-                      autoFocus
-                      value={shareCount}
-                      onChange={(e) => {
-                        const n = Math.floor(Number(e.target.value));
-                        setShareCount(Number.isFinite(n) && n > 0 ? n : 1);
-                      }}
-                      className="mx-auto block w-28 rounded-lg border border-gray-300 px-3 py-2 text-center text-sm"
-                      dir="ltr"
-                    />
+                    <div className="flex items-center justify-center gap-2" dir="ltr">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={t("sharesDecrease")}
+                        // One share is the floor: zero buys nothing, and a
+                        // disabled button says so more plainly than a field
+                        // that refuses what was typed into it.
+                        disabled={shareCount <= 1}
+                        onClick={() => setShareCount((n) => Math.max(1, n - 1))}
+                        className="h-10 w-10 shrink-0 text-lg"
+                      >
+                        −
+                      </Button>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        step={1}
+                        autoFocus
+                        value={shareCount}
+                        onChange={(e) => {
+                          const n = Math.floor(Number(e.target.value));
+                          setShareCount(Number.isFinite(n) && n > 0 ? n : 1);
+                        }}
+                        className="w-24 rounded-lg border border-gray-300 px-3 py-2 text-center text-base [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={t("sharesIncrease")}
+                        onClick={() => setShareCount((n) => n + 1)}
+                        className="h-10 w-10 shrink-0 text-lg"
+                      >
+                        +
+                      </Button>
+                    </div>
                   )}
                   {/* The count said once, here, rather than on every button. */}
                   <p className="text-center text-sm text-gray-700">

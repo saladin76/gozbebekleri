@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Copy, Check } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useTranslations, useLocale } from "next-intl";
 
 interface Account {
   type: string;
@@ -174,12 +174,58 @@ function BankCard({ bank, t }: { bank: Bank; t: ReturnType<typeof useTranslation
  * Renders the full list of banks + the contact-us footer.
  * Reused by /bank-transfer (manual flow) and /donation-failed (post-failure recovery).
  */
+/** ISO 4217 is what the dashboard stores; these are the labels this page has always shown. */
+const CURRENCY_LABEL: Record<string, string> = { TRY: "TL", EUR: "EURO", USD: "USD" };
+
+type ApiBank = {
+  name: string; branch: string; holder: string; swift: string; logo: string;
+  currencies: { code: string; accountNo: string; extNo: string; iban: string }[];
+};
+
 export default function BankAccountsBlock() {
   const t = useTranslations("BankTransfer");
+  const locale = useLocale();
+  // These are live payment destinations. Until the association has entered them in the
+  // dashboard and checked each IBAN against its official document, the constants above —
+  // which this page has always shown — stay on screen. The database takes over only once
+  // it actually has accounts to show, and an empty or failed response never blanks the
+  // page: a donor who is shown no account, or a wrong one, sends their transfer nowhere.
+  const [banks, setBanks] = useState<Bank[]>(BANKS);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(`/api/bank-accounts?locale=${encodeURIComponent(locale)}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { items?: ApiBank[] };
+        const items = (data.items ?? [])
+          .map((b) => ({
+            name: b.name,
+            branch: b.branch,
+            swift: b.swift,
+            accountName: b.holder,
+            logo: b.logo,
+            accounts: b.currencies.map((c) => ({
+              type: CURRENCY_LABEL[c.code] ?? c.code,
+              number: c.accountNo,
+              ext: c.extNo,
+              iban: c.iban,
+            })),
+          }))
+          .filter((b) => b.accounts.length > 0);
+        if (!cancelled && items.length) setBanks(items);
+      } catch {
+        // keep the constants
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [locale]);
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-4">
-      {BANKS.map((bank) => (
-        <BankCard key={bank.swift} bank={bank} t={t} />
+      {banks.map((bank, i) => (
+        <BankCard key={bank.swift || `${bank.name}-${i}`} bank={bank} t={t} />
       ))}
       <p className="text-center text-sm text-gray-400 pt-2">
         {t("footer")}{" "}

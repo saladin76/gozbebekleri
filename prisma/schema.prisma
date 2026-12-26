@@ -2838,3 +2838,80 @@ model ContentRouteReservation {
   contentId String @db.ObjectId
   createdAt DateTime @default(now())
 }
+
+/// Ported from Minber al-Aqsa (dashboard page port, additive).
+///
+/// Publicly displayed bank accounts for the bank-transfer donation path — the
+/// destinations a donor is told to transfer to.
+///
+/// NAMED `PublicBankAccount`, NOT `BankAccount`, ON PURPOSE. This repository
+/// already uses a `BankAccount` collection for something else entirely: the
+/// bank labels that incoming statement rows are matched against, written by
+/// app/api/admin/bank-transfers/banks/route.ts with `nameAr`/`code`/`ibanLast4`
+/// and no full IBAN. Minber al-Aqsa shipped these two meanings into one
+/// collection and had to add a compatibility filter to keep half-formed rows
+/// out of the public destinations. Separate collections avoid that here: the
+/// statement-matching feature is untouched and cannot surface as a donation
+/// destination, nor the reverse.
+///
+/// `locales` publishes an account only to the languages it is meant for: a
+/// Turkish donor and a Gulf donor need not be handed the same IBAN. Empty
+/// means every locale.
+///
+/// NOTHING HERE IS EVER SEEDED. IBANs and SWIFT codes are live payment
+/// destinations, and a placeholder that reaches production sends a donor's
+/// transfer nowhere. Rows are entered from the dashboard against official
+/// documentation only — until then the public page keeps using the constants
+/// it has always used.
+model PublicBankAccount {
+  id       String   @id @default(auto()) @map("_id") @db.ObjectId
+  slug     String   @unique
+  name     String
+  branch   String?
+  swift    String?
+  holder   String
+  logo     String?
+  locales  String[] @default([])
+  order    Int      @default(0)
+  isActive Boolean  @default(true)
+
+  translations PublicBankAccountTranslation[]
+  currencies   PublicBankAccountCurrency[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive, order])
+}
+
+/// Ported from Minber al-Aqsa (dashboard page port, additive).
+/// One currency held on an account, with its own number and IBAN.
+model PublicBankAccountCurrency {
+  id            String  @id @default(auto()) @map("_id") @db.ObjectId
+  bankAccountId String  @db.ObjectId
+  /// Shown to the donor as the account's label for this currency (TL, USD, EURO).
+  code          String
+  accountNo     String?
+  extNo         String?
+  iban          String?
+
+  bankAccount PublicBankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+
+  @@index([bankAccountId])
+}
+
+/// Ported from Minber al-Aqsa (dashboard page port, additive).
+/// Only the words are translated. Account numbers, IBANs and SWIFT codes are
+/// identifiers rather than language, and stay on the parent row alone.
+model PublicBankAccountTranslation {
+  id            String  @id @default(auto()) @map("_id") @db.ObjectId
+  bankAccountId String  @db.ObjectId
+  locale        String
+  name          String
+  branch        String?
+  holder        String?
+
+  bankAccount PublicBankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Cascade)
+
+  @@unique([bankAccountId, locale])
+}

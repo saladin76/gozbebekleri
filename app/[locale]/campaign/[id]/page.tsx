@@ -5,7 +5,7 @@ import {
 import { EditorialFaq } from "@/components/content/EditorialFaq";
 import { impactCampaignPath } from "@/lib/impact/routing";
 import { Metadata } from "next";
-import { permanentRedirect, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import MainPageDummy from "../_components/MainPageDummy";
 import { prisma } from "@/lib/prisma";
 import {
@@ -252,10 +252,16 @@ export default async function CampaignPage({ params }: Props) {
       select: {
         id: true,
         slug: true,
+        isActive: true,
         translations: { select: { locale: true, slug: true } },
         impactCampaign: { select: { slug: true } },
       },
     });
+    // A project whose status switch is off is kept out of every list, but its
+    // own page used to render all the same, so a draft with no content and no
+    // translations was one URL away from the public — and the dashboard hands
+    // that URL out. Off means off.
+    if (campaign && campaign.isActive === false) notFound();
     // An impact builder's hidden settlement campaign is donated to via its builder page.
     if (campaign?.impactCampaign) {
       redirect(impactCampaignPath(locale, campaign.impactCampaign.slug));

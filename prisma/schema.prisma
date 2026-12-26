@@ -1407,6 +1407,27 @@ model GlobalSettings {
   /// overrides), frequencies, destinations, title. Shape and defaults in
   /// `lib/minbar/quick-donation.ts`; null means "the defaults".
   quickDonation        Json?
+
+  /// Fixed USD-base rates that replace the live market rate, e.g. `{ "TRY": 55 }`
+  /// meaning one dollar is treated as 55 lira everywhere on the site.
+  ///
+  /// The association asked for this on 26 Dec 2026: the mid-market rate is not what
+  /// reaches the bank. A donor charged the market equivalent of $15 leaves the
+  /// association with less, once the gateway's own exchange spread and the card fee
+  /// are taken, so the displayed lira price is set deliberately above the market.
+  ///
+  /// Applied where rates are loaded, so the site, the charge and the stored USD
+  /// figure all agree on one number — a price shown at one rate and charged at
+  /// another would be worse than either.
+  ///
+  /// THIS CUTS BOTH WAYS. A fixed rate below the market under-collects silently:
+  /// at a market rate of 60 a "55" setting hands the association about 8% less than
+  /// the donor believes they gave, and nothing in the site will say so. The
+  /// dashboard shows the live rate beside this one and warns when it falls behind;
+  /// it is a number to revisit, not to set and forget.
+  ///
+  /// A currency absent here follows the live rate. Null means every currency does.
+  currencyRateOverrides Json?
 }
 
 /* ===================== MARKETING PLATFORM CONNECTIONS ===================== */

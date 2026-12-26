@@ -79,8 +79,55 @@ export async function refreshExchangeRatesFromApi(): Promise<Record<string, numb
   const { rates, timeLastUpdateUtc } = await fetchRatesFromExternalApi();
   const fetchedAt = new Date(timeLastUpdateUtc);
   await persistExchangeRates(rates, Number.isNaN(fetchedAt.getTime()) ? new Date() : fetchedAt);
-  const out = coerceRates(rates);
+  const out = applyRateOverrides(coerceRates(rates), await getManualRateOverrides());
   memoryRates = { rates: out, fetchedAt: Date.now() };
+  return out;
+}
+
+
+/**
+ * Fixed rates the association sets in place of the live market rate, from
+ * GlobalSettings.currencyRateOverrides (see the note on that field).
+ *
+ * The mid-market rate is not what reaches the bank: the gateway's own exchange
+ * spread and the card fee come out of it first. So the lira price is set
+ * deliberately above the market, and the number is theirs to move from the
+ * dashboard — the whole point is that it never needs a code change again.
+ *
+ * Cached briefly like the rates themselves; a stale read costs at most a minute.
+ */
+let memoryOverrides: { value: Record<string, number>; fetchedAt: number } | null = null;
+
+export async function getManualRateOverrides(): Promise<Record<string, number>> {
+  const now = Date.now();
+  if (memoryOverrides && now - memoryOverrides.fetchedAt < MEM_TTL_MS) {
+    return memoryOverrides.value;
+  }
+  let value: Record<string, number> = {};
+  try {
+    const settings = await prisma.globalSettings.findFirst({
+      select: { currencyRateOverrides: true },
+    });
+    value = coerceRates(settings?.currencyRateOverrides as unknown);
+  } catch {
+    // A settings read must never take the rates down with it: fall back to live.
+    value = {};
+  }
+  memoryOverrides = { value, fetchedAt: now };
+  return value;
+}
+
+/** Live rates with the fixed ones laid over them. A currency not fixed stays live. */
+export function applyRateOverrides(
+  rates: Record<string, number>,
+  overrides: Record<string, number>,
+): Record<string, number> {
+  const out = { ...rates };
+  for (const [code, rate] of Object.entries(overrides)) {
+    // A non-positive override would divide by zero downstream; ignore it and keep
+    // the live rate rather than breaking every conversion in that currency.
+    if (Number.isFinite(rate) && rate > 0) out[code.toUpperCase()] = rate;
+  }
   return out;
 }
 
@@ -94,7 +141,10 @@ export async function loadRatesFromDatabase(): Promise<{
   if (!row) return null;
   const rates = coerceRates(row.rates as unknown);
   if (Object.keys(rates).length === 0) return null;
-  return { rates, fetchedAt: row.fetchedAt };
+  // Applied here, the one place both the server's conversions and the public
+  // /api/exchange/rates the browser caches pass through — so what is displayed,
+  // what is charged and what is recorded in USD cannot disagree.
+  return { rates: applyRateOverrides(rates, await getManualRateOverrides()), fetchedAt: row.fetchedAt };
 }
 
 /**

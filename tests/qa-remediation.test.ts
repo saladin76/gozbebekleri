@@ -312,8 +312,31 @@ test("Release font regression: bundled fonts contain the expected families, weig
   // Amiri moved off next/font/google after a Google download failed a production
   // build. They must stay unsubsetted: a replacement missing Turkish or Arabic glyphs would show
   // as silent fallback text on the zakat and impact pages, not as a build error.
-  // Readex Pro is no longer referenced by any code — the association asked for the
-  // earlier face back — but its file is kept here so switching back is one line.
+  // The public site's pair. Tajawal must carry NO Latin letters and NO digits:
+  // the Arabic page relies on them falling through to Plus Jakarta Sans, which
+  // is the pairing the association designs with. Giving Tajawal its Latin
+  // glyphs back would quietly undo that, and nothing on screen would say so.
+  for (const [weight, expected] of [[400, 400], [500, 500], [700, 700], [800, 800]] as const) {
+    const ar = create(readFileSync(`app/fonts/Tajawal-${weight}.woff2`));
+    assert.equal(ar.familyName.startsWith("Tajawal"), true, String(weight));
+    assert.equal(ar["OS/2"].usWeightClass, expected);
+    for (const char of "ابجدهوزعغ") assert.ok(ar.hasGlyphForCodePoint(char.codePointAt(0)), char);
+    for (const char of "A5z0") assert.equal(ar.hasGlyphForCodePoint(char.codePointAt(0)), false, char);
+  }
+  // Latin and digits, including the prices every Arabic page shows.
+  for (const weight of [400, 500, 600, 700, 800]) {
+    const latin = create(readFileSync(`app/fonts/PlusJakartaSans-${weight}.woff2`));
+    assert.equal(latin.familyName.startsWith("Plus Jakarta Sans"), true, String(weight));
+    assert.equal(latin["OS/2"].usWeightClass, weight);
+    for (const char of "AZaz0123456789çöü") assert.ok(latin.hasGlyphForCodePoint(char.codePointAt(0)), char);
+    // Turkish lives in the ext face; this one must not quietly start covering it,
+    // or the fallback below would stop being exercised and could rot unnoticed.
+    const ext = create(readFileSync(`app/fonts/PlusJakartaSans-ext-${weight}.woff2`));
+    assert.equal(ext["OS/2"].usWeightClass, weight);
+    for (const char of "ĞğİşŞ") assert.ok(ext.hasGlyphForCodePoint(char.codePointAt(0)), char);
+  }
+  // Readex Pro is no longer referenced by any code, but its file is kept so the
+  // earlier look is one line away.
   const brand = create(readFileSync("app/fonts/ReadexPro-Variable.woff2"));
   assert.equal(brand.familyName, "Readex Pro");
   assert.ok(brand.variationAxes.wght.min <= 300 && brand.variationAxes.wght.max >= 700);

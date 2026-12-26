@@ -5,6 +5,7 @@ import {
   validateSuggestedDonationsBody,
   MAX_IMPACT_OPTIONS,
 } from "../lib/campaign/suggested-donations";
+import { convertImpactAmount } from "../lib/campaign/impact-options";
 
 // docs/design-integration/README.md §4: saving the plain amounts/byCurrency editor must never
 // silently drop an existing `options` (named amounts), and vice versa.
@@ -101,4 +102,46 @@ test("validateSuggestedDonationsBody: body.suggestedDonations === null still cle
   // This mirrors the route's own `if (body.suggestedDonations === null)` branch, which bypasses
   // this function entirely — asserted here only as documentation of the contract this file owns.
   assert.equal(validateSuggestedDonationsBody(undefined), null);
+});
+
+// --- Named amounts are stored in USD; showing them in another currency must never guess. ---
+// A wrong rate here is a wrong donation: 15 USD rendered as "15 TRY" takes ~3% of what the
+// donor believes they gave. Every untrustworthy input must yield null so the dialog falls back
+// to the plain, per-currency amounts the association configures from the dashboard.
+
+const RATES = JSON.stringify({ rates: { TRY: 34.2, EUR: 0.92, KWD: 0.31 } });
+
+test("convertImpactAmount: converts with a cached rate (rate = currency units per 1 USD)", () => {
+  assert.equal(convertImpactAmount(15, "TRY", RATES), 15 * 34.2);
+  assert.equal(convertImpactAmount(100, "EUR", RATES), 100 * 0.92);
+  // Gulf currencies with a rate below 1 must convert down, not be mistaken for a missing rate.
+  assert.equal(convertImpactAmount(100, "KWD", RATES), 100 * 0.31);
+});
+
+test("convertImpactAmount: USD (and the DEFAULT cookie) need no rate at all", () => {
+  assert.equal(convertImpactAmount(15, "USD", null), 15);
+  assert.equal(convertImpactAmount(15, "DEFAULT", null), 15);
+  assert.equal(convertImpactAmount(15, "", null), 15);
+  assert.equal(convertImpactAmount(15, null, null), 15);
+});
+
+test("convertImpactAmount: returns null instead of a 1:1 guess for every untrustworthy rate", () => {
+  for (const [what, cached, currency] of [
+    ["no cached rates at all", null, "TRY"],
+    ["unparsable cache", "{not json", "TRY"],
+    ["cache without a rates map", JSON.stringify({ time_last_update_utc: "x" }), "TRY"],
+    ["currency missing from the map", RATES, "SAR"],
+    ["rate is zero", JSON.stringify({ rates: { TRY: 0 } }), "TRY"],
+    ["rate is negative", JSON.stringify({ rates: { TRY: -34 } }), "TRY"],
+    ["rate is not a number", JSON.stringify({ rates: { TRY: "34.2" } }), "TRY"],
+    ["rate is null", JSON.stringify({ rates: { TRY: null } }), "TRY"],
+  ] as [string, string | null, string][]) {
+    assert.equal(convertImpactAmount(15, currency, cached), null, what);
+  }
+});
+
+test("convertImpactAmount: rejects a non-positive or non-finite amount", () => {
+  for (const bad of [0, -5, NaN, Infinity]) {
+    assert.equal(convertImpactAmount(bad, "TRY", RATES), null, String(bad));
+  }
 });

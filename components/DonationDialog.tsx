@@ -33,7 +33,7 @@ import {
   resolveSuggestedAmountsForCurrency,
   type SuggestedDonationsConfig,
 } from "@/lib/campaign/suggested-donations";
-import { parseImpactOptions } from "@/lib/campaign/impact-options";
+import { convertImpactAmount, parseImpactOptions } from "@/lib/campaign/impact-options";
 import { ImpactOptions } from "@/components/site/ImpactAmount";
 import {
   resolveFinalTeamSupportAmounts,
@@ -483,7 +483,6 @@ const DonationDialog = ({
     }
   }, [isOpen, initialDonationAmount]);
 
-
   useEffect(() => {
     if (!isOpen || typeof window === "undefined") return;
 
@@ -560,44 +559,48 @@ const DonationDialog = ({
     return resolveSuggestedAmountsForCurrency(cfg, getCurrency());
   }, [campaignId, isCategoryMode, suggestedDonations, isOpen]);
 
-  // Named amounts ("المبالغ المسمّاة" / "السعر = الأثر") — docs/design-integration/README.md §2.
-  // When a campaign has them, they replace the plain preset-amount grid below. Category-mode
-  // donations have no single campaign to read them from, so they keep the plain grid.
-  const impactOptions = useMemo(() => {
-    if (!campaignId || isCategoryMode) return [];
-    return parseImpactOptions(suggestedDonations, locale);
-  }, [campaignId, isCategoryMode, suggestedDonations, locale]);
-
-  // USD -> selected currency, same cached-rate source and convention as stripeMinAmount above
-  // (rate = currency units per 1 USD). Falls back to a 1:1 "as USD" read if rates aren't cached
-  // yet, same fallback stripeMinAmount already relies on.
+  // USD -> selected currency for named amounts, via the shared, unit-tested helper. It returns
+  // null when no trustworthy rate is cached, and the options are then hidden entirely (see
+  // impactOptions below) so no donor is ever shown an unconverted "15 TRY" for a 15 USD option.
   const convertUsdToCurrency = useCallback(
-    (usd: number): number => {
-      const cur = payCurrencyCode();
-      if (cur === "USD") return usd;
-      try {
-        const cached = typeof window !== "undefined" ? localStorage.getItem("cachedExchangeRates") : null;
-        if (!cached) return usd;
-        const { rates } = JSON.parse(cached) as { rates: Record<string, number> };
-        const rate = rates?.[cur];
-        return rate ? usd * rate : usd;
-      } catch {
-        return usd;
-      }
-    },
+    (usd: number): number | null =>
+      convertImpactAmount(
+        usd,
+        payCurrencyCode(),
+        typeof window !== "undefined" ? localStorage.getItem("cachedExchangeRates") : null,
+      ),
+    // getCurrency() is a cookie read, not state: re-evaluate whenever it changes, and on open
+    // so a rate cached after this dialog first mounted is picked up.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [getCurrency()]
+    [getCurrency(), isOpen]
   );
 
-  const formatImpactAmount = useCallback(
-    (usd: number) => `${Math.round(convertUsdToCurrency(usd)).toLocaleString("en-US")} ${getCurrency()}`,
+  // Named amounts ("المبالغ المسمّاة" / "السعر = الأثر") — docs/design-integration/README.md §2.
+  // When a campaign has them, they replace the plain preset-amount grid below. Category-mode
+  // donations have no single campaign to read them from, so they keep the plain grid; so does
+  // any currency whose rate is unavailable, so no donor is ever shown an unconverted amount.
+  const impactOptions = useMemo(() => {
+    if (!campaignId || isCategoryMode) return [];
+    const parsed = parseImpactOptions(suggestedDonations, locale);
+    if (!parsed.length) return [];
+    return parsed.every((o) => convertUsdToCurrency(o.amountUSD) != null) ? parsed : [];
+  }, [campaignId, isCategoryMode, suggestedDonations, locale, convertUsdToCurrency]);
+
+  // Only called for options that survived the check above, so the rate is known to exist.
+  const impactAmountInCurrency = useCallback(
+    (usd: number) => Math.round(convertUsdToCurrency(usd) ?? usd),
     [convertUsdToCurrency]
   );
 
+  const formatImpactAmount = useCallback(
+    (usd: number) => `${impactAmountInCurrency(usd).toLocaleString("en-US")} ${payCurrencyCode()}`,
+    [impactAmountInCurrency, payCurrencyCode]
+  );
+
   const selectedImpactUSD = useMemo(() => {
-    const match = impactOptions.find((o) => Math.round(convertUsdToCurrency(o.amountUSD)) === donationAmount);
+    const match = impactOptions.find((o) => impactAmountInCurrency(o.amountUSD) === donationAmount);
     return match ? match.amountUSD : null;
-  }, [impactOptions, convertUsdToCurrency, donationAmount]);
+  }, [impactOptions, impactAmountInCurrency, donationAmount]);
 
   // Pre-select the campaign's default named amount on open (parseImpactOptions always marks
   // exactly one `isDefault` when the list is non-empty). Skipped when initialDonationAmount or
@@ -607,7 +610,7 @@ const DonationDialog = ({
     if (initialDonationAmount != null && initialDonationAmount > 0) return;
     if (!impactOptions.length) return;
     const def = impactOptions.find((o) => o.isDefault) ?? impactOptions[0];
-    setDonationAmount(Math.round(convertUsdToCurrency(def.amountUSD)));
+    setDonationAmount(impactAmountInCurrency(def.amountUSD));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, impactOptions]);
 
@@ -1020,7 +1023,7 @@ const DonationDialog = ({
                     <ImpactOptions
                       options={impactOptions}
                       selectedUSD={selectedImpactUSD}
-                      onSelect={(amountUSD) => setDonationAmount(Math.round(convertUsdToCurrency(amountUSD)))}
+                      onSelect={(amountUSD) => setDonationAmount(impactAmountInCurrency(amountUSD))}
                       format={formatImpactAmount}
                     />
                   ) : (

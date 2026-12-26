@@ -890,11 +890,11 @@ export function ContentEditor({ kind, id }: { kind: ContentKind; id: string }) {
             <p className="text-xs text-slate-500">{status.complete ? "نصوص اللغة مكتملة" : `متبقٍ ${status.missing.length} من الحقول المطلوبة`} · {status.seoComplete ? "إعدادات البحث مكتملة" : "إعدادات البحث تحتاج استكمالًا"}</p>
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={reviewed} disabled={Boolean(busy)} onChange={e => setReviewed(e.target.checked)} /> راجعت نص هذه اللغة</label>
           </section>
-          {kind === "categories" && section === "links" ? (
+          {(kind === "categories" || kind === "campaigns") && section === "links" ? (
             <section className="space-y-3 rounded-xl border bg-white p-4">
               <h3 className="font-semibold">الرابط وسجل التغييرات</h3>
               <p dir="ltr" className="break-all text-sm">
-                /{locale}/category/{document.slugs[locale]}
+                /{locale}/{kind === "campaigns" ? "campaign" : "category"}/{document.slugs[locale]}
               </p>
               <button
                 type="button"

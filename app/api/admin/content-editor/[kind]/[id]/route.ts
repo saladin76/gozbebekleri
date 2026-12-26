@@ -6,7 +6,7 @@ import { requireAdminOrDashboardPermission } from "@/lib/dashboard/api-auth";
 import { CONFIG, parseKind } from "@/lib/content-editor/contracts";
 import {
   ContentError,
-  changeCategorySlug,
+  changeContentSlug,
   documentFor,
   readContent,
   saveWorkspace,
@@ -88,8 +88,10 @@ export async function PUT(request: NextRequest, ctx: Context) {
       }
       return NextResponse.json(result, {headers:{"Cache-Control":"no-store"}});
     }
-    if (body.action === "slug" && kind === "categories")
-      result = await changeCategorySlug(contentStore, {
+    // Projects need this as much as categories do: renaming one used to strand
+    // every link anybody had shared.
+    if (body.action === "slug" && (kind === "categories" || kind === "campaigns"))
+      result = await changeContentSlug(contentStore, kind, {
         id,
         revision: body.revision,
         slug: String(body.slug || ""),

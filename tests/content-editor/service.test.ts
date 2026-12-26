@@ -12,7 +12,7 @@ import {
   type ContentRecord,
 } from "../../lib/content-editor/contracts";
 import {
-  changeCategorySlug,
+  changeContentSlug,
   documentFor,
   fingerprint,
   saveContent,
@@ -334,7 +334,7 @@ test("category locale slugs leave Arabic and other languages unchanged", async (
     infoCards: [],
   };
   const m = memory("categories", initial);
-  const result = await changeCategorySlug(m.store, {
+  const result = await changeContentSlug(m.store, "categories", {
     id,
     revision: fingerprint(initial),
     slug: "new-category",
@@ -685,7 +685,7 @@ test("category links require typed confirmation", async () => {
     previousSlugs: [],
   });
   await assert.rejects(
-    changeCategorySlug(db.store, {
+    changeContentSlug(db.store, "categories", {
       id,
       revision: fingerprint(db.read()),
       slug: "new",
@@ -705,7 +705,7 @@ test("category link restore records a separate change and avoids redirect chains
     infoCards: [],
     previousSlugs: [],
   });
-  let doc = await changeCategorySlug(db.store, {
+  let doc = await changeContentSlug(db.store, "categories", {
     id,
     revision: fingerprint(db.read()),
     slug: "new",
@@ -713,7 +713,7 @@ test("category link restore records a separate change and avoids redirect chains
     actor: "editor",
   });
   assert.deepEqual(db.read().previousSlugs, ["old"]);
-  doc = await changeCategorySlug(db.store, {
+  doc = await changeContentSlug(db.store, "categories", {
     id,
     revision: doc.revision,
     slug: "old",
@@ -735,7 +735,7 @@ test("another category's live or reserved link cannot be claimed", async () => {
   });
   db.collision();
   await assert.rejects(
-    changeCategorySlug(db.store, {
+    changeContentSlug(db.store, "categories", {
       id,
       revision: fingerprint(db.read()),
       slug: "reserved",
@@ -897,4 +897,123 @@ test("legacy settings writes compare the version loaded with the form", async ()
   assert.equal(readback.statuses.de.reviewed,true);
   assert.equal(readback.values.ar.title,initial.title);
   assert.equal(m.read().currentAmount,125);
+});
+
+// A project renamed after launch used to keep its first URL for ever: the slug
+// editor existed, but only categories were allowed through it, so every link
+// anybody had shared to the project was the only thing still pointing at the
+// right page while its address in the dashboard said something else.
+test("a project's link can be changed, and the old one is kept working", async () => {
+  const db = memory("campaigns", {
+    id,
+    title: "مشروع كسوة الأطفال",
+    slug: "tarmim-khiyam",
+    translations: [],
+    values: [],
+    infoCards: [],
+    previousSlugs: [],
+  });
+  const doc = await changeContentSlug(db.store, "campaigns", {
+    id,
+    revision: fingerprint(db.read()),
+    slug: "kiswat-al-atfal",
+    confirmation: "kiswat-al-atfal",
+    actor: "editor",
+  });
+  assert.equal(doc.slug, "kiswat-al-atfal");
+  assert.deepEqual(db.read().previousSlugs, ["tarmim-khiyam"]);
+  assert.equal(doc.previousSlugs.length, 1);
+});
+
+test("a project link is confirmed before it changes", async () => {
+  const db = memory("campaigns", {
+    id,
+    title: "مشروع",
+    slug: "old-project",
+    translations: [],
+    values: [],
+    infoCards: [],
+    previousSlugs: [],
+  });
+  await assert.rejects(
+    changeContentSlug(db.store, "campaigns", {
+      id,
+      revision: fingerprint(db.read()),
+      slug: "new-project",
+      confirmation: "",
+      actor: "editor",
+    }),
+  );
+  assert.equal(db.read().slug, "old-project");
+});
+
+test("a link held by another project cannot be claimed", async () => {
+  const db = memory("campaigns", {
+    id,
+    title: "مشروع",
+    slug: "old-project",
+    translations: [],
+    values: [],
+    infoCards: [],
+  });
+  db.collision();
+  await assert.rejects(
+    changeContentSlug(db.store, "campaigns", {
+      id,
+      revision: fingerprint(db.read()),
+      slug: "reserved",
+      confirmation: "reserved",
+      actor: "editor",
+    }),
+    { status: 409 },
+  );
+});
+
+test("a project's per-locale link needs that locale's title saved first", async () => {
+  // Categories store their title under `name`, projects under `title`. The guard
+  // read `name` whatever the kind, so for a project it saw nothing and refused
+  // every per-locale link.
+  const db = memory("campaigns", {
+    id,
+    title: "مشروع",
+    slug: "arabic-project",
+    translations: [{ locale: "en", title: "Project", slug: "old-project-en" }],
+    values: [],
+    infoCards: [],
+    previousSlugs: [],
+  });
+  const doc = await changeContentSlug(db.store, "campaigns", {
+    id,
+    revision: fingerprint(db.read()),
+    slug: "winter-clothing",
+    confirmation: "winter-clothing",
+    actor: "editor",
+    locale: "en",
+  });
+  // The Arabic base slug is untouched; only the English translation moves.
+  assert.equal(db.read().slug, "arabic-project");
+  assert.equal(doc.slugs.en, "winter-clothing");
+  assert.deepEqual(db.read().previousSlugs, ["old-project-en"]);
+});
+
+test("a locale with no title saved yet cannot be given its own link", async () => {
+  const db = memory("campaigns", {
+    id,
+    title: "مشروع",
+    slug: "arabic-project",
+    translations: [],
+    values: [],
+    infoCards: [],
+    previousSlugs: [],
+  });
+  await assert.rejects(
+    changeContentSlug(db.store, "campaigns", {
+      id,
+      revision: fingerprint(db.read()),
+      slug: "winter-clothing",
+      confirmation: "winter-clothing",
+      actor: "editor",
+      locale: "en",
+    }),
+  );
 });

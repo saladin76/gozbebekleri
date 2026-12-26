@@ -5,7 +5,7 @@ import {
 import { EditorialFaq } from "@/components/content/EditorialFaq";
 import { impactCampaignPath } from "@/lib/impact/routing";
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { permanentRedirect, redirect } from "next/navigation";
 import MainPageDummy from "../_components/MainPageDummy";
 import { prisma } from "@/lib/prisma";
 import {
@@ -265,7 +265,11 @@ export default async function CampaignPage({ params }: Props) {
         pickLocaleSlug(campaign.slug, campaign.translations, locale) ??
         campaign.id;
       if (id !== canonical && (isObjectId(id) || id !== campaign.id)) {
-        redirect(`/${locale}/campaign/${encodeURIComponent(canonical)}`);
+        // 308, not 307: a retired slug is gone for good, and search engines and
+        // the apps people paste links into only move their record of the page
+        // across on a permanent redirect. An id in the URL is likewise never
+        // coming back as the address of this page.
+        permanentRedirect(`/${locale}/campaign/${encodeURIComponent(canonical)}`);
       }
     }
   } catch (err) {

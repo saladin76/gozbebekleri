@@ -40,10 +40,13 @@ export function CurrencyFromUrlSync() {
     const raw = searchParams.get("currency");
     if (raw && isValidCurrencyParam(raw)) {
       const normalized = normalizeCurrencyParamToCookie(raw);
+      // Only a currency they are not already on is a choice: the site puts its
+      // own currency into its internal links, and following one chose nothing.
+      const wasOn = Cookies.get("currency");
       Cookies.set("currency", normalized, { expires: 365 });
-      // A link that names a currency is the visitor's choice, so the language
-      // stops deciding it from here on.
-      Cookies.set(CURRENCY_SOURCE_COOKIE, CURRENCY_SET_BY_VISITOR, { expires: 365 });
+      if (normalized !== wasOn) {
+        Cookies.set(CURRENCY_SOURCE_COOKIE, CURRENCY_SET_BY_VISITOR, { expires: 365 });
+      }
       dispatchCurrencyCookieUpdated(normalized);
 
       // Strip ?currency= from the URL so it doesn't persist

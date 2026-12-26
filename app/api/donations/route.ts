@@ -339,7 +339,7 @@ export async function POST(request: NextRequest) {
       items,
       categoryItems,
       impact,
-      currency,
+      currency: rawCurrency,
       teamSupport = 0,
       coverFees = false,
       type = "ONE_TIME",
@@ -359,12 +359,23 @@ export async function POST(request: NextRequest) {
     const hasCategoryItems = categoryItems?.length > 0;
 
     // Validate: need at least one of items or categoryItems
-    if ((!hasCampaignItems && !hasCategoryItems) || !currency || !paymentMethod) {
+    if ((!hasCampaignItems && !hasCategoryItems) || !rawCurrency || !paymentMethod) {
       return NextResponse.json(
         { error: "Items or categoryItems, currency, and payment method are required" },
         { status: 400 }
       );
     }
+
+    // The currency selector starts every new visitor on the pseudo-code "DEFAULT"
+    // (components/CurrencySelector.tsx), and the dialog posts the cookie as it
+    // stands. "DEFAULT" is deliberately absent from SUPPORTED_CURRENCY_CODES, so
+    // the amount validation added with the payment hardening rejected it outright:
+    // from 20 Dec, any donor who had not opened the currency menu and picked a code
+    // by hand got `400 Unsupported currency` before reaching a gateway, with the
+    // dialog showing only a generic failure. Resolve it to a real code the way
+    // every client-side helper already does, before anything validates, stores or
+    // charges it.
+    const currency = normalizeDonationCurrencyCode(rawCurrency);
 
     // Impact builder ("make an impact for a child"): the single campaign item
     // targets the builder's hidden backing campaign; the itemised picks are

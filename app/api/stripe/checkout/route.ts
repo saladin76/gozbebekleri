@@ -1,3 +1,4 @@
+import { normalizeDonationCurrencyCode } from "@/lib/exchange/convert-amount-in-currency-to-usd";
 import { toStripeMinorUnits } from "@/lib/stripe-amount";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -58,7 +59,11 @@ export async function POST(req: NextRequest) {
     const categoryNames = donation.categoryItems.map((i) => i.category.name).join(", ");
     const productName = campaignNames || categoryNames || "Donation";
 
-    const currency = (donation.currency || "USD").toLowerCase();
+    // Rows created before the payment hardening could hold the selector's pseudo-code
+    // "DEFAULT" (see app/api/donations/route.ts). Sent to Stripe as-is it is not a
+    // currency at all, so such a donation — a monthly one at every renewal — can only
+    // fail. Resolve it the same way the creation path now does.
+    const currency = normalizeDonationCurrencyCode(donation.currency || "USD").toLowerCase();
     const amountInSmallestUnit = toStripeMinorUnits(donation.totalAmount, currency);
 
     const isMonthly = Boolean(donation.subscriptionId);

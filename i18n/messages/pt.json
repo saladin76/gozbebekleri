@@ -1056,6 +1056,8 @@
     "toCalc": "Calcule seu zakat ↓",
     "masarifEyebrow": "Onde seu zakat é aplicado",
     "masarifTitle": "Oito <or>categorias</or>",
+    "bankTransferTitle": "Transferência bancária direta",
+    "bankTransferIntro": "Você pode transferir sua zakat diretamente para as contas bancárias da associação e depois nos contatar para confirmação e recibo oficial.",
     "ayahRef": "At-Tawbah: 60",
     "masarif": {
       "m0": "Os pobres",

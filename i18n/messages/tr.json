@@ -1056,6 +1056,8 @@
     "toCalc": "Zekâtını hesapla ↓",
     "masarifEyebrow": "Zekâtın nereye harcanır",
     "masarifTitle": "Sekiz <or>alan</or>",
+    "bankTransferTitle": "Doğrudan banka havalesi",
+    "bankTransferIntro": "Zekatınızı doğrudan derneğin banka hesaplarına havale edebilir, ardından onay ve resmi makbuz için bizimle iletişime geçebilirsiniz.",
     "ayahRef": "Tevbe: 60",
     "masarif": {
       "m0": "Fakirler",

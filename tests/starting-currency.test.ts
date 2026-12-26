@@ -127,7 +127,7 @@ test("a link naming the currency already held is not a choice", () => {
   const proxy = readFileSync("proxy.ts", "utf8");
   const selector = readFileSync("components/CurrencySelector.tsx", "utf8");
   const sync = readFileSync("components/CurrencyFromUrlSync.tsx", "utf8");
-  assert.match(proxy, /if \(normalized !== existing\) source = 'user'/);
+  assert.match(proxy, /normalized !== existing\) source = 'user'/);
   for (const source of [selector, sync]) {
     assert.match(source, /const wasOn = Cookies\.get\("currency"\)/);
     assert.match(source, /if \(normalized !== wasOn\) \{/);
@@ -140,4 +140,16 @@ test("the source is written only when there is something new to say", () => {
   // leave the mark exactly as it found it.
   assert.match(proxy, /let source: 'auto' \| 'user' \| null = null/);
   assert.match(proxy, /if \(source\) \{/);
+});
+
+// A prefetch is Next fetching a page nobody asked for. On a first visit it can
+// outrun the cookie the page response is setting, so it sees no currency at
+// all and the site's own ?currency= link looks like a decision — which marked
+// every visitor as having chosen within seconds of arriving.
+test("a prefetch is never the visitor choosing a currency", () => {
+  const proxy = readFileSync("proxy.ts", "utf8");
+  assert.match(proxy, /if \(!isPrefetchRequest\(req\) && normalized !== existing\) source = 'user'/);
+  for (const header of ["next-router-prefetch", "purpose", "rsc"]) {
+    assert.ok(proxy.includes(`'${header}'`), header);
+  }
 });

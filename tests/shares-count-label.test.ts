@@ -135,3 +135,28 @@ test("a single share of 33,333 does not claim to move the project", () => {
 test("a share that does move the shown percentage still says so", () => {
   assert.equal(movesTheNumber(100, 42, 3), true);
 });
+
+// The two forms the association types in are singular and plural; which one a
+// number takes is the locale's business, not ours.
+import { pluralFormForCount } from "../lib/campaign/share-labels";
+
+test("Arabic sends large numbers back to the singular", () => {
+  // 100 ربطة خبز, not 100 ربطات خبز — the screen used to say the second.
+  assert.equal(pluralFormForCount("ar", 1), "singular");
+  assert.equal(pluralFormForCount("ar", 5), "plural");
+  assert.equal(pluralFormForCount("ar", 35), "singular");
+  assert.equal(pluralFormForCount("ar", 100), "singular");
+  assert.equal(pluralFormForCount("ar", 33333), "singular");
+});
+
+test("English and Turkish keep the ordinary plural", () => {
+  for (const loc of ["en", "tr", "fr", "de", "es", "pt", "id"]) {
+    assert.equal(pluralFormForCount(loc, 1), "singular", loc);
+    assert.equal(pluralFormForCount(loc, 100), "plural", loc);
+  }
+});
+
+test("an unusable locale tag still returns a form", () => {
+  assert.equal(pluralFormForCount("", 1), "singular");
+  assert.equal(pluralFormForCount("", 7), "plural");
+});

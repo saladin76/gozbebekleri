@@ -309,6 +309,8 @@ const DonationDialog = ({
   const needsProfileCompletion = needsPhone || needsBirthdate || needsGender;
   const { convertToCurrency, exchangeRates } = useCurrency();
   const [shareCount, setShareCount] = useState(1);
+  /** The "another number" field is revealed on demand, so the picker stays one control. */
+  const [otherCountOpen, setOtherCountOpen] = useState(false);
   const { addItem, setItems } = useCart();
   const tracking = useTracking();
   const router = useRouter();
@@ -640,6 +642,28 @@ const DonationDialog = ({
     openGoal || !targetAmount
       ? 0
       : Math.min(100, Math.max(0, (amountRaised / targetAmount) * 100));
+
+  // A share only means something as a piece of a known whole, and a whole only
+  // exists when the campaign has a goal — an open-ended one has nothing to be a
+  // fraction of, so it shows none of this. Both figures are USD, as is the share
+  // price, so the division is in one unit.
+  // The total is rounded (a goal rarely divides evenly, and "99.7 shares" would
+  // read as a mistake) while the completed count is floored, so the page never
+  // claims a share that isn't paid for.
+  const shareUnitUSD = sharePriceUSD ?? 0;
+  const totalShares =
+    !openGoal && targetAmount > 0 && shareUnitUSD > 0
+      ? Math.max(0, Math.round(targetAmount / shareUnitUSD))
+      : 0;
+  const doneShares =
+    totalShares > 0
+      ? Math.min(totalShares, Math.max(0, Math.floor(amountRaised / shareUnitUSD)))
+      : 0;
+  // Two shares is the least that makes "part of a whole" worth saying.
+  const showShareProgress = shareMode && totalShares >= 2;
+  const sharesAfterPick = Math.min(totalShares, doneShares + shareCount);
+  const shareProgressNow = totalShares > 0 ? (doneShares / totalShares) * 100 : 0;
+  const shareProgressAfter = totalShares > 0 ? (sharesAfterPick / totalShares) * 100 : 0;
   const fees = (donationAmount + (teamSupport ?? 0)) * 0.03;
   const totalAmount = donationAmount + (teamSupport ?? 0) + (coverFees ? fees : 0);
 
@@ -900,7 +924,26 @@ const DonationDialog = ({
                 </span>
               </p>
             </div>
-            {donationType === "ONE_TIME" && campaignId && !openGoal && (
+            {donationType === "ONE_TIME" && campaignId && !openGoal && showShareProgress && (
+              <div className="space-y-2">
+                <p className="text-sm text-center text-gray-700">
+                  {t("sharesCompleted", { done: doneShares, total: totalShares })}
+                </p>
+                {/* The donor's own pick previewed on the bar, lighter than what is
+                    already funded, so the effect is visible before paying. */}
+                <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden flex">
+                  <div
+                    className="bg-[#025EB8] h-2 transition-all duration-500 ease-in-out"
+                    style={{ width: `${shareProgressNow}%` }}
+                  />
+                  <div
+                    className="bg-[#025EB8]/35 h-2 transition-all duration-500 ease-in-out"
+                    style={{ width: `${Math.max(0, shareProgressAfter - shareProgressNow)}%` }}
+                  />
+                </div>
+              </div>
+            )}
+            {donationType === "ONE_TIME" && campaignId && !openGoal && !showShareProgress && (
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-600">
@@ -943,66 +986,77 @@ const DonationDialog = ({
                   return (
                 <>
                   <p className="text-sm text-center text-gray-600">
-                    {t("sharePriceLabel")}{" "}
-                    <span dir="ltr">{formatCheckoutAmount(sharePriceInCurrency)} {getCurrency()}</span>
+                    {t("sharesEachCosts", {
+                      amount: `${formatCheckoutAmount(sharePriceInCurrency)} ${getCurrency()}`,
+                    })}
                   </p>
                   <p className="text-xs text-center text-gray-500">
-                    {customPlural
-                      ? t("sharesPickHintCustom", { unit: customPlural })
-                      : t("sharesPickHint")}
+                    {customPlural ? t("sharesPickHintCustom", { unit: customPlural }) : t("sharesPickLabel")}
                   </p>
-                  <div className="flex items-center justify-center gap-3">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShareCount((c) => Math.max(1, c - 1))}
-                    >
-                      −
-                    </Button>
-                    {/* The phrase, not a digit above a word: Arabic says "سهمان" for two,
-                        so a "2" over it states the number twice — and the old label was
-                        the plural whatever the count, which read as "1 أسهم". */}
-                    <div className="min-w-[7rem] text-center">
-                      <span className="text-xl sm:text-2xl font-bold text-gray-900">
-                        {unitForCount ? `${shareCount} ${unitForCount}` : countLabel(shareCount)}
-                      </span>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShareCount((c) => c + 1)}
-                    >
-                      +
-                    </Button>
-                  </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {/* One control, not two. There used to be a stepper above this grid
+                      doing the same job in a different unit, so the same choice was on
+                      screen twice — "سهم واحد" in both. The grid is the choice; the
+                      number stays whole, because half a share buys nothing. */}
+                  <div className="grid grid-cols-3 gap-2">
                     {sharePickCounts.map((c) => (
                       <Button
                         key={c}
                         type="button"
                         variant="outline"
-                        onClick={() => setShareCount(c)}
+                        onClick={() => {
+                          setShareCount(c);
+                          setOtherCountOpen(false);
+                        }}
                         className={
-                          shareCount === c
+                          shareCount === c && !otherCountOpen
                             ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8]"
                             : ""
                         }
                       >
                         {c * sharePriceInCurrency > 0 ? (
-                          <span className="flex flex-col items-center leading-tight">
-                            <span className="font-semibold">{countLabel(c)}</span>
-                            <span dir="ltr" className="text-[11px] opacity-80">
-                              {formatCheckoutAmount(c * sharePriceInCurrency)} {getCurrency()}
-                            </span>
-                          </span>
+                          <span dir="ltr">{formatCheckoutAmount(c * sharePriceInCurrency)} {getCurrency()}</span>
                         ) : (
                           t("free")
                         )}
                       </Button>
                     ))}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setOtherCountOpen(true)}
+                      className={otherCountOpen ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8]" : ""}
+                    >
+                      {t("sharesOtherCount")}
+                    </Button>
                   </div>
+                  {otherCountOpen && (
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      autoFocus
+                      value={shareCount}
+                      onChange={(e) => {
+                        const n = Math.floor(Number(e.target.value));
+                        setShareCount(Number.isFinite(n) && n > 0 ? n : 1);
+                      }}
+                      className="mx-auto block w-28 rounded-lg border border-gray-300 px-3 py-2 text-center text-sm"
+                      dir="ltr"
+                    />
+                  )}
+                  {/* The count said once, here, rather than on every button. */}
+                  <p className="text-center text-sm text-gray-700">
+                    {t("sharesYourShare")}:{" "}
+                    <span className="font-semibold">
+                      {unitForCount ? `${shareCount} ${unitForCount}` : countLabel(shareCount)}
+                    </span>
+                    {showShareProgress && (
+                      <>
+                        {" — "}
+                        {t("sharesProjectReaches", { percent: Math.round(shareProgressAfter) })}
+                      </>
+                    )}
+                  </p>
                   <p className="text-center text-base font-semibold text-[#025EB8]">
                     {t("donationTotal")}: <span dir="ltr">{formatCheckoutAmount(donationAmount)} {getCurrency()}</span>
                   </p>

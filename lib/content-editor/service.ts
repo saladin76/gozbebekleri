@@ -466,8 +466,18 @@ export async function saveWorkspace(
     return documentFor(input.kind, await readContent(tx, input.kind, input.id));
   });
 }
-export async function changeCategorySlug(
+/**
+ * Change a document's URL for one locale, keeping the old one working.
+ *
+ * This used to be `changeCategorySlug`, hardwired to the category model, so the
+ * dashboard offered "الرابط وسجل التغييرات" for categories and nothing for
+ * projects — a project renamed after launch kept its old URL for ever, and every
+ * shared link to it was the only thing still pointing at the right page. The
+ * work is the same whatever the kind, so it reads the models off CONFIG.
+ */
+export async function changeContentSlug(
   db: Store,
+  kind: ContentKind,
   input: {
     id: string;
     revision: string;
@@ -477,6 +487,10 @@ export async function changeCategorySlug(
     locale?: string;
   },
 ) {
+  const config = CONFIG[kind];
+  // Categories call their title "name", projects and posts call it "title". The
+  // guard below needs whichever this kind actually stores.
+  const titleKey = config.fields.some((field) => field.key === "title") ? "title" : "name";
   const slug = input.slug.trim();
   const locale = input.locale || "ar";
   if (!(SUPPORTED_LOCALES as readonly string[]).includes(locale))
@@ -490,19 +504,19 @@ export async function changeCategorySlug(
   if (input.confirmation !== slug)
     throw new ContentError("اكتب الرابط الجديد لتأكيد التغيير");
   return db.transaction(async (tx) => {
-    const row = await readContent(tx, "categories", input.id);
+    const row = await readContent(tx, kind, input.id);
     if (fingerprint(row) !== input.revision)
-      throw new ContentError("تغير التصنيف. أعد تحميله أولًا.", 409);
+      throw new ContentError("تغيّر المحتوى. أعد تحميله أولًا.", 409);
     const current =
       pickLocaleSlug(
         text(row.slug),
         rows(row.translations) as { locale: string; slug?: string | null }[],
         locale,
       ) || "";
-    if (current === slug) return documentFor("categories", row);
-    if (locale !== "ar" && !hasText(valuesFor("categories", row, locale).name))
+    if (current === slug) return documentFor(kind, row);
+    if (locale !== "ar" && !hasText(valuesFor(kind, row, locale)[titleKey]))
       throw new ContentError("احفظ عنوان هذه اللغة قبل تخصيص رابطها");
-    const collision = await tx.model("category").findFirst({
+    const collision = await tx.model(config.model).findFirst({
       where: {
         id: { not: input.id },
         OR: [
@@ -513,7 +527,7 @@ export async function changeCategorySlug(
       },
     });
     if (collision)
-      throw new ContentError("هذا الرابط مستخدم أو محفوظ لتصنيف آخر", 409);
+      throw new ContentError("هذا الرابط مستخدم أو محفوظ لمحتوى آخر", 409);
     const previous = Array.isArray(row.previousSlugs)
       ? row.previousSlugs.filter((v): v is string => typeof v === "string")
       : [];
@@ -528,29 +542,29 @@ export async function changeCategorySlug(
         actor: input.actor,
       },
     ];
-    await tx.model("category").update({
+    await tx.model(config.model).update({
       where: { id: input.id },
       data: {
         ...(locale === "ar" ? { slug } : {}),
+        // The slug just vacated is kept so its links keep resolving; the one
+        // being adopted is dropped from the list, or the document would both
+        // claim it and redirect away from it.
         previousSlugs: [...new Set(previous)].filter((v) => v !== slug),
         slugChanges: history,
         editorVersion: randomUUID(),
       },
     });
     if (locale !== "ar")
-      await tx.model("categoryTranslation").upsert({
-        where: { categoryId_locale: { categoryId: input.id, locale } },
+      await tx.model(config.translationModel).upsert({
+        where: { [`${config.parentKey}_locale`]: { [config.parentKey]: input.id, locale } },
         create: {
-          categoryId: input.id,
+          [config.parentKey]: input.id,
           locale,
-          name: valuesFor("categories", row, locale).name,
+          [titleKey]: valuesFor(kind, row, locale)[titleKey],
           slug,
         },
         update: { slug },
       });
-    return documentFor(
-      "categories",
-      await readContent(tx, "categories", input.id),
-    );
+    return documentFor(kind, await readContent(tx, kind, input.id));
   });
 }

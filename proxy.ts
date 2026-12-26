@@ -6,7 +6,7 @@ import {
   ALLOWED_URL_CURRENCIES,
   normalizeCurrencyParamToCookie,
 } from '@/lib/currency-link';
-import { currencyForCountry } from '@/lib/geo/country-to-currency';
+import { localeFromPathname, startingCurrency } from '@/lib/currency/starting-currency';
 import { localeForCountry } from '@/lib/geo/country-to-locale';
 import { SUPPORTED_LOCALES, DEFAULT_LOCALE } from '@/lib/ported-systems/locales';
 
@@ -66,12 +66,15 @@ function localizedResponse(req: NextRequest) {
   // cookie, pick a currency based on the visitor's country from edge headers.
   // Never overrides an explicit choice (cookie already set or URL param given).
   if (!normalized && !req.cookies.get('currency')) {
+    // The language first, then the country. Reading in Turkish means the lira
+    // and reading in Arabic means the dollar, whatever address the request
+    // came from — this association's Arabic readers are mostly abroad, and its
+    // own country is Turkey, so geo alone put every Arabic visitor on the lira.
+    // Every other language still gets the country's currency, as it always has.
     const country = countryFromHeaders(req);
-    const geoCurrency = currencyForCountry(country);
-    if (geoCurrency) {
-      normalized = geoCurrency;
-      req.cookies.set('currency', normalized);
-    }
+    const chosen = startingCurrency(localeFromPathname(pathname), country);
+    normalized = chosen;
+    req.cookies.set('currency', normalized);
   }
 
   const response = intl(req) ?? NextResponse.next();

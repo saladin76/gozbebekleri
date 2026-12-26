@@ -10,7 +10,11 @@ import {
 } from "@/lib/currency-link";
 import { PUBLIC_CURRENCY_OPTIONS, SUPPORTED_CURRENCY_OPTIONS } from "@/lib/supported-currencies";
 import { countryWouldDecide, startingCurrency } from "@/lib/currency/starting-currency";
-import { AUTO_CURRENCY_COOKIE, CURRENCY_COOKIE_UPDATED_EVENT } from "@/components/CurrencyFromUrlSync";
+import {
+  CURRENCY_COOKIE_UPDATED_EVENT,
+  currencyWasSetBySite,
+  markCurrencySetBySite,
+} from "@/components/CurrencyFromUrlSync";
 
 export const DEFAULT_CURRENCY_CODE = "DEFAULT";
 
@@ -27,13 +31,7 @@ type CurrencySelectorProps = {
   onDark?: boolean;
 };
 
-/**
- * Set by us rather than by the visitor. While this is present the starting
- * currency follows the language, so somebody who switches the site to Turkish
- * without ever opening this menu moves to the lira with it. The moment they
- * pick a currency themselves it is removed and their choice is final.
- */
-const AUTO_COOKIE = AUTO_CURRENCY_COOKIE;
+
 
 function CurrencySelectorInner({
   showDefaultCurrencyOption = false,
@@ -58,7 +56,9 @@ function CurrencySelectorInner({
 
   const adoptStartingCurrency = useCallback((next: string, previous?: string) => {
     Cookies.set("currency", next, { expires: 365 });
-    Cookies.set(AUTO_COOKIE, "1", { expires: 365 });
+    // Ours, not theirs: while this holds, the starting currency keeps following
+    // the language, so switching the site to Turkish moves it to the lira too.
+    markCurrencySetBySite(true);
     setSelectedCurrency(next);
     if (previous && previous !== next) {
       // Prices on screen were drawn in the old currency; tell them to redraw
@@ -84,7 +84,7 @@ function CurrencySelectorInner({
         .then((data) => {
           const next = startingCurrency(localeFromPath, data?.country_code);
           if (next === current) return;
-          if (Cookies.get(AUTO_COOKIE) !== "1") return;
+          if (!currencyWasSetBySite()) return;
           adoptStartingCurrency(next, current);
         })
         .catch(() => {
@@ -103,7 +103,7 @@ function CurrencySelectorInner({
         // One who picked a currency has no auto marker and is left alone —
         // including everyone from before this existed, whose cookie predates
         // the marker and must not be overwritten on their next visit.
-        const weSetIt = Cookies.get(AUTO_COOKIE) === "1";
+        const weSetIt = currencyWasSetBySite();
         if (neverChosen || (weSetIt && saved !== fromLanguage)) {
           adoptStartingCurrency(fromLanguage, saved);
           // English, French and the rest name no currency of their own, so for
@@ -132,7 +132,7 @@ function CurrencySelectorInner({
       }
       Cookies.set("currency", normalized, { expires: 365 });
       // A link that names a currency is a choice as much as the menu is.
-      Cookies.remove(AUTO_COOKIE);
+      markCurrencySetBySite(false);
       setSelectedCurrency(normalized);
       return;
     }
@@ -202,7 +202,7 @@ function CurrencySelectorInner({
     setSelectedCurrency(code);
     Cookies.set("currency", code, { expires: 365 });
     // Theirs now, so the language stops deciding it.
-    Cookies.remove(AUTO_COOKIE);
+    markCurrencySetBySite(false);
     setOpen(false);
     window.location.reload();
   };

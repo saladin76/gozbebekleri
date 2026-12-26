@@ -558,7 +558,7 @@
     "sharesLabel": "أسهم",
     "sharesCountLabel": "{count, plural, one {سهم واحد} two {سهمان} few {# أسهم} many {# سهمًا} other {# سهم}}",
     "sharesEachCosts": "كل سهم {amount}",
-    "sharesCompleted": "اكتمل {done, plural, one {سهم واحد} two {سهمان} few {# أسهم} many {# سهمًا} other {# سهم}} من {total}",
+    "sharesCompleted": "اكتمل {done, plural, one {سهم واحد} two {سهمان} few {# أسهم} many {# سهمًا} other {# سهم}} من {total, number}",
     "sharesPickLabel": "اختر مساهمتك",
     "sharesYourShare": "مساهمتك",
     "sharesOtherCount": "عدد آخر",
@@ -642,7 +642,10 @@
     "sslSecurePayment": "تشفير SSL 256-بت · دفع آمن",
     "stripeMinDonation": "الحد الأدنى للتبرع: {amount} {currency}",
     "certificateNoteTitle": "احصل على شهادة تبرعك ✨",
-    "certificateNoteBody": "أدخل بريدك الإلكتروني الصحيح حتى نتمكن من إرسال شهادة التبرع الرسمية والإيصال إليك."
+    "certificateNoteBody": "أدخل بريدك الإلكتروني الصحيح حتى نتمكن من إرسال شهادة التبرع الرسمية والإيصال إليك.",
+    "sharesCompletedCustom": "اكتمل {done, number} من {total, number} {unit}",
+    "sharesEachCostsCustom": "كل {unit} {amount}",
+    "sharesCountCustom": "{count, number} {unit}"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "لم يتأكد نجاح الدفع بعد",

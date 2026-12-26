@@ -926,9 +926,18 @@ const DonationDialog = ({
             </div>
             {donationType === "ONE_TIME" && campaignId && !openGoal && showShareProgress && (
               <div className="space-y-2">
-                <p className="text-sm text-center text-gray-700">
-                  {t("sharesCompleted", { done: doneShares, total: totalShares })}
-                </p>
+                {(() => {
+                  // The campaign's own word, when it has one: this line said "سهمًا" while the
+                  // picker below said "ربطة خبز" — two words for one thing on one screen.
+                  const unit = resolveShareUnit(shareLabels ?? null, locale, totalShares);
+                  return (
+                    <p className="text-sm text-center text-gray-700">
+                      {unit
+                        ? t("sharesCompletedCustom", { done: doneShares, total: totalShares, unit })
+                        : t("sharesCompleted", { done: doneShares, total: totalShares })}
+                    </p>
+                  );
+                })()}
                 {/* The donor's own pick previewed on the bar, lighter than what is
                     already funded, so the effect is visible before paying. */}
                 <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden flex">
@@ -969,7 +978,6 @@ const DonationDialog = ({
                 (() => {
                   const sharePriceInCurrency = getSharePriceInCurrency();
                   const customPlural = resolveSharePlural(shareLabels ?? null, locale);
-                  const unitForCount = resolveShareUnit(shareLabels ?? null, locale, shareCount);
                   // A quick-pick is a number of shares, but it used to be labelled with
                   // money alone — so "11,000 TRY" was two shares and nothing said so, and
                   // the donor had to divide by the share price to know what they were
@@ -981,14 +989,25 @@ const DonationDialog = ({
                   // for Arabic means سهم / سهمان / أسهم / سهمًا rather than a flat plural.
                   const countLabel = (count: number) => {
                     const custom = resolveShareUnit(shareLabels ?? null, locale, count);
-                    return custom ? `${count} ${custom}` : t("sharesCountLabel", { count });
+                    if (!custom) return t("sharesCountLabel", { count });
+                    // "ربطة خبز" alone at one. A numeral before a singular noun reads
+                    // like a quantity field, not a sentence, and the association's own
+                    // singular already says "one".
+                    // Through t() so the numeral is formatted by the same path as every
+                    // other number on the page; toLocaleString would give Arabic-Indic
+                    // digits in some browsers and Western ones here.
+                    return count === 1 ? custom : t("sharesCountCustom", { count, unit: custom });
                   };
                   return (
                 <>
                   <p className="text-sm text-center text-gray-600">
-                    {t("sharesEachCosts", {
-                      amount: `${formatCheckoutAmount(sharePriceInCurrency)} ${getCurrency()}`,
-                    })}
+                    {(() => {
+                      const amount = `${formatCheckoutAmount(sharePriceInCurrency)} ${getCurrency()}`;
+                      const one = resolveShareUnit(shareLabels ?? null, locale, 1);
+                      return one
+                        ? t("sharesEachCostsCustom", { unit: one, amount })
+                        : t("sharesEachCosts", { amount });
+                    })()}
                   </p>
                   <p className="text-xs text-center text-gray-500">
                     {customPlural ? t("sharesPickHintCustom", { unit: customPlural }) : t("sharesPickLabel")}
@@ -1048,14 +1067,19 @@ const DonationDialog = ({
                   <p className="text-center text-sm text-gray-700">
                     {t("sharesYourShare")}:{" "}
                     <span className="font-semibold">
-                      {unitForCount ? `${shareCount} ${unitForCount}` : countLabel(shareCount)}
+                      {countLabel(shareCount)}
                     </span>
-                    {showShareProgress && (
-                      <>
-                        {" — "}
-                        {t("sharesProjectReaches", { percent: Math.round(shareProgressAfter) })}
-                      </>
-                    )}
+                    {/* On a 33,000-share campaign one share moves nothing, and
+                        "يصل المشروع إلى 24%" beside it would credit the donor with a
+                        figure the project had already reached. The clause appears only
+                        when their choice changes the number on screen. */}
+                    {showShareProgress &&
+                      Math.round(shareProgressAfter) > Math.round(shareProgressNow) && (
+                        <>
+                          {" — "}
+                          {t("sharesProjectReaches", { percent: Math.round(shareProgressAfter) })}
+                        </>
+                      )}
                   </p>
                   <p className="text-center text-base font-semibold text-[#025EB8]">
                     {t("donationTotal")}: <span dir="ltr">{formatCheckoutAmount(donationAmount)} {getCurrency()}</span>

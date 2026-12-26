@@ -558,7 +558,7 @@
     "sharesLabel": "shares",
     "sharesCountLabel": "{count, plural, one {1 share} other {# shares}}",
     "sharesEachCosts": "Each share {amount}",
-    "sharesCompleted": "{done, plural, one {1 share} other {# shares}} of {total} funded",
+    "sharesCompleted": "{done, plural, one {1 share} other {# shares}} of {total, number} funded",
     "sharesPickLabel": "Choose your contribution",
     "sharesYourShare": "Your contribution",
     "sharesOtherCount": "Another number",
@@ -642,7 +642,10 @@
     "sslSecurePayment": "256-bit SSL encrypted · Secure payment",
     "stripeMinDonation": "Minimum donation: {amount} {currency}",
     "certificateNoteTitle": "Get your donation certificate ✨",
-    "certificateNoteBody": "Add your real email address so we can send you the official donation certificate and receipt."
+    "certificateNoteBody": "Add your real email address so we can send you the official donation certificate and receipt.",
+    "sharesCompletedCustom": "{done, number} of {total, number} {unit} funded",
+    "sharesEachCostsCustom": "Each {unit} costs {amount}",
+    "sharesCountCustom": "{count, number} {unit}"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Payment is not confirmed yet",

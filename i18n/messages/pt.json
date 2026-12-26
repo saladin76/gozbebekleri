@@ -558,7 +558,7 @@
     "sharesLabel": "cotas",
     "sharesCountLabel": "{count, plural, one {# cota} other {# cotas}}",
     "sharesEachCosts": "Cada cota {amount}",
-    "sharesCompleted": "{done, plural, one {# cota} other {# cotas}} de {total} financiadas",
+    "sharesCompleted": "{done, plural, one {# cota} other {# cotas}} de {total, number} financiadas",
     "sharesPickLabel": "Escolha a sua contribuição",
     "sharesYourShare": "A sua contribuição",
     "sharesOtherCount": "Outro número",
@@ -642,7 +642,10 @@
     "sslSecurePayment": "Criptografia SSL de 256 bits · Pagamento seguro",
     "stripeMinDonation": "Doação mínima: {amount} {currency}",
     "certificateNoteTitle": "Receba seu certificado de doação ✨",
-    "certificateNoteBody": "Informe seu e-mail real para que possamos enviar o certificado oficial de doação e o recibo."
+    "certificateNoteBody": "Informe seu e-mail real para que possamos enviar o certificado oficial de doação e o recibo.",
+    "sharesCompletedCustom": "{done, number} de {total, number} {unit} financiados",
+    "sharesEachCostsCustom": "Cada {unit} custa {amount}",
+    "sharesCountCustom": "{count, number} {unit}"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "O pagamento ainda não está confirmado",

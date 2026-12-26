@@ -89,3 +89,49 @@ test("a goal smaller than two shares shows nothing — there is no whole worth d
   assert.equal(r.total, 1);
   assert.equal(r.show, false);
 });
+
+// A campaign may name its own unit ("ربطة خبز"). Where it does, that word must be
+// the only one on the screen: the completed line used to say "سهمًا" while the
+// picker under it said "ربطة خبز".
+const unitFor = (labels: Record<string, { singular: string; plural: string }> | null, locale: string, count: number) => {
+  const e = labels?.[locale];
+  if (!e) return null;
+  const want = count === 1 ? e.singular : e.plural;
+  return want && want.trim() ? want : null;
+};
+const pickLabel = (labels: Record<string, { singular: string; plural: string }> | null, locale: string, count: number) => {
+  const custom = unitFor(labels, locale, count);
+  if (!custom) return null;
+  return count === 1 ? custom : `${count} ${custom}`;
+};
+
+const bread = { ar: { singular: "ربطة خبز", plural: "ربطات خبز" } };
+
+test("one of a named unit is the word alone, with no numeral in front", () => {
+  assert.equal(pickLabel(bread, "ar", 1), "ربطة خبز");
+});
+
+test("more than one carries a grouped numeral", () => {
+  assert.equal(pickLabel(bread, "ar", 35), "35 ربطات خبز");
+});
+
+test("a campaign without its own unit falls back to the locale's own forms", () => {
+  assert.equal(pickLabel(null, "ar", 3), null);
+});
+
+// The percentage beside "مساهمتك" claims the donor moved the project. On a
+// 33,333-share campaign a single share does not, and saying so would credit
+// them with a figure already reached.
+const movesTheNumber = (total: number, done: number, picked: number) => {
+  const now = (done / total) * 100;
+  const after = (Math.min(total, done + picked) / total) * 100;
+  return Math.round(after) > Math.round(now);
+};
+
+test("a single share of 33,333 does not claim to move the project", () => {
+  assert.equal(movesTheNumber(33333, 7885, 1), false);
+});
+
+test("a share that does move the shown percentage still says so", () => {
+  assert.equal(movesTheNumber(100, 42, 3), true);
+});

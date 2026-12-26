@@ -9,6 +9,7 @@ import {
   normalizeCurrencyParamToCookie,
 } from "@/lib/currency-link";
 import { PUBLIC_CURRENCY_OPTIONS, SUPPORTED_CURRENCY_OPTIONS } from "@/lib/supported-currencies";
+import { currencyForCountry } from "@/lib/currency/country-default";
 import { CURRENCY_COOKIE_UPDATED_EVENT } from "@/components/CurrencyFromUrlSync";
 
 export const DEFAULT_CURRENCY_CODE = "DEFAULT";
@@ -42,12 +43,46 @@ function CurrencySelectorInner({
     ? currencies
     : currencies.filter((c) => c.code !== DEFAULT_CURRENCY_CODE);
 
+  /**
+   * Move a brand-new visitor onto their country's currency, once.
+   *
+   * Only when nothing has been chosen before: a stored choice, and a
+   * `?currency=` link, both win over this and are handled above. The lookup is
+   * the site's own endpoint, so the visitor's address never leaves our servers.
+   */
+  const startedFromCountry = useRef(false);
+  const startFromCountry = useCallback(() => {
+    if (startedFromCountry.current) return;
+    startedFromCountry.current = true;
+    fetch("/api/geo/client")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const next = currencyForCountry(data?.country_code);
+        // Re-read the cookie: the visitor may have picked a currency while this
+        // request was in flight, and their choice is not ours to overwrite.
+        if (!next || (Cookies.get("currency") || "USD") !== "USD") return;
+        Cookies.set("currency", next, { expires: 365 });
+        setSelectedCurrency(next);
+        window.dispatchEvent(
+          new CustomEvent(CURRENCY_COOKIE_UPDATED_EVENT, { detail: { code: next } })
+        );
+      })
+      .catch(() => {
+        // No country, no change: the dollar already written stands.
+      });
+  }, []);
+
   const applyCookieToUi = useCallback(
     (saved: string | undefined) => {
       if (!showDefaultCurrencyOption) {
         if (!saved || saved === DEFAULT_CURRENCY_CODE) {
           Cookies.set("currency", "USD", { expires: 365 });
           setSelectedCurrency("USD");
+          // A first-time visitor has just been put on the dollar. Ask where
+          // they are, and move them to their own currency if we start one
+          // there. The cookie is written now rather than left unset so every
+          // other reader has a currency to work with meanwhile.
+          startFromCountry();
           return;
         }
         setSelectedCurrency(saved);
@@ -55,7 +90,7 @@ function CurrencySelectorInner({
       }
       setSelectedCurrency(saved || DEFAULT_CURRENCY_CODE);
     },
-    [showDefaultCurrencyOption]
+    [showDefaultCurrencyOption, startFromCountry]
   );
 
   /** URL param wins; then cookie. Keeps selector in sync on client navigations (?currency=). */

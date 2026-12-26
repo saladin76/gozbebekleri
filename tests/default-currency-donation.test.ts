@@ -60,3 +60,25 @@ test("a currency that is genuinely unsupported is still refused", () => {
   assert.deepEqual(validateCurrency("XYZ"), { error: "Unsupported currency" });
   assert.deepEqual(validateCurrency(""), { error: "Unsupported currency" });
 });
+
+// The cart checkout posts to /api/cart/payment, a different route that never ran the
+// currency validation — so it accepted "DEFAULT" and stored it on the donation. The
+// row then went to a gateway with a currency that does not exist: Stripe was handed
+// "default", and the lira conversion threw because no DEFAULT rate exists.
+import { convertAmountInCurrencyToTry } from "../lib/exchange/rates-service";
+
+const RATES = { USD: 1, TRY: 51.39, EUR: 0.93 };
+
+test("the lira conversion resolves the pseudo-code instead of throwing", () => {
+  assert.equal(convertAmountInCurrencyToTry(100, "DEFAULT", RATES), 100 * 51.39);
+  assert.equal(convertAmountInCurrencyToTry(100, "", RATES), 100 * 51.39);
+});
+
+test("a real currency still converts by its own rate, and lira passes through", () => {
+  assert.equal(convertAmountInCurrencyToTry(100, "TRY", RATES), 100);
+  assert.equal(convertAmountInCurrencyToTry(93, "EUR", RATES), (93 / 0.93) * 51.39);
+});
+
+test("a currency with no rate still throws — the guard is not weakened", () => {
+  assert.throws(() => convertAmountInCurrencyToTry(100, "XYZ", RATES), /Missing USD-base rate/);
+});

@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const {
       items,
-      currency,
+      currency: rawCurrency,
       teamSupport = 0,
       coverFees = false,
       type = "ONE_TIME",
@@ -120,12 +120,21 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate required fields
-    if (!items?.length || !currency || !paymentMethod) {
+    if (!items?.length || !rawCurrency || !paymentMethod) {
       return NextResponse.json(
         { error: "Items, currency, and payment method are required" },
         { status: 400 }
       );
     }
+
+    // A visitor who never opened the currency menu still carries the selector's
+    // pseudo-code "DEFAULT" (components/CurrencySelector.tsx). This route only
+    // resolved it for the USD conversion and stored the raw value on the donation,
+    // so the row went to a gateway with a currency that does not exist: Stripe was
+    // handed "default", and the PayFor path throws outright because there is no
+    // DEFAULT rate to convert to lira. Either way the donation could only fail.
+    // Resolve it once, here, so the stored row is chargeable.
+    const currency = normalizeDonationCurrencyCode(rawCurrency);
 
     // Donation guard (observe-only in this release, Minber #237). Loaded lazily and fail-open, so a guard
     // problem can never stop a donation or affect payment processing.

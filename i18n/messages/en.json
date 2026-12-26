@@ -556,6 +556,7 @@
     "goal": "Goal",
     "sharePriceLabel": "Price per share:",
     "sharesLabel": "shares",
+    "sharesCountLabel": "{count, plural, one {1 share} other {# shares}}",
     "sharesPickHint": "Choose how many shares you want to give.",
     "sharesPickHintCustom": "Choose how many {unit} you want to give.",
     "donationTotal": "Donation total",

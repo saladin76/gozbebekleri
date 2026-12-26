@@ -556,6 +556,7 @@
     "goal": "Objetivo",
     "sharePriceLabel": "Precio por cuota:",
     "sharesLabel": "cuotas",
+    "sharesCountLabel": "{count, plural, one {# cuota} other {# cuotas}}",
     "sharesPickHint": "Elija cuántas cuotas desea donar.",
     "sharesPickHintCustom": "Elija cuántas {unit} desea donar.",
     "donationTotal": "Total de la donación",

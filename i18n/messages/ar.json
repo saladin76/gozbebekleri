@@ -556,6 +556,7 @@
     "goal": "الهدف",
     "sharePriceLabel": "سعر السهم الواحد:",
     "sharesLabel": "أسهم",
+    "sharesCountLabel": "{count, plural, one {سهم واحد} two {سهمان} few {# أسهم} many {# سهمًا} other {# سهم}}",
     "sharesPickHint": "اختر عدد الأسهم التي ترغب في التبرع بها.",
     "sharesPickHintCustom": "اختر عدد {unit} التي ترغب في التبرع بها.",
     "donationTotal": "إجمالي التبرع",

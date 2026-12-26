@@ -927,6 +927,19 @@ const DonationDialog = ({
                   const sharePriceInCurrency = getSharePriceInCurrency();
                   const customPlural = resolveSharePlural(shareLabels ?? null, locale);
                   const unitForCount = resolveShareUnit(shareLabels ?? null, locale, shareCount);
+                  // A quick-pick is a number of shares, but it used to be labelled with
+                  // money alone — so "11,000 TRY" was two shares and nothing said so, and
+                  // the donor had to divide by the share price to know what they were
+                  // choosing. The stepper counts shares, the buttons spoke in lira: two
+                  // units for one decision. Each button now carries both.
+                  //
+                  // A campaign may name its own unit ("tent" / "tents"), and then that
+                  // wording wins; otherwise the locale's own plural rules decide, which
+                  // for Arabic means سهم / سهمان / أسهم / سهمًا rather than a flat plural.
+                  const countLabel = (count: number) => {
+                    const custom = resolveShareUnit(shareLabels ?? null, locale, count);
+                    return custom ? `${count} ${custom}` : t("sharesCountLabel", { count });
+                  };
                   return (
                 <>
                   <p className="text-sm text-center text-gray-600">
@@ -947,9 +960,13 @@ const DonationDialog = ({
                     >
                       −
                     </Button>
-                    <div className="min-w-[5rem] text-center">
-                      <span className="text-xl sm:text-2xl font-bold text-gray-900">{shareCount}</span>
-                      <p className="text-xs text-gray-500">{unitForCount ?? t("sharesLabel")}</p>
+                    {/* The phrase, not a digit above a word: Arabic says "سهمان" for two,
+                        so a "2" over it states the number twice — and the old label was
+                        the plural whatever the count, which read as "1 أسهم". */}
+                    <div className="min-w-[7rem] text-center">
+                      <span className="text-xl sm:text-2xl font-bold text-gray-900">
+                        {unitForCount ? `${shareCount} ${unitForCount}` : countLabel(shareCount)}
+                      </span>
                     </div>
                     <Button
                       type="button"
@@ -974,7 +991,12 @@ const DonationDialog = ({
                         }
                       >
                         {c * sharePriceInCurrency > 0 ? (
-                          <span dir="ltr">{formatCheckoutAmount(c * sharePriceInCurrency)} {getCurrency()}</span>
+                          <span className="flex flex-col items-center leading-tight">
+                            <span className="font-semibold">{countLabel(c)}</span>
+                            <span dir="ltr" className="text-[11px] opacity-80">
+                              {formatCheckoutAmount(c * sharePriceInCurrency)} {getCurrency()}
+                            </span>
+                          </span>
                         ) : (
                           t("free")
                         )}

@@ -556,6 +556,7 @@
     "goal": "Meta",
     "sharePriceLabel": "Preço por cota:",
     "sharesLabel": "cotas",
+    "sharesCountLabel": "{count, plural, one {# cota} other {# cotas}}",
     "sharesPickHint": "Escolha quantas cotas deseja doar.",
     "sharesPickHintCustom": "Escolha quantas {unit} deseja doar.",
     "donationTotal": "Total da doação",

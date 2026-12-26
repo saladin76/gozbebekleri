@@ -556,6 +556,7 @@
     "goal": "Ziel",
     "sharePriceLabel": "Preis pro Anteil:",
     "sharesLabel": "Anteile",
+    "sharesCountLabel": "{count, plural, one {# Anteil} other {# Anteile}}",
     "sharesPickHint": "Wähle, wie viele Anteile du spenden möchtest.",
     "sharesPickHintCustom": "Wähle, wie viele {unit} du spenden möchtest.",
     "donationTotal": "Spendensumme",

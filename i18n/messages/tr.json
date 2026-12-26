@@ -556,6 +556,7 @@
     "goal": "Hedef",
     "sharePriceLabel": "Hisse başına fiyat:",
     "sharesLabel": "hisse",
+    "sharesCountLabel": "{count, plural, other {# hisse}}",
     "sharesPickHint": "Kaç hisse bağışlamak istediğinizi seçin",
     "sharesPickHintCustom": "Kaç {unit} bağışlamak istediğinizi seçin",
     "donationTotal": "Bağış toplamı",

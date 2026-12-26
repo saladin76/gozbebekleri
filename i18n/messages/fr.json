@@ -556,6 +556,7 @@
     "goal": "Objectif",
     "sharePriceLabel": "Prix par part :",
     "sharesLabel": "parts",
+    "sharesCountLabel": "{count, plural, one {# part} other {# parts}}",
     "sharesPickHint": "Choisissez le nombre de parts que vous souhaitez offrir.",
     "sharesPickHintCustom": "Choisissez le nombre de {unit} que vous souhaitez offrir.",
     "donationTotal": "Total du don",

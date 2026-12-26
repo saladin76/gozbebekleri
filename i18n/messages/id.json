@@ -556,6 +556,7 @@
     "goal": "Target",
     "sharePriceLabel": "Harga per paket:",
     "sharesLabel": "paket",
+    "sharesCountLabel": "{count, plural, other {# paket}}",
     "sharesPickHint": "Pilih berapa paket yang ingin Anda donasikan.",
     "sharesPickHintCustom": "Pilih berapa {unit} yang ingin Anda donasikan.",
     "donationTotal": "Total donasi",

@@ -79,12 +79,20 @@ test("only the selector writes the starting currency", () => {
   assert.equal(/Cookies\.set\(\s*"currency"\s*,\s*"[A-Z]{3}"/.test(sync), false);
 });
 
-test("both writers agree on the name of the marker", () => {
+test("whose choice the currency was is recorded in one place, not as a cookie", () => {
   const sync = readFileSync("components/CurrencyFromUrlSync.tsx", "utf8");
   const selector = readFileSync("components/CurrencySelector.tsx", "utf8");
-  assert.match(sync, /AUTO_CURRENCY_COOKIE = "currency_auto"/);
-  assert.match(selector, /AUTO_COOKIE = AUTO_CURRENCY_COOKIE/);
-  // A link that names a currency is a choice, so it must clear the marker too,
+  // It was a second cookie once. The currency cookie landed on production and
+  // this one did not, so the site read "the visitor chose this" from its
+  // absence and the Turkish site stayed on whatever currency it first saw.
+  assert.equal(/currency_auto/.test(sync + selector), false);
+  assert.match(sync, /CURRENCY_CHOSEN_BY_SITE_KEY = "currency:setBySite"/);
+  // Reading and writing it must never throw: Safari in private mode denies
+  // localStorage, and a currency menu is not worth taking the page down for.
+  assert.match(sync, /catch\s*\{/);
+  // A link that names a currency is a choice, so it must clear the mark too,
   // or the language would go on overriding what the donor was sent.
-  assert.match(sync, /Cookies\.remove\(AUTO_CURRENCY_COOKIE\)/);
+  assert.match(sync, /markCurrencySetBySite\(false\)/);
+  assert.match(selector, /markCurrencySetBySite\(true\)/);
+  assert.match(selector, /markCurrencySetBySite\(false\)/);
 });

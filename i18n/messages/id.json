@@ -645,7 +645,9 @@
     "certificateNoteBody": "Masukkan email asli Anda agar kami dapat mengirimkan sertifikat donasi resmi dan kuitansi kepada Anda.",
     "sharesCompletedCustom": "{done, number} dari {total, number} {unit} telah terpenuhi",
     "sharesEachCostsCustom": "Setiap {unit} seharga {amount}",
-    "sharesCountCustom": "{count, number} {unit}"
+    "sharesCountCustom": "{count, number} {unit}",
+    "sharesDecrease": "Kurangi",
+    "sharesIncrease": "Tambah"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Pembayaran belum dikonfirmasi",

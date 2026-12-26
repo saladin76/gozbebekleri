@@ -215,34 +215,46 @@ export default function ZakatPage({ destinations }: Props) {
   return (
     <div className={`${showcaseFontVars} relative overflow-x-clip bg-[#F9F9F9] pb-24 font-brand text-[#1F2842] lg:pb-0`}>
       {/* Hero: field photo dissolving into the background (brand template K) */}
-      <section className="relative border-t border-[#D9DEE6] xl:min-h-[640px]">
-        <div className="relative h-[300px] sm:h-[380px] xl:absolute xl:inset-y-0 xl:left-0 xl:h-auto xl:w-[56%] ltr:xl:left-auto ltr:xl:right-0">
+      <section className="relative border-t border-[#D9DEE6] xl:min-h-[700px]">
+        <div className="relative h-[340px] sm:h-[420px] xl:absolute xl:inset-y-0 xl:left-0 xl:h-auto xl:w-[60%] ltr:xl:left-auto ltr:xl:right-0">
           <Image
             src="/zakat/arrival.webp"
             alt=""
             fill
             priority
-            sizes="(min-width:1024px) 56vw, 100vw"
-            className="object-cover [mask-image:linear-gradient(to_bottom,#000_55%,transparent)] [object-position:30%_35%] xl:[mask-image:linear-gradient(to_left,transparent_0%,#000_45%)] ltr:xl:[mask-image:linear-gradient(to_right,transparent_0%,#000_45%)]"
+            sizes="(min-width:1024px) 60vw, 100vw"
+            // The fade runs further and in two steps rather than one. A single
+            // ramp ending at 45% left a visible seam down the middle of the
+            // hero, and the photo read as a panel pasted beside the words
+            // instead of the ground they stand on.
+            className="object-cover [mask-image:linear-gradient(to_bottom,#000_50%,rgba(0,0,0,.35)_80%,transparent)] [object-position:30%_35%] xl:[mask-image:linear-gradient(to_left,transparent_2%,rgba(0,0,0,.55)_34%,#000_66%)] ltr:xl:[mask-image:linear-gradient(to_right,transparent_2%,rgba(0,0,0,.55)_34%,#000_66%)]"
           />
-          <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-t from-[#F9F9F9] to-transparent to-30% xl:block" />
+          {/* Settles the photo into the page at top and bottom, so neither the
+              navbar nor the section below it meets a hard edge of tent canvas. */}
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#F9F9F9] via-transparent to-transparent to-45%" />
+          <div aria-hidden className="absolute inset-x-0 top-0 hidden h-28 bg-gradient-to-b from-[#F9F9F9] to-transparent xl:block" />
         </div>
         <StarPattern id="zk-hero" className="bottom-0 right-0 h-[220px] w-[300px]" />
-        <div className="relative mx-auto -mt-16 flex max-w-[1280px] flex-wrap items-center gap-10 px-4 pb-16 sm:px-7 xl:mt-0 lg:gap-12 lg:pb-20 xl:pt-[72px]">
+        <div className="relative mx-auto -mt-12 flex max-w-[1280px] flex-wrap items-center gap-10 px-4 pb-16 sm:px-7 xl:mt-0 lg:gap-14 lg:pb-20 xl:py-[96px]">
           <div className="relative flex min-w-0 flex-[1_1_480px] flex-col gap-6">
-            <h1 className="relative text-[44px] font-bold leading-[1.2] text-[#065EA4] sm:text-[58px] lg:text-[74px]">{t.rich("title", { or: orNoBrush, sub, br })}</h1>
+            {/* Tighter leading and a hair of negative tracking: at 70px the
+                default spacing let the two lines drift apart and the headline
+                stopped reading as one thought. */}
+            <h1 className="relative text-[42px] font-bold leading-[1.14] tracking-[-0.01em] text-[#065EA4] sm:text-[56px] lg:text-[70px]">{t.rich("title", { or: orNoBrush, sub, br })}</h1>
             <p className="relative m-0 max-w-[470px] text-base font-normal leading-[1.9] text-[#5B6475] sm:text-[19px]">{t("intro")}</p>
-            <div className="relative mt-1.5 grid grid-cols-3 gap-2.5 sm:flex sm:gap-0">
+            {/* A rule above the figures gives them a floor to sit on; they were
+                loose numerals hanging under the paragraph. */}
+            <div className="relative mt-3 grid grid-cols-3 gap-2.5 border-t border-[#D9DEE6] pt-6 sm:flex sm:gap-0">
               {[
                 [String(dests.length), t("stat1")],
                 ["2.5%", t("stat2")],
                 ["8", t("stat3")],
               ].map(([k, l], i) => (
                 <div key={l} className={i < 2 ? "sm:me-[34px] sm:border-e sm:border-[#D9DEE6] sm:pe-[34px]" : ""}>
-                  <b dir="ltr" className="block text-[30px] font-normal leading-[1.1] text-[#065EA4] sm:text-[42px]">
+                  <b dir="ltr" className="block text-[30px] font-bold leading-[1.1] text-[#065EA4] sm:text-[40px]">
                     {k}
                   </b>
-                  <div className="text-[13px] text-[#5B6475] sm:text-sm">{l}</div>
+                  <div className="mt-1 text-[13px] leading-snug text-[#5B6475] sm:text-sm">{l}</div>
                 </div>
               ))}
             </div>
@@ -250,9 +262,11 @@ export default function ZakatPage({ destinations }: Props) {
 
           <div
             ref={payRef}
-            className="relative flex min-w-0 flex-[0_1_470px] flex-col gap-5 overflow-hidden rounded-[30px] border border-[#D9DEE6] bg-white p-5 shadow-[0_50px_90px_-40px_rgba(7,67,140,.35)] sm:p-[34px]"
+            // A lighter, wider shadow. The old one was dark enough to look
+            // like a dropped layer rather than a card lifted off the page.
+            className="relative flex min-w-0 flex-[0_1_470px] flex-col gap-5 overflow-hidden rounded-[30px] border border-white/80 bg-white p-5 shadow-[0_2px_8px_-2px_rgba(7,67,140,.10),0_32px_64px_-28px_rgba(7,67,140,.28)] ring-1 ring-[#D9DEE6]/70 sm:p-[34px]"
           >
-            <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-[#065EA4]" />
+            <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[#065EA4] via-[#1E7FD0] to-[#065EA4] ltr:bg-gradient-to-r" />
             <b className="text-2xl font-bold text-[#065EA4]">{t("payTitle")}</b>
             <div className="flex flex-col gap-2.5">
               <span className="text-[13px] font-semibold text-[#5B6475]">{t("destination")}</span>

@@ -645,7 +645,9 @@
     "certificateNoteBody": "Gib deine echte E-Mail-Adresse an, damit wir dir die offizielle Spendenbescheinigung und Quittung des Vereins zusenden können.",
     "sharesCompletedCustom": "{done, number} von {total, number} {unit} finanziert",
     "sharesEachCostsCustom": "Jede {unit} kostet {amount}",
-    "sharesCountCustom": "{count, number} {unit}"
+    "sharesCountCustom": "{count, number} {unit}",
+    "sharesDecrease": "Verringern",
+    "sharesIncrease": "Erhöhen"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Die Zahlung ist noch nicht bestätigt",

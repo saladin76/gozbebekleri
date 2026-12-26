@@ -165,7 +165,10 @@ export default function RamadanPage({ cards, fitrah, sponsorship, iftar }: Props
             ) : (
               <div className="flex flex-col items-center gap-3">
                 <span className="text-sm text-white/70">{t("untilRamadan")}</span>
-                <div dir="ltr" className="grid grid-cols-4 gap-2 sm:gap-3">
+                {/* No forced direction: on the Arabic page the days belong on
+                    the right, where the reader starts. The figures are digits
+                    and read the same way round either way. */}
+                <div className="grid grid-cols-4 gap-2 sm:gap-3">
                   {([
                     [parts.days, t("days")],
                     [parts.hours, t("hours")],

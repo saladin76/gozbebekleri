@@ -47,12 +47,20 @@ export type SuggestedShareCountsSectionRef = {
 
 type Props = {
   initialConfig?: SuggestedShareCountsConfig | null;
+  /**
+   * Prices to start the table with when the project has none of its own yet,
+   * as { TRY: 5500 }. A new project used to be created with this table empty,
+   * so the association had to reopen the editor afterwards and add the lira by
+   * hand before the project priced correctly for Turkish donors. Seeded once,
+   * and editable or removable like any other row.
+   */
+  seedPrices?: Record<string, number> | null;
 };
 
 export const SuggestedShareCountsSection = forwardRef<
   SuggestedShareCountsSectionRef,
   Props
->(function SuggestedShareCountsSection({ initialConfig }, ref) {
+>(function SuggestedShareCountsSection({ initialConfig, seedPrices }, ref) {
   const [countsStr, setCountsStr] = useState(
     () => DEFAULT_SUGGESTED_SHARE_COUNTS.join(", ")
   );
@@ -72,7 +80,24 @@ export const SuggestedShareCountsSection = forwardRef<
         makePriceRow(currency, String(price))
       )
     );
+    setSeeded(false);
   }, [stableKey]);
+
+  // Seeding is for a table the editor has not touched. Once they have added,
+  // edited or cleared a row, a later change to the dollar price must not put
+  // one back underneath them.
+  const [seeded, setSeeded] = useState(false);
+  const [touched, setTouched] = useState(false);
+  const seedKey = useMemo(() => JSON.stringify(seedPrices ?? null), [seedPrices]);
+  useEffect(() => {
+    if (touched || seeded) return;
+    const entries = Object.entries(seedPrices ?? {}).filter(
+      ([code, price]) => code.trim() && Number.isFinite(price) && price > 0
+    );
+    if (!entries.length) return;
+    setPriceRows(entries.map(([code, price]) => makePriceRow(code, String(price))));
+    setSeeded(true);
+  }, [seedKey, touched, seeded, seedPrices]);
 
   useImperativeHandle(ref, () => ({
     getPayload: () => {
@@ -93,16 +118,21 @@ export const SuggestedShareCountsSection = forwardRef<
     },
   }));
 
-  const addPriceRow = () =>
+  const addPriceRow = () => {
+    setTouched(true);
     setPriceRows((prev) => [...prev, makePriceRow()]);
+  };
 
-  const removePriceRow = (id: string) =>
+  const removePriceRow = (id: string) => {
+    setTouched(true);
     setPriceRows((prev) => prev.filter((r) => r.id !== id));
+  };
 
   const updatePriceRow = (
     id: string,
     patch: Partial<Pick<PriceRow, "currency" | "priceStr">>
   ) => {
+    setTouched(true);
     setPriceRows((prev) =>
       prev.map((r) => (r.id === id ? { ...r, ...patch } : r))
     );
@@ -146,8 +176,15 @@ export const SuggestedShareCountsSection = forwardRef<
             بدون استثناءات، يُحوَّل سعر السهم بالدولار تلقائيًا لعملة المتبرع.
             أضف استثناءً لتحديد سعر ثابت لعملة بعينها.
           </p>
+
         ) : (
           <div className="space-y-3">
+            {seeded && !touched ? (
+              <p className="text-xs text-amber-700">
+                سعر الليرة محسوب من سعر السهم بالدولار بسعر الصرف المعتمد في
+                لوحة التحكم. عدّله أو احذفه إن أردت رقمًا آخر.
+              </p>
+            ) : null}
             {priceRows.map((row) => (
               <div
                 key={row.id}

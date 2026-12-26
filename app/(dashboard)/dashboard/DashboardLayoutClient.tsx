@@ -36,7 +36,6 @@ import { CommandPalette } from "./_shell/CommandPalette";
 import { DashboardTextTranslator } from "./_shell/DashboardTextTranslator";
 import { DashboardAutoEnhancements } from "./_components/DashboardAutoEnhancements";
 import { ProjectEditorSectionsEnhancer } from "./_components/ProjectEditorSectionsEnhancer";
-import { ProjectLocaleSlugEditor } from "./_components/ProjectLocaleSlugEditor";
 import { dt, parseDashLocale, setDashLocale } from "@/lib/dashboard/i18n";
 import { alertOnNewInboxMessages, inboxAlertsEnabled, setInboxTitleCount } from "@/lib/communication/inbox-alerts";
 
@@ -284,7 +283,6 @@ function DashboardContent({
       <DashboardAutoEnhancements />
       <ProjectEditorSectionsEnhancer />
       {/* Gozbebekleri: per-locale project slug editor. */}
-      <ProjectLocaleSlugEditor />
 
       {isSidebarOpen && (
         <div

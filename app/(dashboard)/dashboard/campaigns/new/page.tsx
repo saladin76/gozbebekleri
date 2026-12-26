@@ -1,7 +1,7 @@
 'use client';
 import ReactCountryFlag from 'react-country-flag';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -174,6 +174,29 @@ export default function NewCampaignPage() {
   const suggestedDonationsRef = useRef<SuggestedDonationsSectionRef>(null);
   const suggestedTeamSupportRef = useRef<SuggestedTeamSupportSectionRef>(null);
   const suggestedShareCountsRef = useRef<SuggestedShareCountsSectionRef>(null);
+  /**
+   * The lira price a new shares project should start with, from its dollar
+   * price at the rate the association keeps in the dashboard. Without it the
+   * project was created with no lira price at all, and somebody had to reopen
+   * the editor and add one before Turkish donors saw a round number.
+   */
+  const [tryPerUsd, setTryPerUsd] = useState<number | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/exchange/rates")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const rate = Number(data?.conversion_rates?.TRY);
+        if (Number.isFinite(rate) && rate > 0) setTryPerUsd(rate);
+      })
+      .catch(() => {
+        // No rate, no seed: the editor adds the price by hand as before.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const shareLabelsRef = useRef<ShareLabelsSectionRef>(null);
 
   const [descriptionAr, setDescriptionAr] = useState<string | null>(null);
@@ -246,6 +269,14 @@ export default function NewCampaignPage() {
       videoUrl_de: '',
     },
   });
+  const sharePriceUSDWatch = form.watch("sharePriceUSD");
+  const seedSharePrices = useMemo(() => {
+    const usd = Number(sharePriceUSDWatch);
+    if (!tryPerUsd || !Number.isFinite(usd) || usd <= 0) return null;
+    // To the nearest lira: a share is priced, not converted, and "5,500 ₺"
+    // reads as a price while "5,499.73 ₺" reads as arithmetic.
+    return { TRY: Math.round(usd * tryPerUsd) };
+  }, [sharePriceUSDWatch, tryPerUsd]);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -278,11 +309,15 @@ export default function NewCampaignPage() {
       setActiveTab('ar');
       return;
     }
-    if (isDescEmpty(descriptionEn)) {
-      toast.error('English description is required');
-      setActiveTab('en');
-      return;
-    }
+    // English is required by the API, and the association writes Arabic first.
+    // A script used to fill it in by switching to the English tab mid-click and
+    // typing the Arabic text into whichever editor happened to be on screen —
+    // which is why creating took two clicks and why text sometimes landed in
+    // another language's field. The copy belongs in the payload, not in the DOM.
+    const englishIsCopiedArabic =
+      !values.title_en?.trim() || isDescEmpty(descriptionEn);
+    const titleEn = values.title_en?.trim() || values.title;
+    const bodyEn = isDescEmpty(descriptionEn) ? descriptionAr : descriptionEn;
     setSaving(true);
     try {
       // ✅ Prepare request with translations
@@ -306,8 +341,8 @@ export default function NewCampaignPage() {
         // image/videoUrl per-locale are optional overrides — sent through whenever provided.
         translations: {
           en: {
-            title: values.title_en,
-            description: descriptionEn,
+            title: titleEn,
+            description: bodyEn,
             image: values.image_en || null,
             videoUrl: values.videoUrl_en || null,
           },
@@ -389,7 +424,11 @@ export default function NewCampaignPage() {
       };
 
       await axios.post('/api/campaigns', requestData);
-      toast.success('تم إنشاء المشروع بنجاح');
+      toast.success(
+        englishIsCopiedArabic
+          ? 'تم إنشاء المشروع. النص الإنجليزي نُسخ عن العربي ويحتاج ترجمة.'
+          : 'تم إنشاء المشروع بنجاح'
+      );
       router.push('/dashboard/campaigns');
     } catch (error) {
       console.error('Error creating campaign:', error);
@@ -709,7 +748,7 @@ const getTranslationStatus = () => {
               </TabsList>
 
               {/* Arabic Tab */}
-              <TabsContent value="ar" className="space-y-6">
+              <TabsContent forceMount value="ar" className="space-y-6 data-[state=inactive]:hidden">
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   
@@ -840,7 +879,7 @@ const getTranslationStatus = () => {
               </TabsContent>
 
               {/* English Tab — required */}
-              <TabsContent value="en" className="space-y-6">
+              <TabsContent forceMount value="en" className="space-y-6 data-[state=inactive]:hidden">
                 <Alert>
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription className='mt-[5px]'>
@@ -889,7 +928,7 @@ const getTranslationStatus = () => {
               </TabsContent>
 
               {/* French Tab */}
-              <TabsContent value="fr" className="space-y-6">
+              <TabsContent forceMount value="fr" className="space-y-6 data-[state=inactive]:hidden">
                 <Alert className='flex items-center'>
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription className='mt-[5px]'>
@@ -950,7 +989,7 @@ const getTranslationStatus = () => {
                 )}
               </TabsContent>
 
-              <TabsContent value="tr" className="space-y-6">
+              <TabsContent forceMount value="tr" className="space-y-6 data-[state=inactive]:hidden">
                 <FormField control={form.control} name="title_tr" render={({ field }) => (
                   <FormItem dir="rtl"><FormLabel>Kampanya Başlığı (Türkçe)</FormLabel><FormControl><Input {...field} placeholder="Türkçe kampanya başlığı" /></FormControl></FormItem>
                 )} />
@@ -971,7 +1010,7 @@ const getTranslationStatus = () => {
                   'ltr',
                 )}
               </TabsContent>
-              <TabsContent value="id" className="space-y-6">
+              <TabsContent forceMount value="id" className="space-y-6 data-[state=inactive]:hidden">
                 <FormField control={form.control} name="title_id" render={({ field }) => (
                   <FormItem dir="rtl"><FormLabel>Judul Kampanye (Indonesia)</FormLabel><FormControl><Input {...field} placeholder="Judul kampanye dalam Bahasa Indonesia" /></FormControl></FormItem>
                 )} />
@@ -992,7 +1031,7 @@ const getTranslationStatus = () => {
                   'ltr',
                 )}
               </TabsContent>
-              <TabsContent value="pt" className="space-y-6">
+              <TabsContent forceMount value="pt" className="space-y-6 data-[state=inactive]:hidden">
                 <FormField control={form.control} name="title_pt" render={({ field }) => (
                   <FormItem dir="rtl"><FormLabel>Título da Campanha (Português)</FormLabel><FormControl><Input {...field} placeholder="Título da campanha em português" /></FormControl></FormItem>
                 )} />
@@ -1013,7 +1052,7 @@ const getTranslationStatus = () => {
                   'ltr',
                 )}
               </TabsContent>
-              <TabsContent value="es" className="space-y-6">
+              <TabsContent forceMount value="es" className="space-y-6 data-[state=inactive]:hidden">
                 <FormField control={form.control} name="title_es" render={({ field }) => (
                   <FormItem dir="rtl"><FormLabel>Título de la Campaña (Español)</FormLabel><FormControl><Input {...field} placeholder="Título de la campaña en español" /></FormControl></FormItem>
                 )} />
@@ -1034,7 +1073,7 @@ const getTranslationStatus = () => {
                   'ltr',
                 )}
               </TabsContent>
-              <TabsContent value="de" className="space-y-6">
+              <TabsContent forceMount value="de" className="space-y-6 data-[state=inactive]:hidden">
                 <FormField control={form.control} name="title_de" render={({ field }) => (
                   <FormItem dir="rtl"><FormLabel>Kampagnentitel (Deutsch)</FormLabel><FormControl><Input {...field} placeholder="Kampagnentitel auf Deutsch" /></FormControl></FormItem>
                 )} />
@@ -1327,7 +1366,10 @@ const getTranslationStatus = () => {
             </div>
             {form.watch('fundraisingMode') === 'SHARES' && (
               <div className="mt-6 space-y-4">
-                <SuggestedShareCountsSection ref={suggestedShareCountsRef} />
+                <SuggestedShareCountsSection
+                  ref={suggestedShareCountsRef}
+                  seedPrices={seedSharePrices}
+                />
                 <ShareLabelsSection ref={shareLabelsRef} />
               </div>
             )}

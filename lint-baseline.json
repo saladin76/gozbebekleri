@@ -1,5 +1,5 @@
 {
-  "total": 363,
+  "total": 356,
   "errors": {
     "app/(dashboard)/dashboard/_components/BankTransfersUploadsPanel.tsx :: react-hooks/exhaustive-deps": 1,
     "app/(dashboard)/dashboard/_components/ContentLocalizationAuditCard.tsx :: @typescript-eslint/no-explicit-any": 1,
@@ -7,7 +7,6 @@
     "app/(dashboard)/dashboard/_components/ContentLocalizationPreviewDialog.tsx :: react-hooks/exhaustive-deps": 1,
     "app/(dashboard)/dashboard/_components/DashboardAutoEnhancements.tsx :: react-hooks/exhaustive-deps": 1,
     "app/(dashboard)/dashboard/_components/data-table.tsx :: @typescript-eslint/no-explicit-any": 2,
-    "app/(dashboard)/dashboard/_components/ProjectLocaleSlugEditor.tsx :: @typescript-eslint/no-explicit-any": 7,
     "app/(dashboard)/dashboard/_components/SeoTextImproverCard.tsx :: @typescript-eslint/no-explicit-any": 1,
     "app/(dashboard)/dashboard/_components/SmartSeoWorkbenchCard.tsx :: @typescript-eslint/no-explicit-any": 4,
     "app/(dashboard)/dashboard/_shell/DashboardSidebar.tsx :: @next/next/no-img-element": 2,

@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     const {
       items,
       categoryItems,
-      currency,
+      currency: rawCurrency,
       teamSupport = 0,
       coverFees = false,
       type = "ONE_TIME",
@@ -51,9 +51,15 @@ export async function POST(req: NextRequest) {
     if (!hasCampaignItems && !hasCategoryItems) {
       return NextResponse.json({ error: "items or categoryItems required" }, { status: 400 });
     }
-    if (!currency) {
+    if (!rawCurrency) {
       return NextResponse.json({ error: "currency required" }, { status: 400 });
     }
+
+    // See the note in app/api/donations/route.ts: a visitor who never opened the
+    // currency menu still carries the pseudo-code "DEFAULT", which is not a
+    // chargeable currency. Resolve it before it is validated, converted, or sent
+    // to Stripe as the charge currency below.
+    const currency = normalizeDonationCurrencyCode(rawCurrency);
 
     // Totals
     const campaignTotal = hasCampaignItems

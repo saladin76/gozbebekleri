@@ -85,8 +85,20 @@ const C = {
 const SANS = "var(--font-tajawal), Tajawal, Poppins, system-ui, sans-serif";
 /** Labels: small, upright, never shouted. */
 const LABEL: CSSProperties = { fontSize: 9.5, fontWeight: 800, color: C.muted };
-/** Anything Latin inside an Arabic sheet: a number, an address, an e-mail. */
-const LATIN: CSSProperties = { direction: "ltr", unicodeBidi: "isolate", textAlign: "start" };
+/**
+ * Anything Latin inside an Arabic sheet: a number, an address, an e-mail.
+ *
+ * `direction: ltr` is what keeps "+90 212 288 59 30" from being reordered, but
+ * it also redefines what "start" means for that element — so a Latin line in a
+ * right-to-left column used to align itself to the LEFT while the Arabic lines
+ * above it sat on the right. Inline runs are unaffected; a line of its own
+ * needs its alignment stated in the sheet's direction, which `latinLine` does.
+ */
+const LATIN: CSSProperties = { direction: "ltr", unicodeBidi: "isolate" };
+const latinLine = (dir: "rtl" | "ltr", align: "start" | "end" = "start"): CSSProperties => ({
+  ...LATIN,
+  textAlign: (align === "start") === (dir === "rtl") ? "right" : "left",
+});
 
 export default function ReceiptSheet(props: ReceiptSheetProps) {
   const { copy, org, lines, dir, assetBase = "" } = props;
@@ -104,79 +116,77 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
       }}
     >
       {/* ── Letterhead ───────────────────────────────────────────────────
-          The association on one side, the receipt's own number on the other.
-          Its block used to sit halfway down the sheet as one half of a
-          from/to pair, which read as a field rather than as whose document
-          this is. The logo keeps its own colours on white: the title band
-          below is blue, and a logo is not recoloured to suit a background. */}
-      <div className="rcp-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 14, padding: "18px 22px 14px" }}>
-        <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
+          One top zone, not three.
+
+          The sheet had a white letterhead, then a blue title band, then the
+          amount — three different signals saying "this is the top", stacked.
+          The title belongs with the letterhead: a document names itself where
+          it names its issuer. So one band carries the association on one side
+          and what the document is, its number and its date on the other, and
+          the ribbon below closes it.
+
+          The logo keeps its own colours on the paper: the title is set in
+          blue rather than reversed out of a blue bar, so nothing has to be
+          recoloured to sit on a background. */}
+      <div className="rcp-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 20, padding: "20px 22px 16px" }}>
+        <div style={{ display: "grid", gap: 4, minWidth: 0, flex: "1 1 260px" }}>
           {/* eslint-disable-next-line @next/next/no-img-element -- letterhead */}
-          <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ width: 164, maxWidth: "44cqw", height: "auto", marginBottom: 4 }} />
-          {org.orgLegalName.trim() ? <Line bold>{org.orgLegalName}</Line> : null}
-          {org.orgAddress.trim() ? <Line latin>{org.orgAddress}</Line> : null}
+          <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ width: 160, maxWidth: "42cqw", height: "auto", marginBottom: 4 }} />
+          {org.orgLegalName.trim() ? <Line bold dir={dir}>{org.orgLegalName}</Line> : null}
+          {org.orgAddress.trim() ? <Line latin dir={dir}>{org.orgAddress}</Line> : null}
           {org.taxOffice.trim() || org.taxNo.trim() ? (
-            <Line>
+            <Line dir={dir}>
               {org.taxOffice.trim() ? <>{copy.taxOfficeLabel}: <b style={{ ...LATIN, fontWeight: 800 }}>{org.taxOffice}</b></> : null}
               {org.taxOffice.trim() && org.taxNo.trim() ? " · " : null}
               {org.taxNo.trim() ? <>{copy.taxLabel}: <b style={{ ...LATIN, fontWeight: 800 }}>{org.taxNo}</b></> : null}
             </Line>
           ) : null}
-          {org.orgContact.trim() ? <Line latin>{org.orgContact}</Line> : null}
+          {org.orgContact.trim() ? <Line latin dir={dir}>{org.orgContact}</Line> : null}
         </div>
-        <div style={{ display: "grid", gap: 3, justifyItems: "end", textAlign: "end" }}>
-          <span style={LABEL}>{copy.receiptNoLabel}</span>
-          <b style={{ ...LATIN, textAlign: "end", fontSize: 16, fontWeight: 900, color: C.blue }}>{props.receiptNo}</b>
-        </div>
-      </div>
 
-      {/* ── Title band ─────────────────────────────────────────────────────
-          The band carries the title alone. The association's logo keeps its
-          own colours on white below it: on the band it would need the white
-          lockup, and a logo is not to be recoloured to suit a background. */}
-      <div className="rcp-mast" style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 10, padding: "14px 22px", background: C.blue, color: "#fff" }}>
-        <span style={{ fontSize: 18, fontWeight: 900, letterSpacing: "-.01em" }}>{copy.docTitle}</span>
-        {/* The Latin line names the document for a reader of either script.
-            On the Turkish page it would only repeat the title beside it. */}
-        {copy.docTitleLatin.trim() && copy.docTitleLatin.toLocaleLowerCase("tr") !== copy.docTitle.toLocaleLowerCase("tr") && !copy.docTitleLatin.toLocaleLowerCase("tr").startsWith(copy.docTitle.toLocaleLowerCase("tr")) ? (
-          <span style={{ ...LATIN, fontSize: 9.5, fontWeight: 700, color: "rgba(255,255,255,.78)" }}>{copy.docTitleLatin}</span>
-        ) : null}
+        <div style={{ display: "grid", gap: 10, justifyItems: "end", textAlign: "end", flex: "0 1 auto" }}>
+          <div style={{ display: "grid", gap: 2, justifyItems: "end" }}>
+            <span style={{ fontSize: 21, fontWeight: 900, lineHeight: 1.2, color: C.blue }}>{copy.docTitle}</span>
+            {copy.docTitleLatin.trim() && !copy.docTitleLatin.toLocaleLowerCase("tr").startsWith(copy.docTitle.toLocaleLowerCase("tr")) ? (
+              <span style={{ ...latinLine(dir, "end"), fontSize: 9.5, fontWeight: 700, color: C.muted }}>{copy.docTitleLatin}</span>
+            ) : null}
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "auto auto", columnGap: 10, rowGap: 4, alignItems: "baseline" }}>
+            <Fact label={copy.receiptNoLabel}><b style={{ ...LATIN, fontWeight: 900, color: C.ink }}>{props.receiptNo}</b></Fact>
+            <Fact label={copy.dateLabel}><span style={LATIN}>{props.issueDate}</span></Fact>
+          </div>
+        </div>
       </div>
       <div aria-hidden="true" style={logoRibbon(4)} />
 
-      {/* ── The amount, first ────────────────────────────────────────────── */}
-      <div className="rcp-amount" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 14, padding: "20px 22px 18px", borderBottom: `1px solid ${C.line}` }}>
+      {/* ── Who gave, and how much ───────────────────────────────────────
+          One line answers the receipt's question. The donor sat in a band of
+          his own with two short lines in it, and the amount in another band
+          beside four stacked facts; the two halves of the same fact were two
+          strips apart. */}
+      <div className="rcp-core" style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "end", gap: 18, padding: "18px 22px", borderBottom: `1px solid ${C.line}` }}>
         <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
-          <span style={LABEL}>{copy.totalLabel}</span>
-          <b style={{ ...LATIN, fontSize: "clamp(30px,6cqw,44px)", fontWeight: 900, lineHeight: 1.05, color: C.total }}>{props.totalAmount}</b>
-          {props.amountInWords ? (
-            <span style={{ fontSize: 11, fontWeight: 700, color: C.muted }}>{copy.wordsLabel} {props.amountInWords}</span>
+          <span style={LABEL}>{copy.donorLabel}</span>
+          <b style={{ fontSize: 15, fontWeight: 900, overflowWrap: "anywhere" }}>{props.donorName}</b>
+          {props.donorContact.trim() ? (
+            <span style={{ ...latinLine(dir), fontSize: 10.5, color: C.muted, overflowWrap: "anywhere" }}>{props.donorContact}</span>
           ) : null}
         </div>
-        <div className="rcp-facts" style={{ display: "grid", gridTemplateColumns: "auto auto", columnGap: 12, rowGap: 7, alignItems: "baseline", textAlign: "start" }}>
-          <Fact label={copy.statusLabel}>
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 900, color: C.paid }}>
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 7" /></svg>
+        <div style={{ display: "grid", gap: 4, justifyItems: "end", textAlign: "end" }}>
+          <span style={LABEL}>{copy.totalLabel}</span>
+          <b style={{ ...latinLine(dir, "end"), fontSize: "clamp(28px,5.4cqw,40px)", fontWeight: 900, lineHeight: 1.05, color: C.total }}>{props.totalAmount}</b>
+          <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 8, fontSize: 11.5, fontWeight: 700, color: C.muted }}>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontWeight: 900, color: C.paid }}>
+              <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 7" /></svg>
               {props.payStatus}
             </span>
-          </Fact>
-          <Fact label={copy.dateLabel}><span style={LATIN}>{props.issueDate}</span></Fact>
-          <Fact label={copy.methodLabel}>{props.payMethod}</Fact>
-          {/* The receipt number is in the letterhead, opposite the association.
-              Printed here as well it appeared twice on one sheet, which reads
-              as a mistake rather than as a cross-reference. */}
+            <span aria-hidden="true">·</span>
+            {props.payMethod}
+          </span>
+          {props.amountInWords ? (
+            <span style={{ fontSize: 10.5, fontWeight: 700, color: C.muted }}>{copy.wordsLabel} {props.amountInWords}</span>
+          ) : null}
         </div>
-      </div>
-
-      {/* ── The donor ────────────────────────────────────────────────────
-          This was a from/to pair: the association's block — its logo, its
-          registered name, its address and its registration — beside the
-          donor's. The association's side was removed at the owner's request,
-          so what is left is the donor, across the sheet. */}
-      <div style={{ display: "grid", gap: 4, padding: "14px 22px", minWidth: 0, borderBottom: `1px solid ${C.line}` }}>
-        <span style={LABEL}>{copy.donorLabel}</span>
-        <Line bold>{props.donorName}</Line>
-        {props.donorContact.trim() ? <Line latin>{props.donorContact}</Line> : null}
       </div>
 
       {/* ── What was given ───────────────────────────────────────────────── */}
@@ -214,18 +224,28 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
         ) : null}
       </div>
 
-      {/* ── Authentication ───────────────────────────────────────────────── */}
-      <div className="rcp-auth" style={{ display: "grid", gridTemplateColumns: "auto 1fr", alignItems: "end", gap: 18, padding: "18px 22px 14px" }}>
-        <div style={{ display: "grid", gap: 3, padding: "7px 12px", border: `1px solid ${C.line}`, background: C.wash }}>
-          <span style={LABEL}>{copy.verifyLabel}</span>
-          <b style={{ ...LATIN, fontSize: 13, fontWeight: 900, letterSpacing: ".06em" }}>{props.verifyCode}</b>
+      {/* ── Who signs, and how to check it ───────────────────────────────
+          The verification code and the signature answer one question — is
+          this receipt genuine — and sat in two strips with a separate legal
+          foot under them. One zone: what the sheet has to say on one side,
+          who issued it on the other. */}
+      <div className="rcp-close" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "end", gap: 20, padding: "18px 22px 14px" }}>
+        <div style={{ display: "grid", gap: 6, minWidth: 0, alignContent: "end" }}>
+          <span style={{ display: "inline-flex", alignItems: "baseline", gap: 7, justifySelf: "start" }}>
+            <span style={LABEL}>{copy.verifyLabel}</span>
+            <b style={{ ...LATIN, fontSize: 12.5, fontWeight: 900, letterSpacing: ".06em" }}>{props.verifyCode}</b>
+          </span>
+          {copy.legalNote.trim() ? <span style={{ fontSize: 10, lineHeight: 1.75, color: C.muted }}>{copy.legalNote}</span> : null}
+          {props.pairNote.trim() ? <span style={{ fontSize: 9.5, fontWeight: 700, color: C.muted }}>{props.pairNote}</span> : null}
+          <span style={{ ...latinLine(dir), fontSize: 9.5, fontWeight: 800, color: C.muted }}>{props.copyOf}</span>
         </div>
+
         {/* One signing slot. There were two — a general manager and a
             responsible accountant — and neither carried a name, so the receipt
             went out with two blank rules and no one identified on it. */}
-        <div style={{ display: "grid", gap: 6, justifyItems: "center" }}>
-          <span aria-hidden="true" style={{ height: 26 }} />
-          <span style={{ width: "88%", borderBottom: `1px solid ${C.line}` }} />
+        <div style={{ display: "grid", gap: 5, justifyItems: "center", minWidth: 190 }}>
+          <span aria-hidden="true" style={{ height: 30 }} />
+          <span style={{ width: "100%", borderBottom: `1px solid ${C.line}` }} />
           {copy.signatoryName.trim() ? (
             <span style={{ fontSize: 12, fontWeight: 900 }}>{copy.signatoryName}</span>
           ) : null}
@@ -233,15 +253,6 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
             <span style={{ fontSize: 10.5, fontWeight: 700, color: C.muted }}>{copy.signatureLabel}</span>
           ) : null}
         </div>
-      </div>
-
-      {/* ── Foot ─────────────────────────────────────────────────────────── */}
-      <div className="rcp-foot" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto", alignItems: "center", gap: 12, padding: "10px 22px 12px", borderTop: `1px solid ${C.lineSoft}` }}>
-        <div style={{ display: "grid", gap: 3, minWidth: 0 }}>
-          {copy.legalNote.trim() ? <span style={{ fontSize: 10, lineHeight: 1.75, color: C.muted }}>{copy.legalNote}</span> : null}
-          {props.pairNote.trim() ? <span style={{ fontSize: 9.5, fontWeight: 700, color: C.muted }}>{props.pairNote}</span> : null}
-        </div>
-        <span style={{ ...LATIN, justifySelf: "end", fontSize: 9.5, fontWeight: 800, color: C.muted, whiteSpace: "nowrap" }}>{props.copyOf}</span>
       </div>
 
       <div aria-hidden="true" style={logoRibbon(5)} />
@@ -266,9 +277,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Line({ children, bold, latin }: { children: ReactNode; bold?: boolean; latin?: boolean }) {
+function Line({ children, bold, latin, dir }: { children: ReactNode; bold?: boolean; latin?: boolean; dir: "rtl" | "ltr" }) {
   return (
-    <span style={{ fontSize: bold ? 12.5 : 10.5, fontWeight: bold ? 900 : 400, lineHeight: 1.6, color: bold ? C.ink : C.muted, overflowWrap: "anywhere", ...(latin ? LATIN : null) }}>
+    <span style={{ fontSize: bold ? 12.5 : 10.5, fontWeight: bold ? 900 : 400, lineHeight: 1.6, color: bold ? C.ink : C.muted, overflowWrap: "anywhere", ...(latin ? latinLine(dir) : null) }}>
       {children}
     </span>
   );
@@ -277,10 +288,8 @@ function Line({ children, bold, latin }: { children: ReactNode; bold?: boolean; 
 /** The template's container-query rules, shared by the print page and the PDF. */
 export const RECEIPT_RESPONSIVE_CSS = `
 @container rcp (max-width: 560px) {
-  .rcp-mast { flex-wrap: wrap !important; }
-  .rcp-amount { flex-direction: column !important; align-items: stretch !important; }
   .rcp-head { flex-direction: column !important; }
-  .rcp-auth { grid-template-columns: minmax(0,1fr) !important; gap: 26px !important; }
-  .rcp-foot { grid-template-columns: minmax(0,1fr) !important; }
+  .rcp-core { grid-template-columns: minmax(0,1fr) !important; }
+  .rcp-close { grid-template-columns: minmax(0,1fr) !important; gap: 26px !important; }
   .rcp-kind { display: none !important; }
 }`;

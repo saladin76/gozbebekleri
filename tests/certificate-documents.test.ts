@@ -265,16 +265,30 @@ test("the receipt names the tax office beside the number", () => {
 
 /* ── Structure, not colour ────────────────────────────────────────────────── */
 
-test("the receipt leads with the amount, not with a line table", () => {
-  // The sheet this replaced was a commercial invoice: the total sat at the
-  // bottom of a four-column ruled table with a row-number column. The amount
-  // is what both readers of a receipt look for, so it comes first.
-  const amount = RECEIPT.indexOf("rcp-amount");
+test("the sheet has one top zone, not three", () => {
+  // It had a white letterhead, then a blue title band, then the amount — three
+  // signals saying "this is the top", stacked. A document names itself where
+  // it names its issuer.
+  const head = RECEIPT.indexOf("rcp-head");
+  const core = RECEIPT.indexOf("rcp-core");
   const items = RECEIPT.indexOf("copy.colItem");
-  assert.ok(amount > 0 && items > 0);
-  assert.ok(amount < items, "the amount band must precede the item list");
+  assert.ok(head > 0 && core > head && items > core, "letterhead, then donor+amount, then items");
+  assert.doesNotMatch(RECEIPT, /rcp-mast/);
+  assert.doesNotMatch(RECEIPT, /rcp-amount/);
+  // The title is set in blue, not reversed out of a blue bar, so the logo
+  // beside it never has to be recoloured.
+  const letterhead = RECEIPT.slice(head, core);
+  assert.match(letterhead, /copy\.docTitle/);
+  assert.match(letterhead, /SYSTEM_LOGO_PATH/);
+  assert.doesNotMatch(letterhead, /background: C\.blue/);
 });
 
+test("who gave and how much are one band, not two", () => {
+  const core = RECEIPT.slice(RECEIPT.indexOf("rcp-core"), RECEIPT.indexOf("copy.colItem"));
+  assert.match(core, /copy\.donorLabel/);
+  assert.match(core, /props\.totalAmount/);
+  assert.match(core, /props\.payStatus/);
+});
 test("the item list is a list, not a grid with a row-number column", () => {
   assert.match(RECEIPT, /<ul style=/);
   assert.doesNotMatch(RECEIPT, /gridTemplateColumns: "34px/);
@@ -297,14 +311,31 @@ test("the association's logo is never recoloured to suit a background", () => {
   assert.match(RECEIPT, /SYSTEM_LOGO_PATH/);
 });
 
-test("one authentication block, not a signature strip and a separate legal foot", () => {
-  assert.match(RECEIPT, /rcp-auth/);
-  const auth = RECEIPT.slice(RECEIPT.indexOf("rcp-auth"), RECEIPT.indexOf("rcp-foot"));
-  assert.match(auth, /copy\.verifyLabel/);
-  assert.match(auth, /copy\.signatoryName/);
-  assert.match(auth, /copy\.signatureLabel/);
+test("one closing block, not a signature strip and a separate legal foot", () => {
+  // The verification code and the signature answer one question — is this
+  // receipt genuine — and sat in two strips with a legal foot under them.
+  assert.match(RECEIPT, /rcp-close/);
+  assert.doesNotMatch(RECEIPT, /rcp-auth|rcp-foot/);
+  const close = RECEIPT.slice(RECEIPT.indexOf("rcp-close"));
+  for (const field of ["verifyLabel", "signatoryName", "signatureLabel", "legalNote"]) {
+    assert.match(close, new RegExp(`copy\\.${field}`), field);
+  }
+  assert.match(close, /props\.pairNote/);
+  assert.match(close, /props\.copyOf/);
 });
 
+test("a Latin line in a right-to-left sheet aligns with the Arabic beside it", () => {
+  // `direction: ltr` keeps a phone number from being reordered, and it also
+  // redefines what "start" means for that element: an address, an e-mail and
+  // a page counter each sat against the wrong edge of their column.
+  assert.match(RECEIPT, /const latinLine = \(dir: "rtl" \| "ltr"/);
+  assert.doesNotMatch(RECEIPT, /const LATIN: CSSProperties = \{ direction: "ltr", unicodeBidi: "isolate", textAlign/);
+  // Every block-level Latin line goes through it.
+  for (const line of RECEIPT.split("\n")) {
+    if (!/\.\.\.LATIN[,\s}]/.test(line)) continue;
+    assert.doesNotMatch(line, /display: "grid"|display: "block"/, line.trim().slice(0, 80));
+  }
+});
 test("the print rules leave the sheet's own geometry alone", () => {
   // The sheet draws its own frame and sets its own proportions now, so the
   // print stylesheet only states the page size. An override left from an

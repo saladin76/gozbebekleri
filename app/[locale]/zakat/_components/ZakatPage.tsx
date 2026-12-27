@@ -74,24 +74,6 @@ function Arrow() {
   );
 }
 
-/** Checkbox mark on a destination chip, so multi-select reads as multi-select. */
-function Tick({ on }: { on: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={`flex h-[17px] w-[17px] flex-none items-center justify-center rounded-full border transition ${
-        on ? "border-white bg-white" : "border-[#C3CBD6] bg-transparent"
-      }`}
-    >
-      {on && (
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#065EA4" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20 6L9 17l-5-5" />
-        </svg>
-      )}
-    </span>
-  );
-}
-
 /** Rich-text tags: <or> orange key word with brush underline, <lt> light second tone, <br></br>. */
 const or = (c: ReactNode) => (
   <span className="relative inline-block text-[#FC6A1C]">
@@ -262,127 +244,149 @@ export default function ZakatPage({ destinations }: Props) {
 
           <div
             ref={payRef}
-            // A lighter, wider shadow. The old one was dark enough to look
-            // like a dropped layer rather than a card lifted off the page.
-            className="relative flex min-w-0 flex-[0_1_470px] flex-col gap-5 overflow-hidden rounded-[30px] border border-white/80 bg-white p-5 shadow-[0_2px_8px_-2px_rgba(7,67,140,.10),0_32px_64px_-28px_rgba(7,67,140,.28)] ring-1 ring-[#D9DEE6]/70 sm:p-[34px]"
+            /* One card, one radius scale, one border weight.
+               What was here read as a form rather than as a payment panel: a
+               gradient hairline across the top, chips with tick circles for the
+               destinations, a pill-shaped number field inside a rounded row
+               inside a rounded card — three radii and four border colours — and
+               the preset amounts floating underneath, detached from the field
+               they fill. */
+            className="relative flex min-w-0 flex-[0_1_470px] flex-col overflow-hidden rounded-3xl border border-[#D9DEE6] bg-white shadow-[0_2px_8px_-2px_rgba(7,67,140,.08),0_30px_60px_-30px_rgba(7,67,140,.3)]"
           >
-            <div aria-hidden className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-[#065EA4] via-[#1E7FD0] to-[#065EA4] ltr:bg-gradient-to-r" />
-            <b className="text-2xl font-bold text-[#065EA4]">{t("payTitle")}</b>
-            <div className="flex flex-col gap-2.5">
-              <span className="text-[13px] font-semibold text-[#5B6475]">{t("destination")}</span>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {dests.map((d) => {
-                  const on = d.id in picks;
-                  return (
-                    <button
-                      key={d.id}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => toggle(d.id)}
-                      title={d.title}
-                      className={`flex min-h-[46px] items-center justify-center gap-1.5 rounded-[23px] border px-2 py-1.5 text-[13.5px] leading-tight transition ${
-                        on ? "border-[#065EA4] bg-[#065EA4] font-semibold text-white" : "border-[#D9DEE6] bg-white text-[#1F2842] hover:border-[#065EA4]/50"
-                      }`}
-                    >
-                      <Tick on={on} />
-                      {d.title}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex min-w-0 flex-col gap-2.5">
-              <span className="text-[13px] font-semibold text-[#5B6475]">{t("amount")}</span>
-              {pickedIds.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-[#D9DEE6] px-4 py-5 text-center text-[13.5px] text-[#5B6475]">{t("pickHint")}</p>
-              ) : (
-                <>
-                  {/* One row per chosen city, each with its own amount. */}
-                  <div className="flex flex-col gap-2">
-                    {pickedIds.map((id) => (
-                      <div
-                        key={id}
-                        className={`flex min-w-0 items-center gap-2 rounded-2xl border px-3 py-2 transition ${
-                          id === activeId ? "border-[#065EA4] bg-[#F4F8FD]" : "border-[#D9DEE6] bg-white"
-                        }`}
-                      >
-                        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-[#1F2842]">{nameOf(id)}</span>
-                        <label className="flex h-[44px] w-[150px] flex-none items-center gap-1.5 rounded-full border border-[#D9DEE6] bg-[#F9F9F9] px-3 focus-within:border-[#065EA4]">
-                          <b className="text-[12px] text-[#065EA4]">{currency}</b>
-                          <input
-                            type="number"
-                            inputMode="decimal"
-                            min={0}
-                            value={picks[id] === "" ? defaultAmount : picks[id]}
-                            onChange={(e) => setAmountFor(id, e.target.value)}
-                            onFocus={() => setActiveId(id)}
-                            aria-label={t("amountFor", { city: nameOf(id), currency })}
-                            className="min-w-0 flex-1 border-0 bg-transparent text-left text-base font-bold text-[#1F2842] outline-none"
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => toggle(id)}
-                          aria-label={t("removeCity", { city: nameOf(id) })}
-                          className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[#5B6475] transition hover:bg-[#F0F2F5] hover:text-[#1F2842]"
-                        >
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-                            <path d="M6 6l12 12M18 6L6 18" />
-                          </svg>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Presets fill the row in focus. */}
-                  <div className="flex flex-wrap gap-2">
-                    {presets.map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        onClick={() => activeId && setAmountFor(activeId, String(v))}
-                        aria-pressed={!!activeId && amountOf(activeId) === v}
-                        className={`h-[44px] min-w-[76px] flex-1 rounded-full border px-3 text-[15px] transition sm:flex-none ${
-                          !!activeId && amountOf(activeId) === v
-                            ? "border-[#065EA4] bg-[#EEF4FB] font-bold text-[#065EA4]"
-                            : "border-[#D9DEE6] bg-white text-[#1F2842] hover:border-[#065EA4]/50"
-                        }`}
-                      >
-                        <bdi>{nf.format(v)}</bdi>
-                      </button>
-                    ))}
-                  </div>
-
-                  {payableIds.length > 1 && (
-                    <div className="flex items-center justify-between rounded-2xl bg-[#F4F8FD] px-4 py-2.5">
-                      <span className="text-[13px] font-semibold text-[#5B6475]">{t("total")}</span>
-                      <b dir="ltr" className="text-lg font-bold text-[#065EA4]">{money(total)}</b>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-            <button type="button" onClick={openCheckout} disabled={!canPay} className={`${CTA} mt-1 min-h-[60px] px-4 py-3 text-[17px] leading-snug`}>
-              <Heart />
-              <span className="text-center">{ctaLabel}</span>
-              <Arrow />
-            </button>
-            <div className="flex flex-wrap justify-center gap-x-[18px] gap-y-2 text-[13px] text-[#5B6475]">
-              <span className="flex items-center gap-1.5">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#065EA4" strokeWidth="2" strokeLinecap="round" aria-hidden>
+            {/* A solid masthead, like the one on the association's receipt. */}
+            <div className="flex items-center justify-between gap-3 bg-[#065EA4] px-5 py-4 sm:px-7">
+              <b className="text-[21px] font-bold leading-tight text-white sm:text-[23px]">{t("payTitle")}</b>
+              <span className="flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-[11.5px] font-semibold text-white">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
                   <rect x="4" y="11" width="16" height="10" rx="2" />
                   <path d="M8 11V7a4 4 0 0 1 8 0v4" />
                 </svg>
                 {t("secure")}
               </span>
+            </div>
+
+            <div className="flex flex-col gap-6 p-5 sm:p-7">
+              <div className="flex flex-col gap-3">
+                <span className="text-[12px] font-bold uppercase tracking-[.12em] text-[#5B6475]">{t("destination")}</span>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {dests.map((d) => {
+                    const on = d.id in picks;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => toggle(d.id)}
+                        title={d.title}
+                        /* No tick circle: the filled state is the tick. An
+                           always-drawn empty ring beside every option is what
+                           made six buttons read as a questionnaire. */
+                        className={`flex min-h-[48px] items-center justify-center rounded-xl border px-2 text-[14px] leading-tight transition ${
+                          on
+                            ? "border-[#065EA4] bg-[#065EA4] font-bold text-white shadow-[0_6px_16px_-8px_rgba(6,94,164,.9)]"
+                            : "border-[#D9DEE6] bg-white font-semibold text-[#1F2842] hover:border-[#065EA4] hover:bg-[#F7FAFD]"
+                        }`}
+                      >
+                        {d.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-3">
+                <span className="text-[12px] font-bold uppercase tracking-[.12em] text-[#5B6475]">{t("amount")}</span>
+                {pickedIds.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-[#D9DEE6] bg-[#FAFBFD] px-4 py-6 text-center text-[13.5px] text-[#5B6475]">{t("pickHint")}</p>
+                ) : (
+                  <>
+                    {/* One row per chosen city. The figure is the largest thing
+                        in the row, because it is the thing being decided. */}
+                    <div className="flex flex-col gap-2">
+                      {pickedIds.map((id) => (
+                        <div
+                          key={id}
+                          className={`flex min-w-0 items-center gap-3 rounded-xl border px-4 py-2.5 transition ${
+                            id === activeId ? "border-[#065EA4] bg-[#F7FAFD] ring-1 ring-[#065EA4]/25" : "border-[#D9DEE6] bg-white"
+                          }`}
+                        >
+                          <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-[#1F2842]">{nameOf(id)}</span>
+                          <label className="flex min-w-0 flex-none items-baseline gap-1.5">
+                            <input
+                              type="number"
+                              inputMode="decimal"
+                              min={0}
+                              value={picks[id] === "" ? defaultAmount : picks[id]}
+                              onChange={(e) => setAmountFor(id, e.target.value)}
+                              onFocus={() => setActiveId(id)}
+                              aria-label={t("amountFor", { city: nameOf(id), currency })}
+                              dir="ltr"
+                              className="w-[92px] min-w-0 border-0 bg-transparent p-0 text-right text-[26px] font-bold leading-none text-[#1F2842] tabular-nums outline-none"
+                            />
+                            <b className="text-[12px] font-bold text-[#5B6475]">{currency}</b>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => toggle(id)}
+                            aria-label={t("removeCity", { city: nameOf(id) })}
+                            className="flex h-7 w-7 flex-none items-center justify-center rounded-lg text-[#9AA3B2] transition hover:bg-[#F0F2F5] hover:text-[#1F2842]"
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                              <path d="M6 6l12 12M18 6L6 18" />
+                            </svg>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* The presets are one control, divided — not four loose
+                        pills floating under the field they write to. */}
+                    <div className="flex overflow-hidden rounded-xl border border-[#D9DEE6]">
+                      {presets.map((v, i) => {
+                        const on = !!activeId && amountOf(activeId) === v;
+                        return (
+                          <button
+                            key={v}
+                            type="button"
+                            onClick={() => activeId && setAmountFor(activeId, String(v))}
+                            aria-pressed={on}
+                            className={`h-[46px] flex-1 text-[15px] tabular-nums transition ${i > 0 ? "border-s border-[#D9DEE6]" : ""} ${
+                              on ? "bg-[#065EA4] font-bold text-white" : "bg-white font-semibold text-[#1F2842] hover:bg-[#F2F7FC]"
+                            }`}
+                          >
+                            <bdi>{nf.format(v)}</bdi>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {payableIds.length > 1 && (
+                      <div className="flex items-center justify-between border-t-2 border-[#1F2842] pt-3">
+                        <span className="text-[13px] font-bold text-[#1F2842]">{t("total")}</span>
+                        <b dir="ltr" className="text-[22px] font-bold tabular-nums text-[#C0392B]">{money(total)}</b>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <button type="button" onClick={openCheckout} disabled={!canPay} className={`${CTA} min-h-[58px] px-4 py-3 text-[17px] leading-snug`}>
+                <Heart />
+                <span className="text-center">{ctaLabel}</span>
+                <Arrow />
+              </button>
+            </div>
+
+            {/* The assurances sit on their own footing rather than as grey text
+                trailing off the bottom of the card. */}
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-[#E6EBF1] bg-[#FAFBFD] px-5 py-3 text-[12.5px] text-[#5B6475]">
               <span className="flex items-center gap-1.5">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#065EA4" strokeWidth="2" strokeLinecap="round" aria-hidden>
                   <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />
                 </svg>
                 {t("receipt")}
               </span>
-              <a href="#zakat-calc" className="font-semibold text-[#065EA4] underline-offset-4 hover:underline">
+              <a href="#zakat-calc" className="font-bold text-[#065EA4] underline-offset-4 hover:underline">
                 {t("toCalc")}
               </a>
             </div>
@@ -444,10 +448,16 @@ export default function ZakatPage({ destinations }: Props) {
       <section className="mx-auto mt-20 max-w-[1280px] px-3 sm:px-7 lg:mt-[110px]">
         <div className="relative flex flex-wrap items-center gap-8 overflow-hidden rounded-[32px] bg-[#07438C] p-6 text-white sm:rounded-[40px] sm:p-10 lg:gap-[52px] lg:p-16">
           <StarPattern id="zk-jr" stroke="#fff" className="bottom-0 left-0 h-[300px] w-[300px]" />
-          <div className="relative h-[300px] min-w-0 flex-[1_1_300px] overflow-hidden rounded-[160px_160px_28px_28px] border-[6px] border-white/[.12] lg:h-[470px] lg:rounded-[220px_220px_32px_32px]">
-            <Image src="/zakat/journey.webp" alt={t("journeyAlt")} fill sizes="(min-width:1024px) 400px, 90vw" className="object-cover [object-position:60%_40%]" />
+          {/* The photograph is 830×610 — a landscape frame holding a volunteer,
+              a box and the child receiving it. It was being poured into a tall
+              arch 300px wide and 470px high with a 220px radius: at that crop
+              the frame kept the sleeve and cut away the child's face, which is
+              the only part of the picture that carries the section. Wider,
+              shorter, and a gentler arch, with the crop centred on her. */}
+          <div className="relative h-[320px] min-w-0 flex-[1_1_420px] overflow-hidden rounded-[120px_120px_28px_28px] border-[6px] border-white/[.14] lg:h-[430px] lg:rounded-[150px_150px_32px_32px]">
+            <Image src="/zakat/journey.webp" alt={t("journeyAlt")} fill sizes="(min-width:1024px) 520px, 92vw" className="object-cover [object-position:58%_28%]" />
           </div>
-          <div className="relative flex min-w-0 flex-[2_1_480px] flex-col gap-6">
+          <div className="relative flex min-w-0 flex-[1.6_1_440px] flex-col gap-6">
             <h2 className="text-[34px] font-bold leading-[1.25] sm:text-[52px]">{t.rich("journeyTitle", { lt: ltOnBlue })}</h2>
             {steps.map((s, i) => (
               <div key={i} className="flex items-start gap-5 border-b border-white/[.16] pb-[18px]">

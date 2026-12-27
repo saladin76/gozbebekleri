@@ -10,10 +10,12 @@ import { pickTranslation, translationLocaleWhere } from "@/lib/i18n/translation-
 import type { CertificateVerse } from "@/components/certificates/ThanksCertificate";
 import type { ReceiptLine } from "@/components/certificates/ReceiptSheet";
 import { getReceiptCopy, getThanksCopy, getWaqfCopy, loadCopyOverrides } from "./copy";
-import type { ReceiptCopy, ReceiptOrgData, ThanksCopy, WaqfCopy } from "./copy-defaults";
+import type { CertificateCopyOverrides, ReceiptCopy, ReceiptOrgData, ThanksCopy, WaqfCopy } from "./copy-defaults";
 import type { IssuedDocuments, IssuedWaqfCertificate } from "./issue";
 import { documentDate } from "./date";
 import { fillBodyTokens } from "./body-tokens";
+import { hijriDate } from "./hijri";
+import { resolveReceiptOrg } from "./copy-defaults";
 
 /**
  * From the persisted records to the props each sheet renders  the one place
@@ -31,6 +33,13 @@ export interface ThanksDocument {
   donationId: string;
   serial: string;
   issuedDate?: string;
+  /** The same day in the Hijri calendar, for the register at the foot. */
+  issuedDateHijri?: string;
+  /** The association's registered name and registration, for the letterhead
+   *  and the line under the register. Both come from `resolveReceiptOrg`, so
+   *  the certificate and the receipt can never disagree about who issued. */
+  orgLegalName?: string;
+  orgRegistration?: string;
   donorName: string;
   copy: ThanksCopy;
   verse: CertificateVerse;
@@ -75,6 +84,21 @@ export interface ReceiptDocument {
   pairNote: string;
   locale: string;
   dir: "rtl" | "ltr";
+  /**
+   * The Turkish twin of a manually issued receipt.
+   *
+   * A donation receipt is already printed twice — the donor's language, then
+   * Turkish (`receiptPagesFor`). A manual receipt, the one an operator writes
+   * for a cash or bank gift, was a single page, so the same donation arrived
+   * in two shapes depending on how it was recorded.
+   *
+   * It is carried on the document rather than rebuilt at render time because
+   * the stored document is all that a re-render has: the dates, the payment
+   * method and the status are formatted strings by then, and the input they
+   * were formatted from is gone. Absent on rows issued before this existed,
+   * which therefore still render as one page.
+   */
+  pair?: ReceiptDocument;
 }
 
 type Namespace = Record<string, unknown>;
@@ -155,8 +179,19 @@ export function buildThanksDocument(docs: IssuedDocuments, copy: ThanksCopy, loc
 }
 
 export async function thanksDocumentFor(docs: IssuedDocuments): Promise<ThanksDocument> {
-  const [copy, project] = await Promise.all([getThanksCopy(docs.locale), thanksProjectTitle(docs.donationId, docs.locale)]);
-  return buildThanksDocument(docs, copy, docs.locale, project);
+  const overrides = await loadCopyOverrides();
+  const [copy, project, issuer] = await Promise.all([
+    getThanksCopy(docs.locale, overrides),
+    thanksProjectTitle(docs.donationId, docs.locale),
+    certificateIssuer(docs.locale, overrides),
+  ]);
+  const issuedAt = docs.thanks.issuedAt ?? new Date();
+  return {
+    ...buildThanksDocument(docs, copy, docs.locale, project),
+    issuedDate: documentDate(issuedAt, docs.locale),
+    issuedDateHijri: hijriDate(issuedAt, docs.locale),
+    ...issuer,
+  };
 }
 
 export function buildWaqfDocument(cert: IssuedWaqfCertificate, copy: WaqfCopy, locale = cert.locale): WaqfDocument {
@@ -355,10 +390,11 @@ export async function successDocumentsFor(donationId: string, docs: IssuedDocume
 
   const locale = [donation.locale, donation.donor?.preferredLang].find((c): c is string => Boolean(c && isValidLocale(c))) ?? "ar";
   const overrides = await loadCopyOverrides();
-  const [thanksCopy, waqfCopy, project] = await Promise.all([
+  const [thanksCopy, waqfCopy, project, issuer] = await Promise.all([
     getThanksCopy(locale, overrides),
     getWaqfCopy(locale, overrides),
     thanksProjectTitle(donation.id, locale),
+    certificateIssuer(locale, overrides),
   ]);
   const dir = localeDirection(locale);
 
@@ -374,6 +410,7 @@ export async function successDocumentsFor(donationId: string, docs: IssuedDocume
       // The preview on the success page must read exactly like the PDF that
       // follows it, so the same interpolation runs here.
       copy: { ...thanksCopy, body: fillBodyTokens(thanksCopy.body, { project }) },
+      ...issuer,
       verse: certificateVerse(locale, "baqarah_261"),
       duaVerse: certificateVerse(locale, "baqarah_110"),
       locale,
@@ -397,4 +434,21 @@ export async function successDocumentsFor(donationId: string, docs: IssuedDocume
     })),
     receipt: null,
   };
+}
+
+/**
+ * The association's identity as the certificate's register prints it.
+ *
+ * Read from the same place the receipt reads it, so a donor holding both
+ * cannot find two different issuers. Overrides entered in the dashboard apply
+ * to both for the same reason.
+ */
+export async function certificateIssuer(locale: string, overrides?: CertificateCopyOverrides) {
+  const org = resolveReceiptOrg((overrides ?? (await loadCopyOverrides())).receiptOrg);
+  const { copy } = await getReceiptCopy(locale, overrides);
+  const registration = [
+    org.taxOffice.trim() && org.taxNo.trim() ? `${copy.taxOfficeLabel}: ${org.taxOffice} · ${copy.taxLabel}: ${org.taxNo}` : org.taxNo.trim() ? `${copy.taxLabel}: ${org.taxNo}` : "",
+    org.orgAddress.trim(),
+  ].filter(Boolean).join(" — ");
+  return { orgLegalName: org.orgLegalName, orgRegistration: registration };
 }

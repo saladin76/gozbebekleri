@@ -259,3 +259,136 @@ test("the receipt names the tax office beside the number", () => {
   assert.match(RECEIPT, /copy\.taxOfficeLabel/);
   assert.match(RECEIPT, /org\.taxOffice\.trim\(\)/);
 });
+
+/* ── Structure, not colour ────────────────────────────────────────────────── */
+
+test("the receipt leads with the amount, not with a line table", () => {
+  // The sheet this replaced was a commercial invoice: the total sat at the
+  // bottom of a four-column ruled table with a row-number column. The amount
+  // is what both readers of a receipt look for, so it comes first.
+  const amount = RECEIPT.indexOf("rcp-amount");
+  const items = RECEIPT.indexOf("copy.colItem");
+  assert.ok(amount > 0 && items > 0);
+  assert.ok(amount < items, "the amount band must precede the item list");
+});
+
+test("the item list is a list, not a grid with a row-number column", () => {
+  assert.match(RECEIPT, /<ul style=/);
+  assert.doesNotMatch(RECEIPT, /gridTemplateColumns: "34px/);
+  assert.doesNotMatch(RECEIPT, /\{i \+ 1\}/);
+  // The old sheet had a column header row of its own.
+  assert.doesNotMatch(RECEIPT, /rcp-thead/);
+});
+
+test("the parties are a from/to pair, not two bands of bordered metadata", () => {
+  assert.match(RECEIPT, /rcp-parties/);
+  assert.doesNotMatch(RECEIPT, /rcp-band/);
+});
+
+test("the association's logo is never recoloured to suit a background", () => {
+  // The masthead is blue, so a logo on it would have to be the white lockup.
+  // The band carries the title alone and the logo sits on white below it.
+  const mast = RECEIPT.slice(RECEIPT.indexOf("rcp-mast"), RECEIPT.indexOf("rcp-amount"));
+  assert.doesNotMatch(mast, /<img/);
+  assert.doesNotMatch(RECEIPT, /logo-white/);
+  assert.match(RECEIPT, /SYSTEM_LOGO_PATH/);
+});
+
+test("one authentication block, not a signature strip and a separate legal foot", () => {
+  assert.match(RECEIPT, /rcp-auth/);
+  const auth = RECEIPT.slice(RECEIPT.indexOf("rcp-auth"), RECEIPT.indexOf("rcp-foot"));
+  assert.match(auth, /copy\.verifyLabel/);
+  assert.match(auth, /copy\.signatureLabel/);
+  assert.match(auth, /copy\.accountantLabel/);
+});
+
+test("the certificate's print rules match the sheet's own rows", () => {
+  // An override left from an earlier layout forced a fourth, empty row and
+  // pushed the whole composition into the top half of the printed page.
+  const render = readFileSync(new URL("../lib/certificates/render.tsx", import.meta.url), "utf8");
+  const printed = render.match(/\.cert-body \{ grid-template-rows: ([^;]+);/);
+  assert.ok(printed, "the print rules must state the sheet's rows");
+  const component = THANKS.match(/gridTemplateRows: "([^"]+)"/);
+  assert.ok(component);
+  assert.equal(printed[1].replace(" !important", "").trim(), component[1].trim());
+});
+
+test("the portrait certificate is the same design, not a second copy of it", () => {
+  // The two were separate files and had already drifted: the landscape sheet
+  // was rebuilt and the portrait still carried the old gold plaque.
+  const portrait = readFileSync(new URL("../components/certificates/ThanksCertificatePortrait.tsx", import.meta.url), "utf8");
+  assert.match(portrait, /from "\.\/ThanksCertificate"/);
+  assert.match(portrait, /aspect="portrait"/);
+  assert.ok(portrait.split("\n").length < 25, "it should be a wrapper, not a layout");
+});
+
+test("the certificate's title does not letterspace Arabic", () => {
+  // letter-spacing pulls Arabic letters out of their joins, so a title set
+  // that way reads as a row of broken glyphs rather than as a word.
+  const subject = THANKS.slice(THANKS.indexOf("{copy.title}") - 400, THANKS.indexOf("{copy.title}"));
+  assert.doesNotMatch(subject, /letterSpacing/);
+});
+
+test("a manual receipt is printed in both languages, like a donation receipt", () => {
+  // A donation receipt is already the donor's language then Turkish. A manual
+  // receipt — the one an operator writes for a cash or bank gift — was a
+  // single page, so the same donation arrived in two shapes depending on how
+  // it had been recorded.
+  const manual = readFileSync(new URL("../lib/certificates/manual-render.ts", import.meta.url), "utf8");
+  assert.match(manual, /const bilingual = locale !== "tr"/);
+  assert.match(manual, /pair: await page\("tr", 2, 2\)/);
+  // And a receipt issued before this existed still renders as the one page
+  // it was, rather than failing to render at all.
+  assert.match(manual, /document\.pair \? \[document, document\.pair\] : \[document\]/);
+});
+
+test("the operator's note stays on the donor's copy", () => {
+  const manual = readFileSync(new URL("../lib/certificates/manual-render.ts", import.meta.url), "utf8");
+  assert.match(manual, /pairNote: lang === locale \? input\.note : ""/);
+});
+
+/* ── The certificate as a document ────────────────────────────────────────── */
+
+test("there is no rosette", () => {
+  // A coloured rosette is what a printable template puts where a seal should
+  // be: it decorates the place instead of filling it.
+  for (const file of SHEETS) {
+    const source = readFileSync(new URL("../components/certificates/" + file, import.meta.url), "utf8");
+    assert.equal(source.includes("Medallion"), false, file);
+  }
+});
+
+test("the register carries the four facts that say a document was issued", () => {
+  for (const field of ["certNoLabel", "dateLabel", "signatureLabel"]) {
+    assert.match(THANKS, new RegExp(`copy\\.${field}`), field);
+  }
+  assert.match(THANKS, /\{serial\}/);
+  assert.match(THANKS, /issuedDateHijri/);
+  assert.match(THANKS, /orgRegistration/);
+});
+
+test("the certificate prints every field the dashboard offers for it", () => {
+  // A field a form saves and a sheet never renders is a row that writes into
+  // nothing — which is how `motto` sat for the whole life of this template.
+  for (const field of THANKS_FIELDS) {
+    assert.match(THANKS, new RegExp(`copy\\.${field.name}\\b`), field.name);
+  }
+});
+
+test("the register's labels reuse keys that are already translated", () => {
+  // Reused rather than invented, so the register needs no new wording in
+  // nineteen locales before it can be printed in any of them.
+  for (const locale of LOCALES) {
+    for (const key of ["certNoLabel", "dateLabel", "directorLabel"]) {
+      assert.ok(ns(locale)[key]?.trim(), `${locale}.${key}`);
+    }
+  }
+});
+
+test("the issuer on the certificate is the issuer on the receipt", () => {
+  // A donor holding both must not find two different issuers, so the
+  // certificate reads the registration from where the receipt reads it.
+  const documents = readFileSync(new URL("../lib/certificates/documents.ts", import.meta.url), "utf8");
+  assert.match(documents, /export async function certificateIssuer/);
+  assert.match(documents, /resolveReceiptOrg\(/);
+});

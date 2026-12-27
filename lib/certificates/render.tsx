@@ -65,10 +65,16 @@ export async function renderThanksHtml(doc: ThanksDocument, assetBase: string, l
       : `
   @page { size: A4 landscape; margin: 0; }
   .cert-sheet { box-shadow: none !important; margin: 0 !important; width: 296mm !important; height: 209mm !important; max-width: none !important; aspect-ratio: auto !important; break-inside: avoid; overflow: hidden; }
-  .cert-body { grid-template-rows: auto auto minmax(0,1fr) auto !important; }
-  .cert-main { align-content: center !important; }
+  /* The sheet's own rows, restated for print. They must match the component:
+     an override left over from an earlier layout forced a fourth, empty row
+     and pushed the whole composition into the top half of the page. */
+  .cert-body { grid-template-rows: auto minmax(0,1fr) auto !important; }
   `;
-  const props = { donorName: doc.donorName, copy: doc.copy, verse: doc.verse, duaVerse: doc.duaVerse, dir: doc.dir, assetBase, issuedDate: doc.issuedDate, serial: doc.serial };
+  const props = {
+    donorName: doc.donorName, copy: doc.copy, verse: doc.verse, duaVerse: doc.duaVerse,
+    dir: doc.dir, assetBase, issuedDate: doc.issuedDate, issuedDateHijri: doc.issuedDateHijri,
+    serial: doc.serial, orgLegalName: doc.orgLegalName, orgRegistration: doc.orgRegistration,
+  };
   const body = await toMarkup(layout === "portrait" ? <ThanksCertificatePortrait {...props} /> : <ThanksCertificate {...props} />);
   return page(doc.locale, doc.dir, css, body, assetBase);
 }

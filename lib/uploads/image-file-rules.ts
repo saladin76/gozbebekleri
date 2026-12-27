@@ -9,8 +9,21 @@
  * still can't be handed something oversized.
  */
 
-/** Cloudinary's free-tier image cap is 10 MB; stay under it deliberately. */
-export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+/**
+ * What the platform will carry, not what the storage will accept.
+ *
+ * This was 8 MB, chosen against Cloudinary's 10 MB cap — but the request never
+ * reaches Cloudinary. A serverless function on the platform accepts a body of
+ * about 4.5 MB and no route setting raises it, so a file between the two was
+ * refused before the route ran, with a response that is not the route's JSON.
+ * The form could then only show its generic "تعذّر رفع الصورة".
+ *
+ * 4 MB leaves room for the multipart envelope around the file. Anything larger
+ * is shrunk in the browser first (`compressImage`), so the cap is reached only
+ * by a file that cannot be shrunk — a vector, an animation, or an image the
+ * browser could not decode.
+ */
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 export const ALLOWED_IMAGE_MIME = [
   "image/jpeg",

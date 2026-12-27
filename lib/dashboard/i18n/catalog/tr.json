@@ -8592,5 +8592,9 @@
  "لا يمكن إرسال أحداث التحويل قبل تأكيد نجاح التبرع.": "Bağışın başarılı olduğu doğrulanmadan dönüşüm olayları gönderilemez.",
  "تم إرسال أحداث التحويل لهذا التبرع بالفعل.": "Bu bağışın dönüşüm olayları zaten gönderildi.",
  "أعاد {0} إرسال أحداث التحويل الناقصة إلى Meta للتبرع {1}": "{0}, {1} bağışı için eksik dönüşüm olaylarını Meta platformuna yeniden gönderdi",
- "المشرف": "Yönetici"
+ "المشرف": "Yönetici",
+ "رفع صور جديدة": "Yeni görseller yükle",
+ "اختر صورة أو عدّة صور معًا. تُصغَّر الصور الكبيرة قبل الرفع.": "Bir ya da birden çok görsel seçin. Büyük görseller yüklemeden önce küçültülür.",
+ "رفع صور": "Görsel yükle",
+ "رُفعت {0} من {1}": "{1} görselin {0} tanesi yüklendi"
 }

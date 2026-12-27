@@ -10,6 +10,7 @@ import { InboxPermissionsBoundary } from "@/components/dashboard/InboxPermission
 import { getLocale } from "next-intl/server";
 import { DEFAULT_LOCALE, isKnownLocale, localeDirection } from "@/lib/locales";
 import { jsonLdString } from "@/lib/seo/json-ld";
+import { ORGANIZATION } from "@/lib/organization";
 
 const poppins = localFont({
   src: [
@@ -148,9 +149,12 @@ const organizationSchema = {
   url: SITE,
   logo: {
     "@type": "ImageObject",
-    url: "circle-logo.png",
-    width: 374,
-    height: 206,
+    // Was the bare string "circle-logo.png" — a relative URL, which Google
+    // cannot resolve from a JSON-LD block and drops the logo for — and the
+    // dimensions described a different image: the file is 776×828.
+    url: `${SITE}/circle-logo.png`,
+    width: 776,
+    height: 828,
   },
   image: OG_IMAGE,
   description:
@@ -173,11 +177,22 @@ const organizationSchema = {
     "https://x.com/gozbebeklerider",
     "https://wa.me/905380308212",
   ],
+  // Was the country alone. The registration details now live in one place.
   address: {
     "@type": "PostalAddress",
-    addressCountry: "TR",
+    streetAddress: ORGANIZATION.address.street,
+    addressLocality: ORGANIZATION.address.locality,
+    addressRegion: ORGANIZATION.address.region,
+    addressCountry: ORGANIZATION.address.country,
   },
-  nonprofitStatus: "Nonprofit501c3",
+  legalName: ORGANIZATION.legalName,
+  email: ORGANIZATION.email,
+  taxID: ORGANIZATION.taxNumber,
+  // `nonprofitStatus: "Nonprofit501c3"` stood here. 501(c)(3) is a United
+  // States IRS designation; this is a Turkish dernek and holds no such status.
+  // schema.org enumerates nonprofit types for a handful of countries and
+  // Turkey is not among them, so the claim is dropped rather than replaced:
+  // "@type": ["Organization", "NGO"] already says what is true.
 };
 
 const websiteSchema = {

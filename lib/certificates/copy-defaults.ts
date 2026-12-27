@@ -57,6 +57,8 @@ export interface ReceiptCopy {
   docTitle: string;
   docTitleLatin: string;
   taxLabel: string;
+  /** "Vergi dairesi" — the tax office, which a Turkish receipt names beside the number. */
+  taxOfficeLabel: string;
   receiptNoLabel: string;
   dateLabel: string;
   methodLabel: string;
@@ -84,6 +86,7 @@ export interface ReceiptCopy {
 /** The registration data every receipt carries, Latin script, not per locale. */
 export interface ReceiptOrgData {
   orgLegalName: string;
+  taxOffice: string;
   taxNo: string;
   orgAddress: string;
   orgContact: string;
@@ -141,6 +144,7 @@ export const RECEIPT_FIELDS: ReadonlyArray<{ name: keyof ReceiptCopy; i18nKey: s
   { name: "accountantLabel", i18nKey: "rcpAccountantLabel", label: "تسمية المحاسب" },
   { name: "orgName", i18nKey: "orgName", label: "اسم المؤسسة" },
   { name: "taxLabel", i18nKey: "rcpTaxLabel", label: "تسمية الرقم الضريبي" },
+  { name: "taxOfficeLabel", i18nKey: "rcpTaxOfficeLabel", label: "تسمية الدائرة الضريبية" },
   { name: "receiptNoLabel", i18nKey: "rcpNoLabel", label: "تسمية رقم الإيصال" },
   { name: "dateLabel", i18nKey: "rcpDateLabel", label: "تسمية تاريخ الإصدار" },
   { name: "methodLabel", i18nKey: "rcpMethodLabel", label: "تسمية طريقة الدفع" },

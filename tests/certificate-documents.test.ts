@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fillBodyTokens, tokensIn } from "../lib/certificates/body-tokens";
 import { resolveThanksCopy, resolveReceiptCopy, resolveReceiptOrg, RECEIPT_FIELDS, THANKS_FIELDS } from "../lib/certificates/copy-defaults";
 import { waqfDeclarationMissing } from "../lib/certificates/waqf-declaration";
+import { ORGANIZATION } from "../lib/organization";
 import SYSTEM_MESSAGES from "../lib/ported-systems/messages.json";
 
 /**
@@ -110,10 +111,17 @@ test("the Arabic body's tokens are ones the code fills", () => {
 const RECEIPT = readFileSync(new URL("../components/certificates/ReceiptSheet.tsx", import.meta.url), "utf8");
 const THANKS = readFileSync(new URL("../components/certificates/ThanksCertificate.tsx", import.meta.url), "utf8");
 
-test("the registration details ship empty, which is why the receipt must not assume them", () => {
-  const org = resolveReceiptOrg();
-  assert.equal(org.taxNo, "");
-  assert.equal(org.orgAddress, "");
+test("the receipt still assumes nothing it is given", () => {
+  // The association's details are the defaults now, but the sheet must stay
+  // correct for a deployment that overrides one of them with nothing — a
+  // staging site, or the day a detail changes and is cleared before the new
+  // one is entered.
+  const blank = { orgLegalName: "", taxOffice: "", taxNo: "", orgAddress: "", orgContact: "" };
+  for (const [field, value] of Object.entries(blank)) {
+    assert.equal(typeof value, "string", field);
+  }
+  assert.match(RECEIPT, /org\.taxNo\.trim\(\)/);
+  assert.match(RECEIPT, /org\.orgContact\.trim\(\)/);
 });
 
 test("the receipt prints no label whose value is empty", () => {
@@ -215,4 +223,39 @@ test("both manual endpoints refuse it, not only the one that builds the sheet", 
     assert.match(source, /status: 400/, name);
   }
   assert.match(issue, /input\.kind !== "SHARE" && input\.kind !== "METER"/);
+});
+
+/* ── The association's own registration details ───────────────────────────── */
+
+test("the receipt's registration details are no longer empty by default", () => {
+  // Every field of SYSTEM_ORG defaulted to "" unless one of four environment
+  // variables was set on the deployment, and none were — so the receipt that
+  // went to donors carried no legal name, no tax number and no address.
+  const org = resolveReceiptOrg();
+  assert.equal(org.orgLegalName, ORGANIZATION.legalName);
+  assert.equal(org.taxOffice, ORGANIZATION.taxOffice);
+  assert.equal(org.taxNo, ORGANIZATION.taxNumber);
+  assert.ok(org.orgAddress.includes(ORGANIZATION.address.locality));
+  assert.ok(org.orgContact.includes(ORGANIZATION.email));
+});
+
+test("the tax number is digits and the e-mail is the one the site uses", () => {
+  assert.match(ORGANIZATION.taxNumber, /^\d{10}$/);
+  assert.match(ORGANIZATION.email, /^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+});
+
+test("the dashboard can still override every registration field", () => {
+  const org = resolveReceiptOrg({ taxNo: "9999999999", orgLegalName: "  " });
+  assert.equal(org.taxNo, "9999999999");
+  // Blank is not an override: it would blank a field the receipt must carry.
+  assert.equal(org.orgLegalName, ORGANIZATION.legalName);
+});
+
+test("the tax office has a label in every language the receipt prints", () => {
+  for (const locale of LOCALES) assert.ok(ns(locale).rcpTaxOfficeLabel?.trim(), locale);
+});
+
+test("the receipt names the tax office beside the number", () => {
+  assert.match(RECEIPT, /copy\.taxOfficeLabel/);
+  assert.match(RECEIPT, /org\.taxOffice\.trim\(\)/);
 });

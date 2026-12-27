@@ -5,3 +5,4 @@ import dynamic from "next/dynamic";
 const Placeholder = () => <div className="h-24 animate-pulse rounded-lg bg-slate-100" />;
 export const EmergencySwitch = dynamic(() => import("./EmergencySwitch"), { ssr: false, loading: Placeholder });
 export const SiteSecurityManager = dynamic(() => import("./SiteSecurityManager"), { ssr: false, loading: Placeholder });
+export const FeatureSwitches = dynamic(() => import("./FeatureSwitches"), { ssr: false, loading: Placeholder });

@@ -346,3 +346,49 @@ test("the operator's note stays on the donor's copy", () => {
   const manual = readFileSync(new URL("../lib/certificates/manual-render.ts", import.meta.url), "utf8");
   assert.match(manual, /pairNote: lang === locale \? input\.note : ""/);
 });
+
+/* ── The certificate as a document ────────────────────────────────────────── */
+
+test("there is no rosette", () => {
+  // A coloured rosette is what a printable template puts where a seal should
+  // be: it decorates the place instead of filling it.
+  for (const file of SHEETS) {
+    const source = readFileSync(new URL("../components/certificates/" + file, import.meta.url), "utf8");
+    assert.equal(source.includes("Medallion"), false, file);
+  }
+});
+
+test("the register carries the four facts that say a document was issued", () => {
+  for (const field of ["certNoLabel", "dateLabel", "signatureLabel"]) {
+    assert.match(THANKS, new RegExp(`copy\\.${field}`), field);
+  }
+  assert.match(THANKS, /\{serial\}/);
+  assert.match(THANKS, /issuedDateHijri/);
+  assert.match(THANKS, /orgRegistration/);
+});
+
+test("the certificate prints every field the dashboard offers for it", () => {
+  // A field a form saves and a sheet never renders is a row that writes into
+  // nothing — which is how `motto` sat for the whole life of this template.
+  for (const field of THANKS_FIELDS) {
+    assert.match(THANKS, new RegExp(`copy\\.${field.name}\\b`), field.name);
+  }
+});
+
+test("the register's labels reuse keys that are already translated", () => {
+  // Reused rather than invented, so the register needs no new wording in
+  // nineteen locales before it can be printed in any of them.
+  for (const locale of LOCALES) {
+    for (const key of ["certNoLabel", "dateLabel", "directorLabel"]) {
+      assert.ok(ns(locale)[key]?.trim(), `${locale}.${key}`);
+    }
+  }
+});
+
+test("the issuer on the certificate is the issuer on the receipt", () => {
+  // A donor holding both must not find two different issuers, so the
+  // certificate reads the registration from where the receipt reads it.
+  const documents = readFileSync(new URL("../lib/certificates/documents.ts", import.meta.url), "utf8");
+  assert.match(documents, /export async function certificateIssuer/);
+  assert.match(documents, /resolveReceiptOrg\(/);
+});

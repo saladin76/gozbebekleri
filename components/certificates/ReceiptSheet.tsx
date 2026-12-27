@@ -126,7 +126,7 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
             <span style={{ fontSize: 11, fontWeight: 700, color: C.muted }}>{copy.wordsLabel} {props.amountInWords}</span>
           ) : null}
         </div>
-        <div style={{ display: "grid", gap: 7, justifyItems: "start", textAlign: "start" }}>
+        <div className="rcp-facts" style={{ display: "grid", gridTemplateColumns: "auto auto", columnGap: 12, rowGap: 7, alignItems: "baseline", textAlign: "start" }}>
           <Fact label={copy.statusLabel}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontWeight: 900, color: C.paid }}>
               <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 7" /></svg>
@@ -163,7 +163,10 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
 
       {/* ── What was given ───────────────────────────────────────────────── */}
       <div style={{ padding: "16px 22px 18px", borderBottom: `1px solid ${C.line}` }}>
-        <span style={{ ...LABEL, display: "block", marginBottom: 10 }}>{copy.colItem}</span>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 10, paddingBottom: 6, marginBottom: 10, borderBottom: `1px solid ${C.line}` }}>
+          <span style={LABEL}>{copy.colItem}</span>
+          <span style={LABEL}>{copy.colAmount}</span>
+        </div>
         {lines.length ? (
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 9 }}>
             {lines.map((line, index) => (
@@ -185,11 +188,17 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
             <span style={{ fontSize: 11, color: C.muted }}>{copy.emptyHint}</span>
           </div>
         )}
+        {lines.length ? (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginTop: 12, paddingTop: 8, borderTop: `2px solid ${C.ink}` }}>
+            <b style={{ fontSize: 12.5, fontWeight: 900 }}>{copy.totalLabel}</b>
+            <b style={{ ...LATIN, fontSize: 15, fontWeight: 900, color: C.total }}>{props.totalAmount}</b>
+          </div>
+        ) : null}
       </div>
 
       {/* ── Authentication ───────────────────────────────────────────────── */}
       <div className="rcp-auth" style={{ display: "grid", gridTemplateColumns: "auto 1fr 1fr", alignItems: "end", gap: 18, padding: "18px 22px 14px" }}>
-        <div style={{ display: "grid", gap: 3, padding: "8px 12px", background: C.wash, borderRadius: 8 }}>
+        <div style={{ display: "grid", gap: 3, padding: "7px 12px", border: `1px solid ${C.line}`, background: C.wash }}>
           <span style={LABEL}>{copy.verifyLabel}</span>
           <b style={{ ...LATIN, fontSize: 13, fontWeight: 900, letterSpacing: ".06em" }}>{props.verifyCode}</b>
         </div>
@@ -216,13 +225,20 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
   );
 }
 
-/** A labelled fact in the amount band. */
+/**
+ * A labelled fact in the amount band.
+ *
+ * The label and the value are cells of the band's own two-column grid, not of
+ * a grid each: a row that sizes its own columns cannot line its value up with
+ * the row above it, and four facts with four different label widths read as
+ * four separate scraps.
+ */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <span style={{ display: "grid", gridTemplateColumns: "auto auto", alignItems: "baseline", gap: 8, fontSize: 12.5, fontWeight: 700 }}>
+    <>
       <span style={{ ...LABEL, justifySelf: "start" }}>{label}</span>
-      <span style={{ justifySelf: "start" }}>{children}</span>
-    </span>
+      <span style={{ justifySelf: "start", fontSize: 12.5, fontWeight: 700 }}>{children}</span>
+    </>
   );
 }
 

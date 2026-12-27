@@ -29,6 +29,12 @@ export interface ThanksCopy {
   duaText: string;
   motto: string;
   orgName: string;
+  /* The register at the foot of the sheet. These three reuse the i18n keys the
+     waqf certificate already had, so they are translated in all nineteen
+     locales and need no new wording. */
+  certNoLabel: string;
+  dateLabel: string;
+  signatureLabel: string;
 }
 
 export interface WaqfCopy {
@@ -113,6 +119,9 @@ export const THANKS_FIELDS: ReadonlyArray<{ name: keyof ThanksCopy; i18nKey: str
   { name: "duaText", i18nKey: "duaText", label: "الدعاء الختامي", multiline: true },
   { name: "motto", i18nKey: "motto", label: "الشعار" },
   { name: "orgName", i18nKey: "orgName", label: "اسم المؤسسة" },
+  { name: "certNoLabel", i18nKey: "certNoLabel", label: "تسمية رقم الشهادة" },
+  { name: "dateLabel", i18nKey: "dateLabel", label: "تسمية التاريخ" },
+  { name: "signatureLabel", i18nKey: "directorLabel", label: "تسمية التوقيع" },
 ];
 
 export const WAQF_FIELDS: ReadonlyArray<{ name: keyof WaqfCopy; i18nKey: string; label: string; multiline?: boolean }> = [

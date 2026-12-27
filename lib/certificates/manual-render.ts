@@ -3,7 +3,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { localeDirection, type AnyLocale as SupportedLocale } from "@/lib/ported-systems/locales";
 import { messagesFor } from "../../i18n/locale-messages";
 import { getReceiptCopy, getThanksCopy, getWaqfCopy, loadCopyOverrides } from "./copy";
-import { certificateVerse, documentDate, type ThanksDocument, type WaqfDocument, type ReceiptDocument } from "./documents";
+import { certificateIssuer, certificateVerse, documentDate, type ThanksDocument, type WaqfDocument, type ReceiptDocument } from "./documents";
+import { hijriDate } from "./hijri";
 import { renderReceiptHtml, renderThanksHtml, renderWaqfHtml } from "./render";
 import { receiptMoney } from "../templates/receipt-localization";
 import { htmlToPdf } from "./pdf";
@@ -44,8 +45,8 @@ export async function buildManualDocument(input: ManualCertificateInput, id: str
   const date = documentDate(new Date(`${input.issueDate}T12:00:00Z`), locale);
   const overrides = await loadCopyOverrides();
   if (input.kind === "THANKS") {
-    const copy = await getThanksCopy(locale, overrides);
-    return { kind: "thanks", certificateId: id, donationId: "", serial, issuedDate: date, donorName: input.recipientName || input.donorName, copy: { ...copy, body: [fillBodyTokens(copy.body, { project: input.projectTitle }), input.amount > 0 ? receiptMoney(input.amount, input.currency, locale) : "", input.note].filter(Boolean).join("\n") }, verse: certificateVerse(locale, "baqarah_261"), duaVerse: certificateVerse(locale, "baqarah_110"), locale, dir };
+    const [copy, issuer] = await Promise.all([getThanksCopy(locale, overrides), certificateIssuer(locale, overrides)]);
+    return { kind: "thanks", certificateId: id, donationId: "", serial, issuedDate: date, donorName: input.recipientName || input.donorName, copy: { ...copy, body: [fillBodyTokens(copy.body, { project: input.projectTitle }), input.amount > 0 ? receiptMoney(input.amount, input.currency, locale) : "", input.note].filter(Boolean).join("\n") }, verse: certificateVerse(locale, "baqarah_261"), duaVerse: certificateVerse(locale, "baqarah_110"), issuedDateHijri: hijriDate(new Date(`${input.issueDate}T12:00:00Z`), locale), ...issuer, locale, dir };
   }
   if (input.kind === "SHARE" || input.kind === "METER") {
     const waqfCopy = await getWaqfCopy(locale, overrides);

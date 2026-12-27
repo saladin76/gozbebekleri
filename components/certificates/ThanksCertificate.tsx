@@ -1,6 +1,7 @@
 import { SYSTEM_LOGO_PATH, SYSTEM_BRAND_NAME } from "@/lib/ported-systems/brand";
 import type { CSSProperties } from "react";
-import { CERTIFICATE_GROUND, DOC, logoRibbon } from "./sheet-style";
+import { DOC, logoRibbon } from "./sheet-style";
+import Medallion from "./Medallion";
 import type { ThanksCopy } from "@/lib/certificates/copy-defaults";
 
 /**
@@ -17,10 +18,19 @@ import type { ThanksCopy } from "@/lib/certificates/copy-defaults";
  * RELIGIOUS_LOCKED). Outside an Arabic edition the meaning follows beneath in
  * the reader's language.
  *
- * Design note: this sheet used to be the other institution's plaque — cream
- * ground, gold rules, gold corner brackets, wine headings. It is now built
- * from our own logo: its blue, and its six squares as the ribbon at the head.
- * See `sheet-style.ts`.
+ * ## What this is, and what it replaced
+ *
+ * The donor's NAME is the subject of a certificate; "شكر وتقدير" is only what
+ * kind of certificate it is. The ported sheet had that the other way round —
+ * the title set at 60px in wine, the name smaller beneath a label — and the
+ * composition then sat in two clumps with an empty band between them, because
+ * the title had spent the weight the middle of the sheet needed.
+ *
+ * So: the title is an eyebrow, letterspaced and small; the name carries the
+ * sheet; the verse above it is set as a framed block rather than a line of
+ * running text; and the foot of the sheet is a real register — the seal, the
+ * association's name, the serial and the signing line — which is both what
+ * makes a certificate read as issued and what fills the band that was empty.
  */
 
 export interface CertificateVerse {
@@ -43,6 +53,13 @@ export interface ThanksCertificateProps {
   assetBase?: string;
   issuedDate?: string;
   serial?: string;
+  /**
+   * The sheet's proportions. The landscape sheet is the one issued to donors
+   * and e-mailed; the portrait is offered inside the dashboard for an admin
+   * who wants a tall frame. Same design, same wording, same code — the two
+   * used to be separate files and had already drifted apart.
+   */
+  aspect?: "landscape" | "portrait";
 }
 
 const SERIF = "var(--font-amiri), Amiri, serif";
@@ -59,101 +76,144 @@ const SANS = "var(--font-cairo), Cairo, system-ui, sans-serif";
  */
 const WRAPS: CSSProperties = { whiteSpace: "normal", overflowWrap: "anywhere" };
 
-export default function ThanksCertificate({ donorName, copy, verse, duaVerse, dir, assetBase = "", issuedDate, serial }: ThanksCertificateProps) {
+export default function ThanksCertificate({ donorName, copy, verse, duaVerse, dir, assetBase = "", issuedDate, serial, aspect = "landscape" }: ThanksCertificateProps) {
+  const tall = aspect === "portrait";
   return (
     <div
-      className="cert-sheet"
+      className={tall ? "cert-sheet cert-sheet-portrait" : "cert-sheet"}
       dir={dir}
       style={{
         position: "relative",
         width: "100%",
-        maxWidth: 1060,
+        maxWidth: tall ? 760 : 1060,
         margin: "0 auto",
-        aspectRatio: "1.414/1",
+        aspectRatio: tall ? "1/1.414" : "1.414/1",
         containerType: "inline-size",
         background: DOC.paper,
         boxShadow: "0 26px 70px rgba(16,33,43,.18)",
         overflow: "hidden",
         fontFamily: SANS, lineHeight: 1.5, colorScheme: "light",
         color: DOC.ink,
+        display: "flex", flexDirection: "column",
       }}
     >
-      <div aria-hidden="true" style={GROUND} />
+      {/* The six logo squares, edge to edge. */}
+      <div aria-hidden="true" style={{ ...logoRibbon(9), flexShrink: 0 }} />
 
-      {/* The six logo squares across the head of the sheet. */}
-      <div aria-hidden="true" style={{ ...logoRibbon(), position: "absolute", insetInline: 0, top: 0 }} />
+      <div className="cert-frame" style={{ position: "relative", flex: 1, margin: "2.4cqw", border: `1px solid ${DOC.line}`, display: "flex", minHeight: 0 }}>
+        {/* A second hairline inside the first: the margin reads as drawn rather
+            than as whatever space was left over. */}
+        <div aria-hidden="true" style={{ position: "absolute", inset: "0.9cqw", border: `1px solid ${DOC.lineSoft}`, pointerEvents: "none" }} />
 
-      {/* One restrained rule, inset from the edge. No corner brackets. */}
-      <div aria-hidden="true" style={{ position: "absolute", inset: "3.2%", border: `1.5px solid ${DOC.lineStrong}` }} />
-
-      <div className="cert-body" style={{ position: "relative", height: "100%", padding: "4.4% 8% 4%", display: "grid", gridTemplateRows: "auto auto minmax(0,1fr) auto", textAlign: "center", boxSizing: "border-box" }}>
-        <div style={{ display: "grid", justifyItems: "center", gap: 6 }}>
-          {/* The logo keeps its own colours on transparent ground: no white
-              plate behind it, no glow. eslint-disable-next-line @next/next/no-img-element -- sized as a share of the sheet, not in pixels */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ width: "22%", maxWidth: 210, height: "auto" }} />
-          <span dir="rtl" style={{ marginTop: 6, fontFamily: SERIF, fontSize: "clamp(11px,1.5cqw,20px)", color: DOC.muted, letterSpacing: ".02em" }}>
-            بسم الله الرحمن الرحيم
-          </span>
-          <p dir="rtl" style={{ margin: 0, width: "100%", fontFamily: SERIF, fontSize: "clamp(12px,1.78cqw,25px)", fontWeight: 700, lineHeight: 1.9, color: DOC.blueDeep, ...WRAPS }}>
-            {verse.arabic}
-          </p>
-          {verse.translation ? (
-            <p style={{ margin: 0, width: "94%", fontSize: "clamp(9px,1.05cqw,14px)", lineHeight: 1.7, color: DOC.muted }}>{verse.translation}</p>
-          ) : null}
-        </div>
-
-        <div style={{ display: "grid", justifyItems: "center", gap: 14, padding: "1% 0 0" }}>
-          <h1 style={{ margin: 0, fontFamily: SERIF, fontSize: "clamp(30px,4.4cqw,60px)", fontWeight: 700, letterSpacing: ".02em", color: DOC.blue, lineHeight: 1.2, ...WRAPS }}>
-            {copy.title}
-          </h1>
-          <span aria-hidden="true" style={{ width: "14%", minWidth: 70, height: 3, background: DOC.blue, borderRadius: 2 }} />
-        </div>
-
-        <div className="cert-main" style={{ display: "grid", alignContent: "center", justifyItems: "center", gap: "0.8cqw" }}>
-          <div style={{ display: "grid", justifyItems: "center", gap: 6, width: "100%" }}>
-            <span style={{ fontSize: "clamp(11px,1.5cqw,20px)", fontWeight: 700, color: DOC.muted, ...WRAPS }}>{copy.nameLabel}</span>
-            {/* The name line keeps its height when empty, so a certificate
-                printed before the donor typed a name has a rule to write on. */}
-            <span style={{ display: "grid", placeItems: "center", width: "100%", minHeight: 44, padding: "4px 6px", fontSize: donorName.length > 45 ? "clamp(14px,1.8cqw,24px)" : "clamp(18px,2.95cqw,40px)", fontWeight: 800, color: DOC.ink, overflowWrap: "anywhere" }}>
-              {donorName}
+        <div
+          className="cert-body"
+          style={{
+            position: "relative", flex: 1, minHeight: 0,
+            padding: tall ? "4cqw 6cqw 3.4cqw" : "2.6cqw 6cqw 2.2cqw",
+            display: "grid", gridTemplateRows: "auto minmax(0,1fr) auto",
+            justifyItems: "center", textAlign: "center", boxSizing: "border-box",
+          }}
+        >
+          {/* ── Head: the issuer ─────────────────────────────────────────── */}
+          <div style={{ display: "grid", justifyItems: "center", gap: "0.5cqw", width: "100%" }}>
+            {/* The logo keeps its own colours on transparent ground: no plate
+                behind it, no glow. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- sized as a share of the sheet, not in pixels */}
+            <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ width: tall ? "26cqw" : "16cqw", maxWidth: 190, height: "auto" }} />
+            <span dir="rtl" style={{ fontFamily: SERIF, fontSize: "clamp(10px,1.35cqw,18px)", color: DOC.muted, letterSpacing: ".02em" }}>
+              بسم الله الرحمن الرحيم
             </span>
           </div>
 
-          {copy.body.trim() ? (
-            <p style={{ margin: 0, width: "94%", fontSize: copy.body.length > 700 ? "clamp(11px,1.05cqw,14px)" : "clamp(11px,1.28cqw,17px)", lineHeight: copy.body.length > 700 ? 1.6 : 1.8, color: DOC.ink, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{copy.body}</p>
-          ) : null}
-
-          <p dir="rtl" style={{ margin: "6px 0 0", width: "100%", fontFamily: SERIF, fontSize: "clamp(13px,2cqw,28px)", fontWeight: 700, lineHeight: 1.8, color: DOC.blueDeep, ...WRAPS }}>
-            {duaVerse.arabic}
-          </p>
-          {duaVerse.translation ? (
-            <p style={{ margin: 0, width: "94%", fontSize: "clamp(9px,1.05cqw,14px)", lineHeight: 1.7, color: DOC.muted }}>{duaVerse.translation}</p>
-          ) : null}
-          {copy.duaText.trim() ? (
-            <p style={{ margin: 0, width: "94%", fontSize: "clamp(11px,1.35cqw,18px)", lineHeight: 1.8, color: DOC.ink, ...WRAPS }}>{copy.duaText}</p>
-          ) : null}
-        </div>
-
-        <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 16, paddingTop: "1.5%", alignSelf: "end" }}>
-          <div style={{ display: "grid", justifyItems: "center", gap: 5, textAlign: "center" }}>
-            <span aria-hidden="true" style={{ width: "min(260px, 34cqw)", height: 1, background: DOC.line, marginBottom: 4 }} />
-            {/* `motto` ships empty. An always-rendered span left a gap above
-                the association's name on every certificate. */}
-            {copy.motto.trim() ? (
-              <span style={{ fontFamily: SERIF, fontSize: "clamp(13px,1.6cqw,23px)", fontWeight: 700, color: DOC.blue, ...WRAPS }}>{copy.motto}</span>
+          {/* ── The verse and the subject: one centred group ─────────────── */}
+          <div style={{ display: "grid", alignContent: "center", justifyItems: "center", gap: "1.6cqw", width: "100%" }}>
+          <div style={{ display: "grid", justifyItems: "center", gap: "0.55cqw", width: "100%" }}>
+            <Rule />
+            <p dir="rtl" style={{ margin: 0, width: "96%", fontFamily: SERIF, fontSize: "clamp(12px,1.72cqw,24px)", fontWeight: 700, lineHeight: 2, color: DOC.blueDeep, ...WRAPS }}>
+              {verse.arabic}
+            </p>
+            {verse.translation ? (
+              <p style={{ margin: 0, width: "88%", fontSize: "clamp(8px,0.95cqw,13px)", lineHeight: 1.7, color: DOC.muted, ...WRAPS }}>{verse.translation}</p>
             ) : null}
-            <span style={{ fontSize: "clamp(11px,1.3cqw,17px)", fontWeight: 800, color: DOC.ink, ...WRAPS }}>{copy.orgName}</span>
-            {issuedDate ? (
-              <span style={{ fontSize: "clamp(9px,1cqw,12px)", color: DOC.muted }}><bdi>{serial}</bdi> · {issuedDate}</span>
+            <Rule />
+          </div>
+
+          <div style={{ display: "grid", justifyItems: "center", gap: "0.6cqw", width: "100%" }}>
+            <span style={{ fontFamily: SERIF, fontSize: "clamp(13px,1.9cqw,27px)", fontWeight: 700, color: DOC.blue, lineHeight: 1.4, ...WRAPS }}>
+              {copy.title}
+            </span>
+            <span style={{ fontSize: "clamp(9px,1.12cqw,15px)", color: DOC.muted, ...WRAPS }}>{copy.nameLabel}</span>
+
+            {/* The name line keeps its height when empty, so a certificate
+                printed before the donor typed a name has a rule to write on. */}
+            <span
+              style={{
+                display: "grid", placeItems: "center", width: "86%", minHeight: "4.6cqw",
+                padding: "0 0 0.5cqw", borderBottom: `1.5px solid ${DOC.line}`,
+                fontFamily: SERIF,
+                fontSize: donorName.length > 42 ? "clamp(15px,2.3cqw,32px)" : "clamp(20px,3.5cqw,49px)",
+                fontWeight: 700, lineHeight: 1.35, color: DOC.ink, overflowWrap: "anywhere",
+              }}
+            >
+              {donorName}
+            </span>
+
+            {copy.body.trim() ? (
+              <p style={{ margin: "0.2cqw 0 0", width: "88%", fontSize: copy.body.length > 700 ? "clamp(9px,0.98cqw,13px)" : "clamp(10px,1.22cqw,16px)", lineHeight: 1.8, color: DOC.ink, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{copy.body}</p>
             ) : null}
+
+            <p dir="rtl" style={{ margin: "0.6cqw 0 0", width: "96%", fontFamily: SERIF, fontSize: "clamp(12px,1.62cqw,23px)", fontWeight: 700, lineHeight: 1.9, color: DOC.blueDeep, ...WRAPS }}>
+              {duaVerse.arabic}
+            </p>
+            {duaVerse.translation ? (
+              <p style={{ margin: 0, width: "88%", fontSize: "clamp(8px,0.95cqw,13px)", lineHeight: 1.7, color: DOC.muted, ...WRAPS }}>{duaVerse.translation}</p>
+            ) : null}
+            {copy.duaText.trim() ? (
+              <p style={{ margin: 0, width: "88%", fontSize: "clamp(9px,1.1cqw,15px)", lineHeight: 1.8, color: DOC.muted, ...WRAPS }}>{copy.duaText}</p>
+            ) : null}
+          </div>
+          </div>
+
+          {/* ── The register: seal, issuer, serial, signature ─────────────── */}
+          <div
+            className="cert-foot"
+            style={{
+              display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "end",
+              gap: "2cqw", width: "100%", paddingTop: "1.6cqw",
+            }}
+          >
+            <div style={{ display: "grid", gap: "0.35cqw", justifyItems: "center" }}>
+              <span style={{ width: "100%", maxWidth: 230, borderBottom: `1px solid ${DOC.line}` }} />
+              <span style={{ fontSize: "clamp(8px,0.95cqw,12px)", fontWeight: 700, color: DOC.muted, ...WRAPS }}>{copy.orgName}</span>
+            </div>
+
+            <div style={{ display: "grid", justifyItems: "center", gap: "0.3cqw" }}>
+              <Medallion size={tall ? 74 : 92} />
+              {copy.motto.trim() ? (
+                <span style={{ fontFamily: SERIF, fontSize: "clamp(9px,1.1cqw,15px)", fontWeight: 700, color: DOC.blue, ...WRAPS }}>{copy.motto}</span>
+              ) : null}
+            </div>
+
+            <div style={{ display: "grid", gap: "0.35cqw", justifyItems: "center" }}>
+              <span style={{ width: "100%", maxWidth: 230, borderBottom: `1px solid ${DOC.line}` }} />
+              {issuedDate ? (
+                <span style={{ fontSize: "clamp(8px,0.95cqw,12px)", color: DOC.muted }}>
+                  <bdi>{serial}</bdi> · {issuedDate}
+                </span>
+              ) : (
+                <span style={{ fontSize: "clamp(8px,0.95cqw,12px)", color: DOC.muted }}>&nbsp;</span>
+              )}
+            </div>
           </div>
         </div>
       </div>
+
+      <div aria-hidden="true" style={{ ...logoRibbon(5), flexShrink: 0 }} />
     </div>
   );
 }
 
-/* The sheet's ground. Inline rather than a class so the PDF renderer needs no
-   stylesheet. */
-const GROUND = CERTIFICATE_GROUND;
+/** The hairline that brackets the opening verse. */
+function Rule() {
+  return <span aria-hidden="true" style={{ width: "38%", height: 1, background: DOC.line }} />;
+}

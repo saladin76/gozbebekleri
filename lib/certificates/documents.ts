@@ -75,6 +75,21 @@ export interface ReceiptDocument {
   pairNote: string;
   locale: string;
   dir: "rtl" | "ltr";
+  /**
+   * The Turkish twin of a manually issued receipt.
+   *
+   * A donation receipt is already printed twice — the donor's language, then
+   * Turkish (`receiptPagesFor`). A manual receipt, the one an operator writes
+   * for a cash or bank gift, was a single page, so the same donation arrived
+   * in two shapes depending on how it was recorded.
+   *
+   * It is carried on the document rather than rebuilt at render time because
+   * the stored document is all that a re-render has: the dates, the payment
+   * method and the status are formatted strings by then, and the input they
+   * were formatted from is gone. Absent on rows issued before this existed,
+   * which therefore still render as one page.
+   */
+  pair?: ReceiptDocument;
 }
 
 type Namespace = Record<string, unknown>;

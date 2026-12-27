@@ -52,16 +52,45 @@ export async function buildManualDocument(input: ManualCertificateInput, id: str
     if (waqfDeclarationMissing(waqfCopy)) throw new WaqfDeclarationMissingError();
     return { kind: "waqf", certificateId: id, donationId: "", serial, unit: input.kind === "METER" ? "meter" : "share", count: input.count, total: receiptMoney(input.amount, input.currency, locale), donorName: input.donorName, onBehalf: input.dedicatedTo || input.recipientName, certNo: serial, certDate: date, details: [input.projectTitle, input.note].filter(Boolean).join("\n"), copy: waqfCopy, locale, dir };
   }
-  const { copy, org } = await getReceiptCopy(locale, overrides);
-  const texts = messagesFor(locale) as Record<string, Record<string, string>>;
-  const method = input.paymentMethod === "CASH" ? MANUAL_DOCUMENT_TEXT[locale][4]  : input.paymentMethod === "BANK_TRANSFER" ? texts.cart.bankTransfer : texts.cart.card;
-  return { kind: "receipt", donationId: "", receiptNo: serial, verifyCode: id.slice(-8).toUpperCase(), issueDate: date, payMethod: method, payStatus: copy.statusPaid, donorName: input.donorName, donorContact: [input.email, input.phone].filter(Boolean).join(" · "), lines: [{ title: input.projectTitle, kind: copy.kindDonation, amount: receiptMoney(input.amount, input.currency, locale) }], totalAmount: receiptMoney(input.amount, input.currency, locale), copy: { ...copy, docTitle: `${copy.docTitle} · ${MANUAL_DOCUMENT_TEXT[locale][3]}` }, org, copyOf: "1 / 1", pairNote: input.note, locale, dir };
+  const bilingual = locale !== "tr";
+  const page = async (lang: SupportedLocale, index: number, total: number): Promise<ReceiptDocument> => {
+    const { copy, org } = await getReceiptCopy(lang, overrides);
+    const texts = messagesFor(lang) as Record<string, Record<string, string>>;
+    const method = input.paymentMethod === "CASH" ? MANUAL_DOCUMENT_TEXT[lang][4] : input.paymentMethod === "BANK_TRANSFER" ? texts.cart.bankTransfer : texts.cart.card;
+    return {
+      kind: "receipt",
+      donationId: "",
+      receiptNo: serial,
+      verifyCode: id.slice(-8).toUpperCase(),
+      issueDate: documentDate(new Date(`${input.issueDate}T12:00:00Z`), lang),
+      payMethod: method,
+      payStatus: copy.statusPaid,
+      donorName: input.donorName,
+      donorContact: [input.email, input.phone].filter(Boolean).join(" · "),
+      lines: [{ title: input.projectTitle, kind: copy.kindDonation, amount: receiptMoney(input.amount, input.currency, lang) }],
+      totalAmount: receiptMoney(input.amount, input.currency, lang),
+      copy: { ...copy, docTitle: `${copy.docTitle} · ${MANUAL_DOCUMENT_TEXT[lang][3]}` },
+      org,
+      copyOf: `${index} / ${total}`,
+      // The note the operator typed belongs on the donor's own copy only; the
+      // Turkish page carries the standard pairing line instead.
+      pairNote: lang === locale ? input.note : "",
+      locale: lang,
+      dir: localeDirection(lang),
+    };
+  };
+  const donorPage = await page(locale, 1, bilingual ? 2 : 1);
+  return bilingual ? { ...donorPage, pair: await page("tr", 2, 2) } : donorPage;
 }
 export function manualDocumentTitle(document: ManualDocument): string {
   return document.kind === "thanks" ? document.copy.title : document.kind === "receipt" ? document.copy.docTitle : `${document.copy.certWord} ${document.unit === "meter" ? document.copy.meterUnitTitle : document.copy.shareUnitTitle}`;
 }
 export function manualDocumentHtml(document: ManualDocument, origin: string): Promise<string> {
-  return document.kind === "thanks" ? renderThanksHtml(document, origin) : document.kind === "waqf" ? renderWaqfHtml(document, origin) : renderReceiptHtml([document], origin);
+  if (document.kind === "thanks") return renderThanksHtml(document, origin);
+  if (document.kind === "waqf") return renderWaqfHtml(document, origin);
+  // `pair` is absent on receipts issued before the manual path became
+  // bilingual, which therefore still render as the one page they were.
+  return renderReceiptHtml(document.pair ? [document, document.pair] : [document], origin);
 }
 export async function manualDocumentPdf(document: ManualDocument, origin: string) {
   return { pdf: await htmlToPdf(await manualDocumentHtml(document, origin), { landscape: document.kind !== "receipt", marginMm: document.kind === "receipt" ? 8 : document.kind === "waqf" ? 4 : 0 }), filename: `${document.kind}-${document.kind === "receipt" ? document.receiptNo : document.serial}.pdf` };

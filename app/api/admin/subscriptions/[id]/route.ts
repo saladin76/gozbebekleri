@@ -8,6 +8,11 @@ import {
   writeAuditLog,
   auditActorFromDashboardSession,
 } from "@/lib/audit-log";
+import {
+  ProviderSyncError,
+  applyPlanStatusAtProvider,
+  planRail,
+} from "@/lib/donations/subscription-provider-control";
 
 /** Returns the next billing date: one month from today, clamped to the target month's last day. */
 function nextBillingInOneMonth(): Date {
@@ -46,7 +51,7 @@ export async function PATCH(
 
     const sub = await prisma.subscription.findUnique({
       where: { id },
-      select: { id: true, status: true },
+      select: { id: true, status: true, provider: true, stripeSubscriptionId: true, payforToken: true },
     });
 
     if (!sub) {
@@ -54,6 +59,27 @@ export async function PATCH(
     }
 
     const nextStatus = status as SubscriptionStatus;
+
+    // Stripe FIRST, then the row. Until this was added, the row was written and Stripe was never
+    // told — so a plan marked CANCELLED here kept charging the donor every month. If Stripe
+    // refuses, nothing is written: a row that says CANCELLED while the card is still being
+    // charged is worse than an error on this screen, because only one of the two is visible.
+    let providerNote: string | null = null;
+    if (nextStatus !== sub.status) {
+      try {
+        const applied = await applyPlanStatusAtProvider(sub, nextStatus as "ACTIVE" | "PAUSED" | "CANCELLED");
+        providerNote = applied.rail === "STRIPE" ? `stripe:${applied.providerStatus ?? "updated"}` : "no-provider";
+      } catch (error) {
+        if (error instanceof ProviderSyncError) {
+          return NextResponse.json(
+            { error: error.message, code: error.code, planRail: planRail(sub) },
+            { status: error.httpStatus },
+          );
+        }
+        throw error;
+      }
+    }
+
     const data: {
       status: SubscriptionStatus;
       nextBillingDate?: Date;
@@ -77,7 +103,7 @@ export async function PATCH(
       messageEn: `${actor.actorName ?? "Admin"} set subscription status to ${nextStatus}`,
       entityType: "Subscription",
       entityId: id,
-      metadata: { status: nextStatus },
+      metadata: { status: nextStatus, ...(providerNote ? { provider: providerNote } : {}) },
       stream: "TEAM",
     });
 

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { nextConsentSource } from "./consent-source";
 import { writeAuditLog } from "@/lib/audit-log";
 import { DEFAULT_LOCALE, isValidLocale } from "@/lib/ported-systems/locales";
 import { localeForCountry } from "@/lib/geo/country-to-locale";
@@ -192,7 +193,7 @@ export type ConsentPatch = {
 export async function setProfileConsent(userId: string, patch: ConsentPatch, actor?: Actor): Promise<ProfileSyncResult> {
   if (!process.env.DATABASE_URL) return { ok: false, status: 503, error: "DATABASE_URL is not configured." };
   try {
-    const existing = await prisma.donorCommunicationProfile.findUnique({ where: { userId }, select: { id: true } });
+    const existing = await prisma.donorCommunicationProfile.findUnique({ where: { userId }, select: { id: true, consentSource: true } });
     if (!existing) return { ok: false, status: 404, error: "Communication profile not found for this donor." };
     const row = await prisma.donorCommunicationProfile.update({
       where: { userId },
@@ -201,7 +202,10 @@ export async function setProfileConsent(userId: string, patch: ConsentPatch, act
         emailOptIn: patch.emailOptIn,
         smsOptIn: patch.smsOptIn,
         doNotContact: patch.doNotContact,
-        consentSource: patch.consentSource ?? "dashboard",
+        // A WhatsApp STOP is the ONLY record of that opt-out, and the dispatcher blocks on this
+        // exact value. Writing "dashboard" over it when an admin edits an unrelated toggle
+        // silently re-subscribes a donor who asked to be left alone.
+        consentSource: nextConsentSource(existing.consentSource, patch),
         lastConsentAt: new Date(),
       },
     });

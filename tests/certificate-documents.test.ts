@@ -52,7 +52,12 @@ test("the Arabic wording is the design's", () => {
   assert.equal(copy.nameLabel, "تتقدّم جمعية قرة العيون للإغاثة والتكافل بالشكر إلى");
   assert.equal(copy.signatoryName, "السيد فاضل حق");
   assert.equal(copy.signatureLabel, "الرئيس العام للجمعية");
-  assert.match(copy.body, /^على دعمكم لمشاريع الجمعية/);
+  // Pure thanks: the certificate is issued the moment the payment clears, so
+  // it cannot say the gift was spent or that its distribution was recorded.
+  assert.match(copy.body, /^شكر الله لكم ما بذلتم/);
+  for (const claim of ["وصُرف", "ووُثِّق", "قُيِّد إسهامكم"]) {
+    assert.ok(!copy.body.includes(claim), claim);
+  }
 });
 test("every field the dashboard offers to edit exists in Arabic", () => {
   // A field with no i18n default is a form row that saves into nothing.
@@ -545,4 +550,18 @@ test("the signatory matches the one the site publishes", () => {
   const published = Object.values(about).find((section) => section && typeof section === "object" && "presidentName" in section);
   assert.ok(published, "the About page should name the president");
   assert.equal(ns("ar").thanksSignatoryName, published.presidentName);
+});
+
+test("a long body tightens the sheet instead of falling off it", () => {
+  // The design's type scale assumes a body of two lines; the association's
+  // wording runs to four. The sheet is a fixed page with `overflow: hidden`,
+  // so the extra lines pushed the signature past the frame and the
+  // association's own name was cut off the bottom edge — silently.
+  assert.match(THANKS, /const long = copy\.body\.trim\(\)\.length > 240/);
+  for (const scaled of ["fontSize: u(long ?", "lineHeight: long ?", "marginTop: u(long ?"]) {
+    assert.ok(THANKS.includes(scaled), scaled);
+  }
+  // And the spacer must be able to give its space back.
+  assert.match(THANKS, /flex: "1 1 auto", minHeight: 0/);
+  assert.ok(resolveThanksCopy(ns("ar")).body.length > 240, "the shipped body is a long one");
 });

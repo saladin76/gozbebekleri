@@ -109,6 +109,15 @@ export default function ThanksCertificate({ donorName, copy, verse, dir, assetBa
   const tall = aspect === "portrait";
   const joins = dir === "rtl"; // Arabic and Urdu join; a spaced kicker breaks them
 
+  /**
+   * The design's type scale assumes a body of two lines. The association's
+   * wording runs to four, and the sheet is a fixed page with `overflow:
+   * hidden` — so the extra lines pushed the signature past the frame and the
+   * association's own name was cut off the bottom edge. The body and the
+   * space around it tighten rather than the page losing a line in silence.
+   */
+  const long = copy.body.trim().length > 240;
+
   return (
     <div
       className={tall ? "cert-sheet cert-sheet-portrait" : "cert-sheet"}
@@ -189,12 +198,12 @@ export default function ThanksCertificate({ donorName, copy, verse, dir, assetBa
         </div>
 
         {copy.body.trim() ? (
-          <p style={{ margin: `${u(26)} 0 0`, padding: `0 ${u(tall ? 20 : 90)}`, fontSize: u(17), fontWeight: 400, lineHeight: 2, color: "#3a4254", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
+          <p style={{ margin: `${u(long ? 16 : 26)} 0 0`, padding: `0 ${u(tall ? 20 : long ? 56 : 90)}`, fontSize: u(long ? 14.5 : 17), fontWeight: 400, lineHeight: long ? 1.85 : 2, color: "#3a4254", whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
             {copy.body}
           </p>
         ) : null}
 
-        <div style={{ position: "relative", marginTop: u(34), paddingTop: u(26) }}>
+        <div style={{ position: "relative", marginTop: u(long ? 20 : 34), paddingTop: u(long ? 20 : 26) }}>
           <span aria-hidden="true" style={{ position: "absolute", top: 0, insetInlineStart: "50%", transform: "translateX(50%)", width: u(150), height: 1, background: GOLD }} />
           <Lozenge style={{ top: u(-4), insetInlineStart: "50%", transform: "translateX(50%) rotate(45deg)" }} />
           <p dir="rtl" style={{ margin: 0, fontFamily: SERIF, fontSize: u(23), fontWeight: 700, lineHeight: 1.9, color: INK, ...WRAPS }}>
@@ -208,7 +217,7 @@ export default function ThanksCertificate({ donorName, copy, verse, dir, assetBa
           ) : null}
         </div>
 
-        <span style={{ flex: "1 1 auto", minHeight: u(10) }} />
+        <span style={{ flex: "1 1 auto", minHeight: 0 }} />
 
         <div style={{ flex: "0 0 auto", display: "grid", justifyItems: "center" }}>
           <span aria-hidden="true" style={{ width: u(230), maxWidth: "100%", height: 1, background: "#c9cedb", marginBottom: u(9) }} />

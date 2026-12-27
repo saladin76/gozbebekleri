@@ -82,20 +82,31 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
           <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ width: 176, maxWidth: "44cqw", height: "auto" }} />
           <span dir="ltr" style={{ unicodeBidi: "isolate", textAlign: "right", fontSize: 11.5, fontWeight: 800, color: C.deep }}>{org.orgLegalName}</span>
           <span dir="ltr" style={{ unicodeBidi: "isolate", textAlign: "right", fontSize: 10.5, lineHeight: 1.55, color: C.muted }}>{org.orgAddress}</span>
-          {/* The tax number and the contact line are entered in the dashboard
-              and ship empty. Rendered unconditionally, the receipt printed
-              "الرقم الضريبي: ·" with nothing after it. A label with no value
-              is worse than no label: it reads as a missing registration. */}
-          {org.taxNo.trim() || org.orgContact.trim() ? (
+          {/* The registration line. Each part appears only when it holds
+              something: rendered unconditionally, the receipt printed
+              "الرقم الضريبي: ·" with nothing after it, which reads as a
+              missing registration rather than as a field nobody filled in.
+              A Turkish receipt names the tax office beside the number. */}
+          {[
+            org.taxOffice.trim() ? `${copy.taxOfficeLabel}: ${org.taxOffice.trim()}` : "",
+            org.taxNo.trim() ? `${copy.taxLabel}: ${org.taxNo.trim()}` : "",
+          ].filter(Boolean).length ? (
             <span style={{ fontSize: 10.5, color: C.muted }}>
+              {org.taxOffice.trim() ? (
+                <>
+                  {copy.taxOfficeLabel}: <b dir="ltr" style={{ unicodeBidi: "isolate", fontWeight: 800 }}>{org.taxOffice}</b>
+                </>
+              ) : null}
+              {org.taxOffice.trim() && org.taxNo.trim() ? " · " : null}
               {org.taxNo.trim() ? (
                 <>
                   {copy.taxLabel}: <b dir="ltr" style={{ unicodeBidi: "isolate", fontWeight: 800 }}>{org.taxNo}</b>
                 </>
               ) : null}
-              {org.taxNo.trim() && org.orgContact.trim() ? " · " : null}
-              {org.orgContact.trim() ? <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{org.orgContact}</span> : null}
             </span>
+          ) : null}
+          {org.orgContact.trim() ? (
+            <span dir="ltr" style={{ unicodeBidi: "isolate", textAlign: "right", fontSize: 10.5, color: C.muted }}>{org.orgContact}</span>
           ) : null}
         </div>
         <div className="rcp-idbox" style={{ display: "grid", alignContent: "center", gap: 5, minWidth: 210, padding: "18px 22px", textAlign: "end", background: C.blue, color: "#fff" }}>

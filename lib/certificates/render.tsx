@@ -18,10 +18,13 @@ import type { ReceiptDocument, ThanksDocument, WaqfDocument } from "./documents"
  */
 
 const BASE_CSS = `
-  :root { --font-cairo: Cairo; --font-amiri: Amiri; --font-quran: Amiri; }
+  /* Cairo stood here and is not a font this repository has, so the receipt
+     has always printed in whatever the renderer substituted. Tajawal is the
+     face the certificate's design calls for and is shipped beside it. */
+  :root { --font-cairo: Tajawal; --font-amiri: Amiri; --font-quran: Amiri; --font-tajawal: Tajawal; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   html, body { margin: 0; padding: 0; background: #fff; color-scheme: light; }
-  body { font-family: Cairo, system-ui, sans-serif; color: #10212B; line-height: 1.5; }
+  body { font-family: Tajawal, Poppins, system-ui, sans-serif; color: #10212B; line-height: 1.5; }
 `;
 
 async function toMarkup(element: ReactElement): Promise<string> {
@@ -32,11 +35,11 @@ async function toMarkup(element: ReactElement): Promise<string> {
 }
 
 function page(lang: string, dir: "rtl" | "ltr", css: string, body: string, assetBase: string): string {
-  // Cairo/Amiri do not contain CJK or Devanagari glyphs. Request a script
+  // Tajawal and Amiri do not contain CJK or Devanagari glyphs. Request a script
   // font only for those editions; the URL contains no donor/document data.
   const scriptFonts: Record<string, { family: string; sample: string }> = { ja: { family: "Noto Sans JP", sample: "日本語" }, zh: { family: "Noto Sans SC", sample: "中文" }, hi: { family: "Noto Sans Devanagari", sample: "हिन्दी" } };
   const scriptFont = scriptFonts[lang];
-  const scriptCss = scriptFont ? `:root{--font-cairo:Cairo,'${scriptFont.family}';--font-amiri:Amiri,'${scriptFont.family}'}body{font-family:var(--font-cairo),sans-serif}` : "";
+  const scriptCss = scriptFont ? `:root{--font-cairo:Tajawal,'${scriptFont.family}';--font-tajawal:Tajawal,'${scriptFont.family}';--font-amiri:Amiri,'${scriptFont.family}'}body{font-family:var(--font-cairo),sans-serif}` : "";
   return `<!DOCTYPE html>
 <html lang="${lang}" dir="${dir}"${scriptFont ? ` data-document-font="${scriptFont.family}" data-document-font-sample="${scriptFont.sample}"` : ""}>
 <head>
@@ -65,16 +68,8 @@ export async function renderThanksHtml(doc: ThanksDocument, assetBase: string, l
       : `
   @page { size: A4 landscape; margin: 0; }
   .cert-sheet { box-shadow: none !important; margin: 0 !important; width: 296mm !important; height: 209mm !important; max-width: none !important; aspect-ratio: auto !important; break-inside: avoid; overflow: hidden; }
-  /* The sheet's own rows, restated for print. They must match the component:
-     an override left over from an earlier layout forced a fourth, empty row
-     and pushed the whole composition into the top half of the page. */
-  .cert-body { grid-template-rows: auto minmax(0,1fr) auto !important; }
   `;
-  const props = {
-    donorName: doc.donorName, copy: doc.copy, verse: doc.verse, duaVerse: doc.duaVerse,
-    dir: doc.dir, assetBase, issuedDate: doc.issuedDate, issuedDateHijri: doc.issuedDateHijri,
-    serial: doc.serial, orgLegalName: doc.orgLegalName, orgRegistration: doc.orgRegistration,
-  };
+  const props = { donorName: doc.donorName, copy: doc.copy, verse: doc.verse, dir: doc.dir, assetBase };
   const body = await toMarkup(layout === "portrait" ? <ThanksCertificatePortrait {...props} /> : <ThanksCertificate {...props} />);
   return page(doc.locale, doc.dir, css, body, assetBase);
 }

@@ -23,11 +23,15 @@ import type { AnyLocale as SupportedLocale } from "@/lib/ported-systems/locales"
 export type CertificateTemplateId = "thanks" | "waqf" | "receipt";
 
 export interface ThanksCopy {
+  /** The kicker above the headline: "شهادة شكر وتقدير". */
   title: string;
+  /** The headline the sheet is built around: "جزاكم الله خيرًا". */
+  headline: string;
+  /** The line that introduces the donor's name. */
   nameLabel: string;
   body: string;
-  duaText: string;
-  motto: string;
+  /** Whose signature closes the sheet. */
+  signatureLabel: string;
   orgName: string;
 }
 
@@ -107,11 +111,11 @@ export interface CertificateCopyOverrides {
  * Order is the order the dashboard shows them.
  */
 export const THANKS_FIELDS: ReadonlyArray<{ name: keyof ThanksCopy; i18nKey: string; label: string; multiline?: boolean }> = [
-  { name: "title", i18nKey: "thanksTitle", label: "عنوان الشهادة" },
+  { name: "title", i18nKey: "thanksTitle", label: "العنوان الصغير أعلى الشهادة" },
+  { name: "headline", i18nKey: "thanksHeadline", label: "العبارة الكبرى" },
   { name: "nameLabel", i18nKey: "nameLabel", label: "عبارة تقديم الاسم" },
   { name: "body", i18nKey: "thanksBody", label: "نص الشهادة", multiline: true },
-  { name: "duaText", i18nKey: "duaText", label: "الدعاء الختامي", multiline: true },
-  { name: "motto", i18nKey: "motto", label: "الشعار" },
+  { name: "signatureLabel", i18nKey: "thanksSignatureLabel", label: "تسمية التوقيع" },
   { name: "orgName", i18nKey: "orgName", label: "اسم المؤسسة" },
 ];
 

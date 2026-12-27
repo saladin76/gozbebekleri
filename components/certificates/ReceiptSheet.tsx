@@ -82,7 +82,7 @@ const C = {
   total: SITE_RED,
 };
 
-const SANS = "var(--font-cairo), Cairo, system-ui, sans-serif";
+const SANS = "var(--font-tajawal), Tajawal, Poppins, system-ui, sans-serif";
 /** Labels: small, upright, never shouted. */
 const LABEL: CSSProperties = { fontSize: 9.5, fontWeight: 800, color: C.muted };
 /** Anything Latin inside an Arabic sheet: a number, an address, an e-mail. */

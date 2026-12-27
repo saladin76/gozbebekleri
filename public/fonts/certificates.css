@@ -1,0 +1,95 @@
+/*
+ * The fonts the certificate and the receipt print in.
+ *
+ * `lib/certificates/render.tsx` has always linked this stylesheet into the
+ * page it hands the PDF renderer — and the file did not exist. The link 404'd,
+ * `--font-amiri` and `--font-cairo` fell through to whatever Chromium had, and
+ * every certificate ever issued was set in a substituted face.
+ *
+ * The site itself loads these through next/font/local, which fingerprints the
+ * files and serves them from a hashed path no static stylesheet can name. So
+ * the two copies here are deliberate: this is the one URL a headless browser
+ * can fetch without knowing the build.
+ *
+ * The sources are relative to this file, not absolute: the renderer is given
+ * the site's origin in production but a file:// path in a local preview, and
+ * an absolute "/fonts/..." resolves to the filesystem root in the second.
+ */
+
+@font-face {
+  font-family: "Amiri";
+  src: url("Amiri-Regular.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block; /* the PDF must not print a fallback face */
+}
+
+@font-face {
+  font-family: "Tajawal";
+  src: url("Tajawal-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("Tajawal-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("Tajawal-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Tajawal";
+  src: url("Tajawal-800.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: block;
+}
+
+/*
+ * The Latin companion.
+ *
+ * The Tajawal files shipped here are Arabic-only subsets — 186 glyphs, no
+ * Latin letters and no digits — because the site serves Latin from Poppins.
+ * Without a Latin face in the stack every amount, date, receipt number and
+ * Latin donor name fell through to whatever the renderer happened to have,
+ * which is not the same font on a developer's machine and on the server.
+ *
+ * A browser picks a face per glyph, so Arabic lands on Tajawal and Latin on
+ * Poppins from the one stack.
+ */
+@font-face {
+  font-family: "Poppins";
+  src: url("Poppins-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("Poppins-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("Poppins-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("Poppins-Bold.woff2") format("woff2");
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: block;
+}

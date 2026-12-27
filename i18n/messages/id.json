@@ -559,12 +559,11 @@
     "sharesCountLabel": "{count, plural, other {# paket}}",
     "sharesEachCosts": "Tiap paket {amount}",
     "sharesCompleted": "{done, plural, other {# paket}} dari {total, number} terpenuhi",
-    "sharesPickLabel": "Pilih kontribusimu",
+    "sharesPickLabel": "Pilih nominal",
     "sharesYourShare": "Kontribusimu",
-    "sharesOtherCount": "Jumlah lain",
     "sharesProjectReaches": "Membawa proyek ke {percent}%",
     "sharesPickHint": "Pilih berapa paket yang ingin Anda donasikan.",
-    "sharesPickHintCustom": "Pilih berapa {unit} yang ingin Anda donasikan.",
+    "sharesPickHintCustom": "Pilih nominal — tiap nominal setara sejumlah {unit}",
     "donationTotal": "Total donasi",
     "sharesLine": "{count} paket",
     "enterDonationAmount": "Masukkan jumlah donasi",
@@ -647,7 +646,9 @@
     "sharesEachCostsCustom": "Setiap {unit} seharga {amount}",
     "sharesCountCustom": "{count, number} {unit}",
     "sharesDecrease": "Kurangi",
-    "sharesIncrease": "Tambah"
+    "sharesIncrease": "Tambah",
+    "sharesAdjustHint": "Atau atur jumlah bagian dengan − dan +",
+    "sharesAdjustHintCustom": "Atau atur berapa {unit} dengan − dan +"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Pembayaran belum dikonfirmasi",

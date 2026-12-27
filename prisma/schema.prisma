@@ -729,6 +729,13 @@ model Donation {
 
   // Fields required by the transferred systems; existing fields are retained.
   accessToken String?
+  /// A retry clones the failed row rather than mutating it, so reporting can count both the
+  /// failed try and the successful retry. `retryRootId` is the original order the whole chain
+  /// descends from, and the ceiling in app/api/donations/[id]/retry is counted on it — counting
+  /// depth alone is not enough, because the same source can be cloned over and over at depth 1.
+  retryOfDonationId String? @db.ObjectId
+  retryRootId       String? @db.ObjectId
+  retryDepth        Int?
   bankOperations Json?
   bankOperationLock String?
   bankOperationsRevision Int?
@@ -745,6 +752,7 @@ model Donation {
   receipt           DonationReceipt?
   @@index([donorId, status, paidAt])
   @@index([status, paidAt, donorId])
+  @@index([retryRootId])
 }
 
 model Subscription {

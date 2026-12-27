@@ -7,6 +7,10 @@ import {
   auditActorFromSiteSession,
   auditStreamForRole,
 } from "@/lib/audit-log";
+import { ensureDonationRetryChainIndex } from "@/lib/donations/retry-chain-index";
+
+/** How many rows one original order's retry chain may ever contain, in total. */
+const MAX_RETRIES_PER_CHAIN = 3;
 
 /**
  * POST /api/donations/[id]/retry
@@ -83,8 +87,36 @@ export async function POST(
       );
     }
 
+    /* Cap the chain. Each retry clones a row and hands the caller the clone's own id, and this
+       route says so itself: "the donation id is the only secret". Without a ceiling one id buys
+       unlimited PENDING rows — a loop a bot can run, and the figure the association is currently
+       measuring abandonment by.
+
+       Counting depth alone is not enough: the same source row can be asked for clone after clone,
+       each one depth 1. So the ceiling is on the whole chain — every row descending from the
+       original order — which bounds it whatever shape it takes.
+
+       Two concurrent retries can both read the count before either writes, so a determined caller
+       may get one or two past the ceiling. That is a small constant, not a way back to unlimited
+       attempts, and it is not worth a lock on a payment path. */
+    const root = source.retryRootId ?? source.id;
+    await ensureDonationRetryChainIndex();
+    const alreadyInChain = await prisma.donation.count({ where: { retryRootId: root } });
+    if (alreadyInChain >= MAX_RETRIES_PER_CHAIN) {
+      return NextResponse.json(
+        {
+          error: "This donation has been retried too many times. Please start a new donation.",
+          code: "RETRY_LIMIT_REACHED",
+        },
+        { status: 429 },
+      );
+    }
+
     const clone = await prisma.donation.create({
       data: {
+        retryOfDonationId: source.id,
+        retryRootId: root,
+        retryDepth: (source.retryDepth ?? 0) + 1,
         amount: source.amount,
         amountUSD: source.amountUSD ?? undefined,
         currency: source.currency,

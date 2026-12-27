@@ -843,7 +843,9 @@ const DonationDialog = ({
           <div
             key={index}
             className={`h-1 flex-1 rounded-full transition-all duration-300 ${
-              index <= currentStep ? "bg-[#025EB8]" : "bg-gray-200"
+              index <= currentStep
+                ? "bg-gradient-to-r from-[#025EB8] to-[#1E7FD0]"
+                : "bg-gray-200"
             }`}
           />
         ))}
@@ -940,7 +942,7 @@ const DonationDialog = ({
                     already funded, so the effect is visible before paying. */}
                 <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden flex">
                   <div
-                    className="bg-[#025EB8] h-2 transition-all duration-500 ease-in-out"
+                    className="bg-gradient-to-r from-[#025EB8] to-[#1E7FD0] h-2 transition-all duration-500 ease-in-out"
                     style={{ width: `${shareProgressNow}%` }}
                   />
                   <div
@@ -964,7 +966,7 @@ const DonationDialog = ({
                 </div>
                 <div className="w-full bg-gray-100 rounded-full h-2">
                   <div
-                    className="bg-[#025EB8] h-2 rounded-full max-w-full transition-all duration-500 ease-in-out"
+                    className="bg-gradient-to-r from-[#025EB8] to-[#1E7FD0] h-2 rounded-full max-w-full transition-all duration-500 ease-in-out"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
@@ -1028,7 +1030,7 @@ const DonationDialog = ({
                         onClick={() => setShareCount(c)}
                         className={
                           shareCount === c
-                            ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8]"
+                            ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8] ring-2 ring-[#025EB8]/15 shadow-sm"
                             : ""
                         }
                       >
@@ -1055,7 +1057,7 @@ const DonationDialog = ({
                       // was typed into it.
                       disabled={shareCount <= 1}
                       onClick={() => setShareCount((n) => Math.max(1, n - 1))}
-                      className="h-10 w-10 shrink-0 text-lg"
+                      className="h-10 w-10 shrink-0 rounded-full border-[#025EB8]/30 text-lg text-[#025EB8] hover:border-[#025EB8] hover:bg-[#025EB8]/5"
                     >
                       −
                     </Button>
@@ -1078,7 +1080,7 @@ const DonationDialog = ({
                       size="icon"
                       aria-label={t("sharesIncrease")}
                       onClick={() => setShareCount((n) => n + 1)}
-                      className="h-10 w-10 shrink-0 text-lg"
+                      className="h-10 w-10 shrink-0 rounded-full border-[#025EB8]/30 text-lg text-[#025EB8] hover:border-[#025EB8] hover:bg-[#025EB8]/5"
                     >
                       +
                     </Button>
@@ -1101,9 +1103,23 @@ const DonationDialog = ({
                         </>
                       )}
                   </p>
-                  <p className="text-center text-base font-semibold text-[#025EB8]">
-                    {t("donationTotal")}: <span dir="ltr">{formatCheckoutAmount(donationAmount)} {getCurrency()}</span>
-                  </p>
+                  {/* The one number the donor is deciding on, so it stops being
+                      a line of blue text among other lines of blue text. Red,
+                      because every other accent in this dialog is the brand blue
+                      and the total was indistinguishable from the hadith above it
+                      and the links below. */}
+                  <div className="rounded-2xl border border-[#C0392B]/15 bg-[#C0392B]/[0.04] px-4 py-2.5 text-center sm:py-3.5">
+                    <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-500">
+                      {t("donationTotal")}
+                    </span>
+                    {/* Smaller on a phone: the dialog is the whole screen there and
+                        the buttons sit below this, so every pixel this block takes
+                        is a pixel of scrolling between the donor and "التالي". */}
+                    <b dir="ltr" className="mt-0.5 block text-[23px] font-extrabold leading-none text-[#C0392B] sm:mt-1 sm:text-[30px]">
+                      {formatCheckoutAmount(donationAmount)}{" "}
+                      <span className="text-[15px] font-bold sm:text-lg">{getCurrency()}</span>
+                    </b>
+                  </div>
                 </>
                   );
                 })()
@@ -1155,7 +1171,7 @@ const DonationDialog = ({
                           onClick={() => setDonationAmount(amount)}
                           className={`${
                             donationAmount === amount
-                              ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8]"
+                              ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8] ring-2 ring-[#025EB8]/15 shadow-sm"
                               : ""
                           }`}
                         >
@@ -1288,7 +1304,7 @@ const DonationDialog = ({
                     onClick={() => setTeamSupport(option.value)}
                     className={`${
                       teamSupport === option.value
-                        ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8]"
+                        ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8] ring-2 ring-[#025EB8]/15 shadow-sm"
                         : ""
                     }`}
                   >
@@ -1325,7 +1341,7 @@ const DonationDialog = ({
             {/* Live total preview so the user always sees what they'll pay */}
             <div dir={dir} className="flex items-center justify-between rounded-xl bg-gray-50 px-3 py-2.5 text-sm">
               <span className="text-gray-600">{t("total")}</span>
-              <span className="font-bold text-[#025EB8]" dir="ltr">
+              <span className="font-bold text-[#C0392B]" dir="ltr">
                 {totalAmount.toFixed(2)} {getCurrency()}
               </span>
             </div>
@@ -1457,7 +1473,7 @@ const DonationDialog = ({
               <div className="pt-4 border-t">
                 <div className="flex items-center justify-between">
                   <span className="font-medium text-gray-900">{t("total")}</span>
-                  <span className="font-bold text-[#025EB8] text-xl" dir="ltr">{totalAmount.toFixed(2)} {getCurrency()}</span>
+                  <span className="font-bold text-[#C0392B] text-xl" dir="ltr">{totalAmount.toFixed(2)} {getCurrency()}</span>
                 </div>
               </div>
             </div>
@@ -2186,19 +2202,22 @@ const DonationDialog = ({
       }
       onClose();
     }}>
-      <DialogContent dir={isRTL ? "rtl" : "ltr"} className="w-full h-full sm:h-auto sm:max-w-lg sm:max-h-[90vh] max-h-screen overflow-y-auto overflow-x-hidden p-0 rounded-none sm:rounded-lg top-0 sm:top-[50%] translate-y-0 sm:translate-y-[-50%]" closeClassName="text-white hover:text-white/80" aria-describedby={undefined}>
+      <DialogContent dir={isRTL ? "rtl" : "ltr"} className="w-full h-full sm:h-auto sm:max-w-lg sm:max-h-[90vh] max-h-screen overflow-y-auto overflow-x-hidden p-0 rounded-none sm:rounded-2xl sm:shadow-[0_40px_80px_-32px_rgba(2,94,184,.45)] top-0 sm:top-[50%] translate-y-0 sm:translate-y-[-50%]" closeClassName="text-white hover:text-white/80" aria-describedby={undefined}>
         <DialogTitle className="sr-only">{t("donationAmount")}</DialogTitle>
         {mounted && (
           <>
             {/* Branded header */}
-            <div className="relative h-20 sm:h-28 overflow-hidden rounded-t-lg">
+            <div className="relative h-20 sm:h-28 overflow-hidden sm:rounded-t-2xl">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={isCategoryMode ? (categoryImage || "https://i.ibb.co/N2zVsqfg/calisma-alanlarimiz-egitim-sektoru.jpg") : (campaignImage || "https://i.ibb.co/N2zVsqfg/calisma-alanlarimiz-egitim-sektoru.jpg")}
                 alt=""
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-[#025EB8]/80" />
+              {/* A gradient rather than one flat wash: the photograph stays
+                  visible at the top and darkens under the title, which is where
+                  the text needs the contrast. */}
+              <div className="absolute inset-0 bg-gradient-to-b from-[#025EB8]/60 via-[#025EB8]/85 to-[#014FA0]/95" />
               <div className="absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-6 text-center">
                 <p className="text-white/70 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider mb-0.5 sm:mb-1">
                   {donationType === "MONTHLY" ? t("monthlyDonation") : t("oneTimeDonation")}

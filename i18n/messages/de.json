@@ -563,7 +563,6 @@
     "sharesYourShare": "Dein Beitrag",
     "sharesProjectReaches": "Bringt das Projekt auf {percent}%",
     "sharesPickHint": "Wähle, wie viele Anteile du spenden möchtest.",
-    "sharesPickHintCustom": "Wählen Sie einen Betrag — jeder steht für eine Anzahl {unit}",
     "donationTotal": "Spendensumme",
     "sharesLine": "{count} Anteile",
     "enterDonationAmount": "Spendenbetrag eingeben",
@@ -647,8 +646,7 @@
     "sharesCountCustom": "{count, number} {unit}",
     "sharesDecrease": "Verringern",
     "sharesIncrease": "Erhöhen",
-    "sharesAdjustHint": "Oder stellen Sie die Anzahl der Anteile mit − und + ein",
-    "sharesAdjustHintCustom": "Oder stellen Sie ein, wie viele {unit} mit − und +"
+    "sharesAdjustHint": "Oder stellen Sie die Anzahl mit − und + ein"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Die Zahlung ist noch nicht bestätigt",

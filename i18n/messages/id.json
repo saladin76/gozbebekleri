@@ -563,7 +563,6 @@
     "sharesYourShare": "Kontribusimu",
     "sharesProjectReaches": "Membawa proyek ke {percent}%",
     "sharesPickHint": "Pilih berapa paket yang ingin Anda donasikan.",
-    "sharesPickHintCustom": "Pilih nominal — tiap nominal setara sejumlah {unit}",
     "donationTotal": "Total donasi",
     "sharesLine": "{count} paket",
     "enterDonationAmount": "Masukkan jumlah donasi",
@@ -647,8 +646,7 @@
     "sharesCountCustom": "{count, number} {unit}",
     "sharesDecrease": "Kurangi",
     "sharesIncrease": "Tambah",
-    "sharesAdjustHint": "Atau atur jumlah bagian dengan − dan +",
-    "sharesAdjustHintCustom": "Atau atur berapa {unit} dengan − dan +"
+    "sharesAdjustHint": "Atau atur jumlahnya dengan − dan +"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Pembayaran belum dikonfirmasi",

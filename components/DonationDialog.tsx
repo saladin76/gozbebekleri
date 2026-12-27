@@ -55,7 +55,7 @@ import { useReferralCode } from "@/hooks/useReferralCode";
 import { useCurrency } from "@/context/CurrencyContext";
 import { formatCheckoutAmount } from "@/lib/checkout-display";
 import { useCart } from "@/hooks/useCart";
-import { resolveShareUnit, resolveSharePlural, type ShareLabelsConfig } from "@/lib/campaign/share-labels";
+import { resolveShareUnit, type ShareLabelsConfig } from "@/lib/campaign/share-labels";
 import { useTracking } from "@/components/TrackingPixels";
 import { useRouter } from "@/i18n/routing";
 import { appendCurrencyQuery, getCurrencyCodeForLinks } from "@/lib/currency-link";
@@ -975,7 +975,6 @@ const DonationDialog = ({
               {shareMode && sharePriceUSD != null ? (
                 (() => {
                   const sharePriceInCurrency = getSharePriceInCurrency();
-                  const customPlural = resolveSharePlural(shareLabels ?? null, locale);
                   // A quick-pick is a number of shares, but it used to be labelled with
                   // money alone — so "11,000 TRY" was two shares and nothing said so, and
                   // the donor had to divide by the share price to know what they were
@@ -1007,9 +1006,12 @@ const DonationDialog = ({
                         : t("sharesEachCosts", { amount });
                     })()}
                   </p>
-                  <p className="text-xs text-center text-gray-500">
-                    {customPlural ? t("sharesPickHintCustom", { unit: customPlural }) : t("sharesPickLabel")}
-                  </p>
+                  {/* No unit in either hint. The line above already names it with
+                      its price ("كل ربطة خبز 3 USD") and the line below repeats it
+                      with the count, and Arabic will not take a bare plural here:
+                      "عددًا من ربطات خبز" wants the definite "ربطات الخبز", which
+                      is not ours to add to a name the association typed. */}
+                  <p className="text-xs text-center text-gray-500">{t("sharesPickLabel")}</p>
                   {/* Two ways into the same number, both on screen the whole time:
                       the common amounts, and the counter below for anything else.
                       "عدد آخر" used to hide the counter behind a seventh button, so
@@ -1038,9 +1040,7 @@ const DonationDialog = ({
                       </Button>
                     ))}
                   </div>
-                  <p className="text-xs text-center text-gray-500">
-                    {customPlural ? t("sharesAdjustHintCustom", { unit: customPlural }) : t("sharesAdjustHint")}
-                  </p>
+                  <p className="text-xs text-center text-gray-500">{t("sharesAdjustHint")}</p>
                   {/* The browser's own arrows on a number field are a few pixels
                       tall and all but unhittable on a phone, so the field carries
                       its own and hides those. */}
@@ -1064,7 +1064,7 @@ const DonationDialog = ({
                       inputMode="numeric"
                       min={1}
                       step={1}
-                      aria-label={customPlural ? t("sharesAdjustHintCustom", { unit: customPlural }) : t("sharesAdjustHint")}
+                      aria-label={t("sharesAdjustHint")}
                       value={shareCount}
                       onChange={(e) => {
                         const n = Math.floor(Number(e.target.value));

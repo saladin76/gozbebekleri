@@ -563,7 +563,6 @@
     "sharesYourShare": "مساهمتك",
     "sharesProjectReaches": "يصل المشروع إلى {percent}%",
     "sharesPickHint": "اختر عدد الأسهم التي ترغب في التبرع بها.",
-    "sharesPickHintCustom": "اختر مبلغًا جاهزًا، كل مبلغ يقابل عددًا من {unit}",
     "donationTotal": "إجمالي التبرع",
     "sharesLine": "{count} سهم",
     "enterDonationAmount": "أدخل مبلغ التبرع",
@@ -647,8 +646,7 @@
     "sharesCountCustom": "{count, number} {unit}",
     "sharesDecrease": "إنقاص العدد",
     "sharesIncrease": "زيادة العدد",
-    "sharesAdjustHint": "أو اضبط عدد الأسهم بالزرّين",
-    "sharesAdjustHintCustom": "أو اضبط عدد {unit} بالزرّين"
+    "sharesAdjustHint": "أو اضبط العدد بالزرّين"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "لم يتأكد نجاح الدفع بعد",

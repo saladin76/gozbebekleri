@@ -137,6 +137,21 @@ export async function POST(request: NextRequest) {
     // Resolve it once, here, so the stored row is chargeable.
     const currency = normalizeDonationCurrencyCode(rawCurrency);
 
+    // Per-channel switches — the same gate as /api/donations, at the other creation path. A
+    // switch enforced on one of the two is a switch that does not work.
+    const channelRefusal = await import("@/lib/site-security/feature-switches")
+      .then((m) => m.donationChannelRefusal(
+        { paymentMethod, donationType: type, signedIn: Boolean(session?.user?.id) },
+        donationLocale ?? request.cookies.get("NEXT_LOCALE")?.value ?? null,
+      ))
+      .catch(() => null);
+    if (channelRefusal) {
+      return NextResponse.json(
+        { error: channelRefusal.message, code: channelRefusal.code },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     // Donation guard (observe-only in this release, Minber #237). Loaded lazily and fail-open, so a guard
     // problem can never stop a donation or affect payment processing.
     const donationGuard = await import("@/lib/site-security/donation-guard")

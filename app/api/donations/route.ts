@@ -405,6 +405,23 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Per-channel switches. Refused HERE, where the order is created, not only hidden in the
+    // checkout: the browser is not the security boundary and a bot posts straight to this route.
+    // Fail-open — any error leaves every channel open, because closing one is an administrator's
+    // decision and never something a fault should arrive at.
+    const channelRefusal = await import("@/lib/site-security/feature-switches")
+      .then((m) => m.donationChannelRefusal(
+        { paymentMethod, donationType: type, signedIn: Boolean(session?.user?.id) },
+        donationLocale ?? request.cookies.get("NEXT_LOCALE")?.value ?? null,
+      ))
+      .catch(() => null);
+    if (channelRefusal) {
+      return NextResponse.json(
+        { error: channelRefusal.message, code: channelRefusal.code },
+        { status: 403, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     // Donation guard (observe-only in this release, Minber #237). Loaded lazily and fail-open, so a guard
     // problem can never stop a donation or affect payment processing.
     const donationGuard = await import("@/lib/site-security/donation-guard")

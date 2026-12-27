@@ -51,7 +51,7 @@ test("only admins switch, any closing needs the typed confirmation, every change
 test("the banner sits at the top of every public page and every dashboard label is translated", () => {
   // Gozbebekleri's layout: the banner opens <main>, right after the managed top banner slot.
   assert.match(fs.readFileSync("app/[locale]/layout.tsx", "utf8"), /<main[^>]*>\s*<ManagedBannerSlots locale=\{locale\} slot="top" \/>\s*<DonationPauseBanner locale=\{locale\} \/>\s*\{children\}/);
-  assert.match(fs.readFileSync("app/(dashboard)/dashboard/security/page.tsx", "utf8"), /<EmergencySwitch \/>\s*<SiteSecurityManager \/>/);
+  assert.match(fs.readFileSync("app/(dashboard)/dashboard/security/page.tsx", "utf8"), /<EmergencySwitch \/>\s*(?:<FeatureSwitches \/>\s*)?<SiteSecurityManager \/>/);
   const ui = fs.readFileSync("app/(dashboard)/dashboard/security/EmergencySwitch.tsx", "utf8");
   const keys = [...ui.matchAll(/dt\("([^"]+)"/g)].map((m) => m[1]);
   for (const lang of ["en", "tr"]) { const cat = JSON.parse(fs.readFileSync(`lib/dashboard/i18n/catalog/${lang}.json`, "utf8")); for (const k of keys) assert.ok(cat[k], `${lang}: ${k}`); }

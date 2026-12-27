@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import type { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { drainCursor } from "@/lib/mongo-cursor";
 import { securityClientIp } from "@/lib/site-security/policy";
 import {
   type GuardCaseState, type GuardDecision, type GuardSettings,
@@ -31,6 +32,9 @@ const secret = () => process.env.DONATION_ABUSE_HASH_SECRET || process.env.NEXTA
 const hashKey = (type: KeyType, value: string) => createHmac("sha256", secret()).update(`mdg:${type}:${value}`).digest("hex").slice(0, 40);
 const rows = (r: unknown) => ((r as { cursor?: { firstBatch?: Record<string, unknown>[] } })?.cursor?.firstBatch ?? []);
 const raw = (cmd: Record<string, unknown>) => prisma.$runCommandRaw(cmd as Prisma.InputJsonObject);
+/** `limit: 200` still arrives as one 101-document batch, so the guard would undercount. */
+const allRows = async (cmd: Record<string, unknown>, collection: string) =>
+  drainCursor(raw, await raw(cmd), collection);
 
 let settingsCache: { at: number; value: GuardSettings } | null = null;
 export async function readGuardSettings(): Promise<GuardSettings> {
@@ -59,8 +63,8 @@ async function isKnownContact(email: string | null, phone: string | null): Promi
 }
 
 async function unpaidSince(hash: string, from: number): Promise<number> {
-  const r = await raw({ find: GUARD_ATTEMPTS, filter: { keys: hash, at: { $gte: from } }, projection: { donationIds: 1 }, limit: 200, maxTimeMS: 1000 });
-  const ids = [...new Set(rows(r).flatMap((x) => (Array.isArray(x.donationIds) ? x.donationIds.map(String) : [])))].filter((id) => /^[a-f\d]{24}$/i.test(id));
+  const r = await allRows({ find: GUARD_ATTEMPTS, filter: { keys: hash, at: { $gte: from } }, projection: { donationIds: 1 }, limit: 200, maxTimeMS: 1000 }, GUARD_ATTEMPTS);
+  const ids = [...new Set(r.flatMap((x) => (Array.isArray(x.donationIds) ? x.donationIds.map(String) : [])))].filter((id) => /^[a-f\d]{24}$/i.test(id));
   if (!ids.length) return 0;
   const paid = await prisma.donation.count({ where: { id: { in: ids }, status: "PAID" } });
   return ids.length - paid;

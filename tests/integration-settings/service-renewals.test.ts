@@ -1,4 +1,5 @@
 import test from "node:test";
+import * as mongoCursor from "../../lib/mongo-cursor";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
@@ -55,7 +56,7 @@ function loadStore(db: { docs: Record<string, Doc[]> }): Store {
     throw new Error("unsupported"); } };
   const mod: { exports: Record<string, unknown> } = { exports: {} };
   vm.runInNewContext(js("lib/service-renewals/store.ts"), { module: mod, exports: mod.exports, Date, JSON, Math, Promise, Number, Object, String, Array,
-    require: (name: string) => name === "server-only" ? {} : name === "../prisma" ? { prisma } : name === "./shared" ? shared.exports
+    require: (name: string) => name === "server-only" ? {} : name === "../prisma" ? { prisma } : name === "../mongo-cursor" ? mongoCursor : name === "./shared" ? shared.exports
       : name === "node:crypto" ? { randomBytes: () => ({ toString: () => (++n).toString(16).padStart(24, "0") }) }
       : name === "node:tls" ? { default: { connect: (_o: unknown, cb: () => void) => { const s = { getPeerCertificate: () => ({ valid_to: "Jan 11 05:13:57 2027 GMT" }), end() {}, on() { return s; } }; setTimeout(cb, 0); return s; } } }
       : (() => { throw new Error("unexpected " + name); })() });

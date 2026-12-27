@@ -1,5 +1,6 @@
 // Offline regression fixtures for the transferred runtime.
 import * as fixtureBrand from "../../lib/ported-systems/brand";
+import * as mongoCursor from "../../lib/mongo-cursor";
 import * as fixtureLocales from "../../lib/ported-systems/locales";
 import * as campaignTracking from "../../lib/communication/campaign-message-tracking";
 import assert from "node:assert/strict";
@@ -35,6 +36,7 @@ function loadService(includeMissingPayload = false) {
     "@/lib/templates/localize-donation-failure-link": { localizeDonationFailureLinks: (body: string) => body },
     "./retry-batches": { RETRY_BATCH_CAP: 25 },
     "./retry-readiness": { retryPayloadBlockReason: (row: { variables?: unknown }) => row.variables ? null : "NO_RENDERED_BODY" },
+    "@/lib/mongo-cursor": mongoCursor,
     "@/lib/prisma": { prisma },
     "./delivery-log-service": { createDeliveryRecord: async () => ({ ok: true }), markDeliveryStatus: async () => ({ ok: true }) },
     "./provider-router": { sendPreparedDelivery: async () => ({ ok: true }) },

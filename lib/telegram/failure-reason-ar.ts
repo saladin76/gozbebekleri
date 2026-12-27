@@ -21,7 +21,7 @@
  */
 
 /** Canonical failure reasons, independent of gateway and language. */
-type Reason =
+export type FailureReason =
   | "INSUFFICIENT_FUNDS"
   | "CARD_DECLINED"
   | "CONTACT_ISSUER"
@@ -34,7 +34,7 @@ type Reason =
   | "PROCESSING_ERROR"
   | "CONNECTIVITY";
 
-const ARABIC: Record<Reason, string> = {
+const ARABIC: Record<FailureReason, string> = {
   INSUFFICIENT_FUNDS: "رصيد البطاقة غير كافٍ",
   CARD_DECLINED: "تم رفض البطاقة من البنك المُصدِر",
   CONTACT_ISSUER: "تم رفض البطاقة — يحتاج المتبرع للتواصل مع البنك المُصدِر",
@@ -49,7 +49,7 @@ const ARABIC: Record<Reason, string> = {
 };
 
 /** Stripe `decline_code` / `code` → reason. These identifiers are stable API values. */
-const STRIPE_CODES: Record<string, Reason> = {
+const STRIPE_CODES: Record<string, FailureReason> = {
   insufficient_funds: "INSUFFICIENT_FUNDS",
   card_not_supported: "CARD_NOT_SUPPORTED",
   transaction_not_allowed: "CARD_NOT_SUPPORTED",
@@ -75,7 +75,7 @@ const STRIPE_CODES: Record<string, Reason> = {
  * PayFor / Ziraat ISO-8583 response codes. Only the universally standardised
  * ones are mapped — the bank's proprietary `V…` / `MR…` codes are intentionally absent.
  */
-const PAYFOR_CODES: Record<string, Reason> = {
+const PAYFOR_CODES: Record<string, FailureReason> = {
   "01": "CONTACT_ISSUER",
   "02": "CONTACT_ISSUER",
   "05": "CONTACT_ISSUER", // "do not honor"
@@ -97,7 +97,7 @@ const PAYFOR_CODES: Record<string, Reason> = {
  * and "too many attempts" are both also "declined", so a generic decline test
  * must not run before them.
  */
-const TEXT_PATTERNS: Array<{ reason: Reason; needles: string[] }> = [
+const TEXT_PATTERNS: Array<{ reason: FailureReason; needles: string[] }> = [
   {
     reason: "CONTACT_ISSUER",
     needles: ["contact your card issuer", "emetteur de votre carte", "kartenaussteller", "البنك المصدر", "مصدر البطاقة", "kortutsteder", "kaartuitgever"],
@@ -109,7 +109,11 @@ const TEXT_PATTERNS: Array<{ reason: Reason; needles: string[] }> = [
   {
     reason: "INSUFFICIENT_FUNDS",
     needles: [
-      "insufficient funds", "fonds suffisants", "رصيد كاف", "guthaben", "deckung", "nicht genug",
+      "insufficient funds", "fonds suffisants", "رصيد كاف",
+      // Stripe words the Arabic decline two ways; "رصيد كاف" misses the second, where the
+      // negation sits between the words ("رصيد البطاقة غير كافٍ"). Matched by the negation alone.
+      "غير كاف",
+      "guthaben", "deckung", "nicht genug",
       "yetersiz bakiye", "onvoldoende saldo", "tillrackligt med pengar", "utilstrekkelig",
       "fondi sufficienti", "saldo insuficiente", "ikke nok penger", "אין מספיק",
     ],
@@ -209,29 +213,63 @@ export interface FailureSource {
  * gateway detail rather than dropping information the admin might need.
  */
 export function describeFailureInArabic(d: FailureSource): string {
-  const rawCode = d.providerProcReturnCode?.trim() || "";
+  const { reason, bankCode, stripeCode, message } = classifyFailure(d);
+  if (reason) return ARABIC[reason];
+
+  // Unclassified. Say so honestly and hand over whatever detail exists so the
+  // admin can still act — an unmapped PayFor code is the common case here.
+  const detail = [bankCode, stripeCode].filter(Boolean).join(" · ");
+  if (detail) return `سبب غير معروف (رمز البنك: ${detail})`;
+  if (message && !NO_INFO_MESSAGES.some((re) => re.test(message))) return `سبب غير معروف — ${message}`;
+  return "فشلت عملية الدفع دون سبب محدد من البنك";
+}
+
+/** Where a classification came from. `NONE` means nothing in the row identified a cause. */
+export type FailureSignal = "STRIPE_CODE" | "PAYFOR_CODE" | "MESSAGE" | "NONE";
+
+export interface FailureClassification {
+  /** `null` when the row carries nothing this module is willing to map. Never guessed. */
+  reason: FailureReason | null;
+  signal: FailureSignal;
+  /** PayFor's `providerProcReturnCode`, trimmed. Empty string when absent. */
+  bankCode: string;
+  /** Stripe's `decline_code`/`code`, dug out of the stored raw payload. Empty string when absent. */
+  stripeCode: string;
+  /** The gateway's own message, trimmed. Empty string when absent. */
+  message: string;
+}
+
+/**
+ * The classification behind `describeFailureInArabic`, exposed so an audit can GROUP failures
+ * rather than read one sentence at a time. Same three steps, same order, same refusal to guess:
+ * a stable code first, then the localised message, then nothing.
+ */
+export function classifyFailure(d: FailureSource): FailureClassification {
+  const bankCode = d.providerProcReturnCode?.trim() || "";
   const stripeCode = stripeCodeFrom(d.providerRaw) ?? "";
+  const message = d.providerErrorMessage?.trim() ?? "";
 
   // 1. Stable codes win — they're language-independent.
   const byStripe = stripeCode ? STRIPE_CODES[stripeCode.toLowerCase()] : undefined;
-  if (byStripe) return ARABIC[byStripe];
+  if (byStripe) return { reason: byStripe, signal: "STRIPE_CODE", bankCode, stripeCode, message };
 
-  const byPayfor = rawCode ? PAYFOR_CODES[rawCode.toUpperCase()] : undefined;
-  if (byPayfor) return ARABIC[byPayfor];
+  const byPayfor = bankCode ? PAYFOR_CODES[bankCode.toUpperCase()] : undefined;
+  if (byPayfor) return { reason: byPayfor, signal: "PAYFOR_CODE", bankCode, stripeCode, message };
 
   // 2. Fall back to fingerprinting the (localised) message text.
-  const msg = d.providerErrorMessage?.trim() ?? "";
-  if (msg) {
-    const norm = normalize(msg);
+  if (message) {
+    const norm = normalize(message);
     for (const { reason, needles } of TEXT_PATTERNS) {
-      if (needles.some((n) => norm.includes(normalize(n)))) return ARABIC[reason];
+      if (needles.some((n) => norm.includes(normalize(n)))) {
+        return { reason, signal: "MESSAGE", bankCode, stripeCode, message };
+      }
     }
   }
 
-  // 3. Unclassified. Say so honestly and hand over whatever detail exists so the
-  //    admin can still act — an unmapped PayFor code is the common case here.
-  const detail = [rawCode, stripeCode].filter(Boolean).join(" · ");
-  if (detail) return `سبب غير معروف (رمز البنك: ${detail})`;
-  if (msg && !NO_INFO_MESSAGES.some((re) => re.test(msg))) return `سبب غير معروف — ${msg}`;
-  return "فشلت عملية الدفع دون سبب محدد من البنك";
+  return { reason: null, signal: "NONE", bankCode, stripeCode, message };
+}
+
+/** The Arabic sentence for a canonical reason, for callers that already classified. */
+export function arabicForReason(reason: FailureReason): string {
+  return ARABIC[reason];
 }

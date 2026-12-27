@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { globSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/** `fs.globSync` is not in this project's @types/node, so the walk is spelled out. */
+function routeFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) return routeFiles(full);
+    return entry.name === "route.ts" ? [full] : [];
+  });
+}
 
 import { csvCell, csvCellMinimal, neutraliseFormula } from "../lib/csv-safe";
 
@@ -55,7 +65,7 @@ test("an attack survives neither escaping step", () => {
 
 // The point of the module is that no export builds its own escaper again.
 test("no CSV export rolls its own cell escaper", () => {
-  const routes = globSync("app/api/**/route.ts");
+  const routes = routeFiles("app/api");
   const offenders: string[] = [];
   for (const file of routes) {
     const source = readFileSync(file, "utf8");

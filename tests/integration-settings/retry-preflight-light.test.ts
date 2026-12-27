@@ -16,7 +16,9 @@ test("the database applies retryPayloadBlockReason's exact rule (non-blank e-mai
   assert.match(h, /\{ \$eq: \["\$channel", "WHATSAPP"\] \}/);
   assert.match(h, /\{ \$ne: \[\{ \$ifNull: \["\$templateId", null\] \}, null\] \}, \{ \$eq: \[\{ \$type: "\$variables" \}, "object"\] \}/);
   assert.match(h, /\$strLenCP: \{ \$trim: \{ input: \{ \$cond: \[\{ \$eq: \[\{ \$type: "\$renderedBody" \}, "string"\] \}, "\$renderedBody", ""\] \} \} \}/);
-  assert.match(h, /cursor: \{ batchSize: 10000 \}/, "never truncated at the default first batch");
+  assert.match(h, /cursor: \{ batchSize: 10000 \}/, "asks for a large batch rather than the default 101");
+  // batchSize alone is not enough: anything past it would be read as "content missing".
+  assert.match(h, /drainCursor\(/, "the cursor is drained, so no row is silently left out");
 });
 
 test("the real retry paths still read the full archived content", () => {

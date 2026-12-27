@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import tls from "node:tls";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../prisma";
+import { drainCursor } from "../mongo-cursor";
 import { DEFAULT_SERVICES, isCycle, isIsoDate, nextRenewal, type ServiceRenewal } from "./shared";
 
 const COLLECTION = "ServiceRenewal", LOG = "ServiceRenewalLog", META = "ServiceRenewalMeta";
@@ -64,7 +65,9 @@ async function seedOnce(): Promise<void> {
 
 export async function listRenewals(): Promise<ServiceRenewal[]> {
   await seedOnce();
-  const items = rows(await raw({ find: COLLECTION, filter: { archived: { $ne: true } }, sort: { renewsAt: 1, name: 1 }, limit: 500 })).map(toItem);
+  // `limit: 500` arrives as one 101-document batch, so the list was silently capped at 101.
+  const found = await raw({ find: COLLECTION, filter: { archived: { $ne: true } }, sort: { renewsAt: 1, name: 1 }, limit: 500 });
+  const items = (await drainCursor(raw, found, COLLECTION, 500)).map(toItem);
   const ssl = DEFAULT_SERVICES.find((s) => s.auto === "SSL");
   if (ssl) items.push({ id: "ssl", name: ssl.name, provider: ssl.provider, renewsAt: await siteCertificateExpiry().catch(() => null), cycle: "ONCE", amount: null, currency: null, cardLast4: null, owner: null, billingUrl: null, notes: ssl.notes, auto: "SSL", lastConfirmedAt: null });
   return items;

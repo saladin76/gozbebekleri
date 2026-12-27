@@ -1,5 +1,6 @@
 // Offline regression fixtures for the transferred runtime.
 import * as fixtureBrand from "../../lib/ported-systems/brand";
+import * as mongoCursor from "../../lib/mongo-cursor";
 import * as fixtureLocales from "../../lib/ported-systems/locales";
 import * as phoneNumberValidation from "libphonenumber-js/core";
 import * as phoneMetadata from "libphonenumber-js/metadata.min.json";
@@ -47,6 +48,7 @@ type Guard = {
 const row: RetryRow = { channel: "WHATSAPP", purpose: "MARKETING", campaignId: "campaign", recipientUserId: "user", recipientEmail: "donor@example.test", recipientPhone: "+905551112233" };
 function retryHarness(donor: Donor | null, failure = false): Guard {
   return isolated<Guard>("lib/communication/retry-recipient-guard.ts", {
+    "@/lib/mongo-cursor": mongoCursor,
     "@/lib/prisma": { prisma: {
       user: { findUnique: async () => {
         if (failure) throw new Error("database unavailable");
@@ -158,12 +160,14 @@ function audienceHarness(size: number, options: ReaderOptions = {}) {
       return args.where.userId.in.map((userId) => ({ userId, ...approved }));
     } },
   };
-  const reader = isolated<Reader>("lib/communication/campaign-list-reader.ts", { "@/lib/prisma": { prisma }, "@/lib/ported-systems/locales": locales });
+  const reader = isolated<Reader>("lib/communication/campaign-list-reader.ts", { "@/lib/mongo-cursor": mongoCursor,
+    "@/lib/prisma": { prisma }, "@/lib/ported-systems/locales": locales });
   const service = isolated<{
     countCampaignAudience: (key: string) => Promise<number>;
     loadCampaignRecipients: (channel: string, key: string, opts?: { limit: number; cursor?: string | null }) => Promise<{ recipients: Member[]; skipped: Array<{ reason: string }>; nextCursor: string | null; exhausted: boolean }>;
     getRecipientBreakdown: (channel: string, opts: { locale: string }) => Promise<{ totals: { total: number; eligible: number; needsReview: number }; locales: Array<{ total: number }> }>;
   }>("lib/communication/campaign-recipient-service.ts", {
+    "@/lib/mongo-cursor": mongoCursor,
     "@/lib/prisma": { prisma }, "@/lib/ported-systems/locales": locales,
     "./audience-list-service": { parseListKey: (key: string) => key.startsWith("list:") ? key.slice(5) : null },
     "./smart-audience": { getSmartAudienceDefinitionForList: async () => null },
@@ -247,6 +251,7 @@ function engineHarness(options: EngineOptions = {}) {
     "@/lib/templates/donation-money": donationMoney,
     "./retry-batches": { RETRY_BATCH_CAP: 25 },
     "./retry-readiness": { retryPayloadBlockReason: () => null },
+    "@/lib/mongo-cursor": mongoCursor,
     "@/lib/prisma": { prisma: {
       whatsappTemplate: { findUnique: async () => ({ id: "template" }) },
       communicationDelivery: {

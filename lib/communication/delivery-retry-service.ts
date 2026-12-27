@@ -6,6 +6,7 @@ import { retryPayloadBlockReason } from "./retry-readiness";
 import { RETRY_BATCH_CAP } from "./retry-batches";
 import type { CommunicationPurposeGroup } from "./purpose-group";
 import { prisma } from "@/lib/prisma";
+import { drainCursor } from "@/lib/mongo-cursor";
 import { createDeliveryRecord, markDeliveryStatus } from "./delivery-log-service";
 import { sendPreparedDelivery } from "./provider-router";
 import { resolveTriggerSendConfig, resolveTriggerSender, type TriggerSendConfig } from "@/lib/events/dispatch";
@@ -443,7 +444,7 @@ async function withArchivedPayloadFlags(rows: PreflightRow[]): Promise<Array<Pre
   const ready = new Set<string>();
   for (let i = 0; i < rows.length; i += 5000) {
     const ids = rows.slice(i, i + 5000).map((row) => ({ $oid: row.id }));
-    const result = (await prisma.$runCommandRaw({
+    const result = await prisma.$runCommandRaw({
       aggregate: "CommunicationDelivery",
       pipeline: [
         { $match: { _id: { $in: ids } } },
@@ -455,8 +456,14 @@ async function withArchivedPayloadFlags(rows: PreflightRow[]): Promise<Array<Pre
         { $match: { ok: true } },
       ],
       cursor: { batchSize: 10000 },
-    })) as { cursor?: { firstBatch?: Array<{ _id: { $oid?: string } | string }> } };
-    for (const doc of result.cursor?.firstBatch ?? []) ready.add(typeof doc._id === "string" ? doc._id : String(doc._id?.$oid ?? ""));
+    });
+    // An unbounded aggregate: anything past the batch would be treated as "content missing".
+    const docs = (await drainCursor(
+      (c) => prisma.$runCommandRaw(c),
+      result,
+      "CommunicationDelivery",
+    )) as Array<{ _id: { $oid?: string } | string }>;
+    for (const doc of docs) ready.add(typeof doc._id === "string" ? doc._id : String(doc._id?.$oid ?? ""));
   }
   // Same shape retryPayloadBlockReason reads: a placeholder body / variables object marks "content present".
   return rows.map((row) => ready.has(row.id)

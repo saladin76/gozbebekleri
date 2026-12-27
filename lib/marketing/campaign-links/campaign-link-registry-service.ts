@@ -2,6 +2,7 @@ import { createHash } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { isKnownLocale } from "@/lib/locales";
 import { rawCommand } from "@/lib/prisma-raw-command";
+import { drainCursor } from "@/lib/mongo-cursor";
 
 export type JsonMap = Record<string, unknown>;
 export type CampaignLinkStatus = "ACTIVE" | "ARCHIVED" | "DELETED";
@@ -269,13 +270,17 @@ export async function listCampaignLinks(args: { limit?: number; platform?: strin
   const filter: JsonMap = campaignLinkStatusFilter(args.status ?? "ACTIVE");
   if (args.platform) filter.platform = normalizePlatform(args.platform);
 
-  const result = await prisma.$runCommandRaw(rawCommand({
+  const command = rawCommand({
     find: "MarketingCampaignLink",
     filter,
     sort: { updatedAt: -1, createdAt: -1 },
     limit: args.limit ?? 100,
-  })) as MongoDoc;
-
-  const rows = isMap(result.cursor) && Array.isArray(result.cursor.firstBatch) ? result.cursor.firstBatch : [];
+  });
+  // A caller-supplied limit above 101 would otherwise come back one batch short.
+  const rows = await drainCursor(
+    (c) => prisma.$runCommandRaw(c),
+    await prisma.$runCommandRaw(command),
+    "MarketingCampaignLink",
+  );
   return rows.filter(isMap).map(mapCampaignLink);
 }

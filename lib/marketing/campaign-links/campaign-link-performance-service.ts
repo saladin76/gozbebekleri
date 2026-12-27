@@ -1,5 +1,6 @@
 import { PAID_DONATION_FILTER, donationRowUsdApprox } from "@/lib/dashboard/donation-usd-revenue";
 import { prisma } from "@/lib/prisma";
+import { drainCursor } from "@/lib/mongo-cursor";
 import {
   listCampaignLinks,
   readString,
@@ -338,13 +339,19 @@ function recommendationFor(args: {
 async function getConversionEventsForDonations(donationIds: string[]): Promise<ConversionEventLike[]> {
   const ids = [...new Set(donationIds)].filter(Boolean);
   if (ids.length === 0) return [];
-  const result = await prisma.$runCommandRaw(rawCommand({
+  const command = rawCommand({
     find: "ConversionEvent",
     filter: { donationId: { $in: ids } },
     projection: { donationId: 1, platform: 1, channel: 1, eventName: 1, status: 1 },
     limit: Math.min(5000, Math.max(100, ids.length * 12)),
-  })) as JsonMap;
-  const rows = isMap(result.cursor) && Array.isArray(result.cursor.firstBatch) ? result.cursor.firstBatch : [];
+  });
+  // The limit runs to thousands; one batch stops at 101, which would quietly compute the report
+  // from a fraction of the events.
+  const rows = await drainCursor(
+    (c) => prisma.$runCommandRaw(c),
+    await prisma.$runCommandRaw(command),
+    "ConversionEvent",
+  );
   return rows.filter(isMap) as ConversionEventLike[];
 }
 

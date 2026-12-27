@@ -40,3 +40,13 @@ export function firstBatch(reply: unknown): Record<string, unknown>[] {
     (row): row is Record<string, unknown> => typeof row === "object" && row !== null && !Array.isArray(row),
   );
 }
+
+/**
+ * Cursor paging. `firstBatch` above returns exactly what its name says: the FIRST batch, which
+ * MongoDB caps at 101 documents whatever `limit` the command asked for. A caller that asks for 200
+ * or 500 rows and reads only `firstBatch` is silently short by the rest, with no error and nothing
+ * in the reply to notice. `drainCursor` follows the cursor with `getMore` until it is exhausted.
+ *
+ * Kept in `lib/mongo-cursor.ts` (no `server-only`) so a plain `node:test` file can import it.
+ */
+export { cursorBatch, drainCursor } from "@/lib/mongo-cursor";

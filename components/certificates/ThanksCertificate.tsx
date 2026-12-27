@@ -1,5 +1,5 @@
 import { SYSTEM_LOGO_PATH, SYSTEM_BRAND_NAME } from "@/lib/ported-systems/brand";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { DOC, logoRibbon } from "./sheet-style";
 import type { ThanksCopy } from "@/lib/certificates/copy-defaults";
 
@@ -55,11 +55,6 @@ export interface ThanksCertificateProps {
   issuedDate?: string;
   /** The same day in the Hijri calendar; omitted when the runtime has no ICU for it. */
   issuedDateHijri?: string;
-  serial?: string;
-  /** The association's registered name, as the receipt carries it. */
-  orgLegalName?: string;
-  /** "Kocasinan V.D. 4100700457" — the registration line under the register. */
-  orgRegistration?: string;
   /**
    * The sheet's proportions. The landscape sheet is the one issued to donors
    * and e-mailed; the portrait is offered inside the dashboard for an admin
@@ -105,8 +100,7 @@ function Corner({ v, h }: { v: "top" | "bottom"; h: "start" | "end" }) {
 
 export default function ThanksCertificate({
   donorName, copy, verse, duaVerse, dir, assetBase = "",
-  issuedDate, issuedDateHijri, serial, orgLegalName, orgRegistration,
-  aspect = "landscape",
+  issuedDate, issuedDateHijri, aspect = "landscape",
 }: ThanksCertificateProps) {
   const tall = aspect === "portrait";
 
@@ -154,9 +148,6 @@ export default function ThanksCertificate({
                   behind it, no glow. */}
               {/* eslint-disable-next-line @next/next/no-img-element -- sized as a share of the sheet, not in pixels */}
               <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ width: tall ? "25cqw" : "15cqw", maxWidth: 182, height: "auto" }} />
-              {orgLegalName?.trim() ? (
-                <span style={{ ...LATIN, fontSize: "clamp(7px,0.82cqw,11px)", fontWeight: 700, letterSpacing: ".02em", color: DOC.muted, ...WRAPS }}>{orgLegalName}</span>
-              ) : null}
               <span dir="rtl" style={{ marginTop: "0.5cqw", fontFamily: SERIF, fontSize: "clamp(10px,1.3cqw,17px)", color: DOC.muted }}>
                 بسم الله الرحمن الرحيم
               </span>
@@ -219,48 +210,25 @@ export default function ThanksCertificate({
               </div>
             </div>
 
-            {/* ── The register ─────────────────────────────────────────────── */}
-            <div style={{ display: "grid", gap: "0.8cqw", width: "100%", paddingTop: "1.2cqw" }}>
-              <div className="cert-register" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", alignItems: "end", gap: "2.4cqw", width: "100%" }}>
-                <Field label={copy.certNoLabel}>
-                  {serial ? <span style={{ ...LATIN, fontWeight: 800 }}>{serial}</span> : <Blank />}
-                </Field>
-
-                <Field label={copy.dateLabel}>
-                  {issuedDate ? (
-                    <span style={{ display: "grid", gap: 1, justifyItems: "center" }}>
-                      <span style={{ ...LATIN, fontWeight: 800 }}>{issuedDate}</span>
-                      {issuedDateHijri ? (
-                        <span style={{ fontSize: "clamp(6px,0.74cqw,10px)", fontWeight: 400, color: DOC.muted }}>{issuedDateHijri}</span>
-                      ) : null}
-                    </span>
-                  ) : (
-                    <Blank />
-                  )}
-                </Field>
-
-                {/* A space to sign in, then the rule, then who signs — the same
-                    order as the receipt's signing blocks. */}
-                <div style={{ display: "grid", gap: "0.35cqw", justifyItems: "center" }}>
-                  <span aria-hidden="true" style={{ height: "2.4cqw" }} />
-                  <span style={{ width: "100%", borderBottom: `1px solid ${DOC.ink}` }} />
-                  <span style={{ fontSize: "clamp(7px,0.88cqw,12px)", fontWeight: 800, color: DOC.ink, ...WRAPS }}>
-                    {copy.signatureLabel.trim() || copy.orgName}
-                  </span>
-                </div>
-              </div>
-
-              {/* The registration line: what turns a printed page into a
-                  document issued by a registered association. */}
-              {copy.orgName.trim() || orgRegistration?.trim() ? (
-                <div style={{ display: "grid", gap: "0.2cqw", width: "100%", paddingTop: "0.5cqw", borderTop: `1px solid ${DOC.lineSoft}` }}>
-                  {copy.orgName.trim() ? (
-                    <span style={{ fontSize: "clamp(7px,0.92cqw,12px)", fontWeight: 800, color: DOC.ink, ...WRAPS }}>{copy.orgName}</span>
+            {/* ── The closing line ─────────────────────────────────────────
+                A certificate of thanks is not a certified record: the serial,
+                the signing line and the association's registration all live on
+                the donation receipt, which is the document that has to carry
+                them. Repeating them here turned a gift into a form. What is
+                left is who it is from and when — and the date in both
+                calendars, because the sheet is kept. */}
+            <div style={{ display: "grid", justifyItems: "center", gap: "0.45cqw", width: "100%", paddingTop: "1.2cqw" }}>
+              <span aria-hidden="true" style={{ width: "26%", height: 1, background: DOC.line, marginBottom: "0.5cqw" }} />
+              {copy.orgName.trim() ? (
+                <span style={{ fontSize: "clamp(9px,1.1cqw,15px)", fontWeight: 800, color: DOC.ink, ...WRAPS }}>{copy.orgName}</span>
+              ) : null}
+              {issuedDate ? (
+                <span style={{ display: "grid", justifyItems: "center", gap: 1 }}>
+                  <span style={{ ...LATIN, fontSize: "clamp(7px,0.9cqw,12px)", fontWeight: 700, color: DOC.muted }}>{issuedDate}</span>
+                  {issuedDateHijri ? (
+                    <span style={{ fontSize: "clamp(6px,0.8cqw,11px)", color: DOC.muted }}>{issuedDateHijri}</span>
                   ) : null}
-                  {orgRegistration?.trim() ? (
-                    <span style={{ ...LATIN, fontSize: "clamp(6px,0.74cqw,10px)", color: DOC.muted, ...WRAPS }}>{orgRegistration}</span>
-                  ) : null}
-                </div>
+                </span>
               ) : null}
             </div>
           </div>
@@ -270,21 +238,6 @@ export default function ThanksCertificate({
       <div aria-hidden="true" style={{ ...logoRibbon(4), flexShrink: 0 }} />
     </div>
   );
-}
-
-/** One labelled fact in the register. */
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div style={{ display: "grid", gap: "0.35cqw", justifyItems: "center" }}>
-      <span style={{ display: "grid", placeItems: "center", minHeight: "2.4cqw", fontSize: "clamp(8px,1cqw,13px)", color: DOC.ink }}>{children}</span>
-      <span style={{ width: "100%", borderBottom: `1px solid ${DOC.ink}` }} />
-      <span style={{ fontSize: "clamp(7px,0.88cqw,12px)", fontWeight: 800, color: DOC.muted, ...WRAPS }}>{label}</span>
-    </div>
-  );
-}
-
-function Blank() {
-  return <span aria-hidden="true">&nbsp;</span>;
 }
 
 /** The hairline that brackets the opening verse. */

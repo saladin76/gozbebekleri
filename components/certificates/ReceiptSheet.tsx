@@ -103,7 +103,34 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
         fontFamily: SANS, color: C.ink, boxSizing: "border-box",
       }}
     >
-      {/* ── Masthead ─────────────────────────────────────────────────────
+      {/* ── Letterhead ───────────────────────────────────────────────────
+          The association on one side, the receipt's own number on the other.
+          Its block used to sit halfway down the sheet as one half of a
+          from/to pair, which read as a field rather than as whose document
+          this is. The logo keeps its own colours on white: the title band
+          below is blue, and a logo is not recoloured to suit a background. */}
+      <div className="rcp-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", justifyContent: "space-between", gap: 14, padding: "18px 22px 14px" }}>
+        <div style={{ display: "grid", gap: 4, minWidth: 0 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- letterhead */}
+          <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ width: 164, maxWidth: "44cqw", height: "auto", marginBottom: 4 }} />
+          {org.orgLegalName.trim() ? <Line bold>{org.orgLegalName}</Line> : null}
+          {org.orgAddress.trim() ? <Line latin>{org.orgAddress}</Line> : null}
+          {org.taxOffice.trim() || org.taxNo.trim() ? (
+            <Line>
+              {org.taxOffice.trim() ? <>{copy.taxOfficeLabel}: <b style={{ ...LATIN, fontWeight: 800 }}>{org.taxOffice}</b></> : null}
+              {org.taxOffice.trim() && org.taxNo.trim() ? " · " : null}
+              {org.taxNo.trim() ? <>{copy.taxLabel}: <b style={{ ...LATIN, fontWeight: 800 }}>{org.taxNo}</b></> : null}
+            </Line>
+          ) : null}
+          {org.orgContact.trim() ? <Line latin>{org.orgContact}</Line> : null}
+        </div>
+        <div style={{ display: "grid", gap: 3, justifyItems: "end", textAlign: "end" }}>
+          <span style={LABEL}>{copy.receiptNoLabel}</span>
+          <b style={{ ...LATIN, textAlign: "end", fontSize: 16, fontWeight: 900, color: C.blue }}>{props.receiptNo}</b>
+        </div>
+      </div>
+
+      {/* ── Title band ─────────────────────────────────────────────────────
           The band carries the title alone. The association's logo keeps its
           own colours on white below it: on the band it would need the white
           lockup, and a logo is not to be recoloured to suit a background. */}
@@ -135,30 +162,21 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
           </Fact>
           <Fact label={copy.dateLabel}><span style={LATIN}>{props.issueDate}</span></Fact>
           <Fact label={copy.methodLabel}>{props.payMethod}</Fact>
-          <Fact label={copy.receiptNoLabel}><b style={{ ...LATIN, fontWeight: 900 }}>{props.receiptNo}</b></Fact>
+          {/* The receipt number is in the letterhead, opposite the association.
+              Printed here as well it appeared twice on one sheet, which reads
+              as a mistake rather than as a cross-reference. */}
         </div>
       </div>
 
-      {/* ── Who, to whom ─────────────────────────────────────────────────── */}
-      <div className="rcp-parties" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0, borderBottom: `1px solid ${C.line}` }}>
-        <Party label={copy.orgName}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- letterhead */}
-          <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ width: 150, maxWidth: "40cqw", height: "auto", margin: "2px 0 6px" }} />
-          {org.orgLegalName.trim() ? <Line bold>{org.orgLegalName}</Line> : null}
-          {org.orgAddress.trim() ? <Line latin>{org.orgAddress}</Line> : null}
-          {org.taxOffice.trim() || org.taxNo.trim() ? (
-            <Line>
-              {org.taxOffice.trim() ? <>{copy.taxOfficeLabel}: <b style={{ ...LATIN, fontWeight: 800 }}>{org.taxOffice}</b></> : null}
-              {org.taxOffice.trim() && org.taxNo.trim() ? " · " : null}
-              {org.taxNo.trim() ? <>{copy.taxLabel}: <b style={{ ...LATIN, fontWeight: 800 }}>{org.taxNo}</b></> : null}
-            </Line>
-          ) : null}
-          {org.orgContact.trim() ? <Line latin>{org.orgContact}</Line> : null}
-        </Party>
-        <Party label={copy.donorLabel} divider>
-          <Line bold>{props.donorName}</Line>
-          {props.donorContact.trim() ? <Line latin>{props.donorContact}</Line> : null}
-        </Party>
+      {/* ── The donor ────────────────────────────────────────────────────
+          This was a from/to pair: the association's block — its logo, its
+          registered name, its address and its registration — beside the
+          donor's. The association's side was removed at the owner's request,
+          so what is left is the donor, across the sheet. */}
+      <div style={{ display: "grid", gap: 4, padding: "14px 22px", minWidth: 0, borderBottom: `1px solid ${C.line}` }}>
+        <span style={LABEL}>{copy.donorLabel}</span>
+        <Line bold>{props.donorName}</Line>
+        {props.donorContact.trim() ? <Line latin>{props.donorContact}</Line> : null}
       </div>
 
       {/* ── What was given ───────────────────────────────────────────────── */}
@@ -242,16 +260,6 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** One side of the from/to pair. */
-function Party({ label, children, divider }: { label: string; children: ReactNode; divider?: boolean }) {
-  return (
-    <div style={{ display: "grid", alignContent: "start", gap: 4, padding: "14px 22px", minWidth: 0, borderInlineStart: divider ? `1px solid ${DOC.lineSoft}` : undefined }}>
-      <span style={LABEL}>{label}</span>
-      {children}
-    </div>
-  );
-}
-
 function Line({ children, bold, latin }: { children: ReactNode; bold?: boolean; latin?: boolean }) {
   return (
     <span style={{ fontSize: bold ? 12.5 : 10.5, fontWeight: bold ? 900 : 400, lineHeight: 1.6, color: bold ? C.ink : C.muted, overflowWrap: "anywhere", ...(latin ? LATIN : null) }}>
@@ -265,8 +273,7 @@ export const RECEIPT_RESPONSIVE_CSS = `
 @container rcp (max-width: 560px) {
   .rcp-mast { flex-wrap: wrap !important; }
   .rcp-amount { flex-direction: column !important; align-items: stretch !important; }
-  .rcp-parties { grid-template-columns: minmax(0,1fr) !important; }
-  .rcp-parties > * + * { border-inline-start: 0 !important; border-top: 1px solid ${DOC.lineSoft}; }
+  .rcp-head { flex-direction: column !important; }
   .rcp-auth { grid-template-columns: minmax(0,1fr) !important; gap: 26px !important; }
   .rcp-foot { grid-template-columns: minmax(0,1fr) !important; }
   .rcp-kind { display: none !important; }

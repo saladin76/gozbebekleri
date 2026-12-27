@@ -280,9 +280,9 @@ test("the item list is a list, not a grid with a row-number column", () => {
   assert.doesNotMatch(RECEIPT, /rcp-thead/);
 });
 
-test("the parties are a from/to pair, not two bands of bordered metadata", () => {
-  assert.match(RECEIPT, /rcp-parties/);
-  assert.doesNotMatch(RECEIPT, /rcp-band/);
+test("the donor has the sheet's width, now that the pair is one", () => {
+  assert.doesNotMatch(RECEIPT, /rcp-parties/);
+  assert.match(RECEIPT, /copy\.donorLabel/);
 });
 
 test("the association's logo is never recoloured to suit a background", () => {
@@ -358,13 +358,25 @@ test("there is no rosette", () => {
   }
 });
 
-test("the register carries the four facts that say a document was issued", () => {
-  for (const field of ["certNoLabel", "dateLabel", "signatureLabel"]) {
-    assert.match(THANKS, new RegExp(`copy\\.${field}`), field);
-  }
-  assert.match(THANKS, /\{serial\}/);
+test("the certificate is a gift, not a certified record", () => {
+  // The serial, the signing line and the association's registration were on
+  // the sheet and are now on the receipt alone, at the owner's request: the
+  // receipt is the document that has to carry them, and repeating them here
+  // turned a thank-you into a form.
+  assert.doesNotMatch(THANKS, /\{serial\}/);
+  assert.doesNotMatch(THANKS, /orgRegistration|orgLegalName/);
+  assert.doesNotMatch(THANKS, /signatureLabel|certNoLabel/);
+  // What it keeps: who it is from, and when, in both calendars.
+  assert.match(THANKS, /copy\.orgName/);
   assert.match(THANKS, /issuedDateHijri/);
-  assert.match(THANKS, /orgRegistration/);
+});
+
+test("nothing the certificate stopped printing is still offered in the dashboard", () => {
+  // Removing a line from a sheet and leaving its field in the form is how
+  // `motto` came to be a row that saved into nothing.
+  for (const name of ["certNoLabel", "dateLabel", "signatureLabel"]) {
+    assert.equal(THANKS_FIELDS.some((field) => field.name === name), false, name);
+  }
 });
 
 test("the certificate prints every field the dashboard offers for it", () => {
@@ -375,20 +387,19 @@ test("the certificate prints every field the dashboard offers for it", () => {
   }
 });
 
-test("the register's labels reuse keys that are already translated", () => {
-  // Reused rather than invented, so the register needs no new wording in
-  // nineteen locales before it can be printed in any of them.
-  for (const locale of LOCALES) {
-    for (const key of ["certNoLabel", "dateLabel", "directorLabel"]) {
-      assert.ok(ns(locale)[key]?.trim(), `${locale}.${key}`);
-    }
-  }
+test("the receipt names its issuer, since the certificate no longer does", () => {
+  // Between the two documents the association must appear once, and the
+  // receipt is where it belongs: a letterhead at the top of the sheet rather
+  // than one half of a from/to pair halfway down it.
+  assert.match(RECEIPT, /rcp-head/);
+  assert.match(RECEIPT, /org\.orgLegalName/);
+  assert.match(RECEIPT, /org\.taxNo/);
+  assert.match(RECEIPT, /copy\.receiptNoLabel/);
 });
 
-test("the issuer on the certificate is the issuer on the receipt", () => {
-  // A donor holding both must not find two different issuers, so the
-  // certificate reads the registration from where the receipt reads it.
-  const documents = readFileSync(new URL("../lib/certificates/documents.ts", import.meta.url), "utf8");
-  assert.match(documents, /export async function certificateIssuer/);
-  assert.match(documents, /resolveReceiptOrg\(/);
+test("the receipt number is printed once", () => {
+  // It is in the letterhead, opposite the association. Printed in the
+  // transaction facts as well it appeared twice on one sheet, which reads as
+  // a mistake rather than as a cross-reference.
+  assert.equal(RECEIPT.split("props.receiptNo").length - 1, 1);
 });

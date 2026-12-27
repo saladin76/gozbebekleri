@@ -9,6 +9,7 @@ import "./[locale]/globals.css";
 import { InboxPermissionsBoundary } from "@/components/dashboard/InboxPermissionsBoundary";
 import { getLocale } from "next-intl/server";
 import { DEFAULT_LOCALE, isKnownLocale, localeDirection } from "@/lib/locales";
+import { jsonLdString } from "@/lib/seo/json-ld";
 
 const poppins = localFont({
   src: [
@@ -321,19 +322,19 @@ export default async function RootLayout({
         </noscript>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(organizationSchema) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(websiteSchema) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(faqSchema) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbSchema) }}
         />
         {/* Reload across the WhatsApp-inbox boundary: Permissions-Policy (microphone) belongs to the document (#261). */}
         <InboxPermissionsBoundary>{children}</InboxPermissionsBoundary>

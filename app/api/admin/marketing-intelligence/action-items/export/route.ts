@@ -1,3 +1,4 @@
+import { csvCell as cell } from "@/lib/csv-safe";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
@@ -7,9 +8,6 @@ export const dynamic = "force-dynamic";
 
 type JsonMap = Record<string, unknown>;
 
-function cell(value: unknown) {
-  return `"${String(value ?? "").replace(/"/g, '""')}"`;
-}
 
 export async function GET(request: Request) {
   const session = await getServerSession(authOptions);

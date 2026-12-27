@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { unstable_cache } from "next/cache";
 import { pickText, readImpactConfig } from "@/lib/impact/config";
 import { loadFeaturedImpactCampaign } from "@/lib/impact/load";
+import { prisma } from "@/lib/prisma";
 import { LOCALE_SEO, buildPageMetadata, SITE_URL } from "@/lib/seo";
 import type { Locale } from "@/lib/seo";
 import HomePageContent from "./_components/homepage/HomePageContent";
@@ -140,7 +141,7 @@ export default async function HomePage({ params }: Props) {
   // as initial state. This eliminates the empty-section → skeleton → real-content swap
   // (which was the root cause of CLS=0.92) and avoids a client waterfall on hydration.
   // All requests run in parallel with a 3 s hard timeout each.
-  const [slidesData, campaignsData, categoriesData, postsData, featuredImpact] =
+  const [slidesData, campaignsData, categoriesData, postsData, featuredImpact, homeLayout] =
     await Promise.all([
       safeFetch<{ items?: SlideItem[] }>(
         `${base}/api/slides?locale=${locale}`,
@@ -163,6 +164,13 @@ export default async function HomePage({ params }: Props) {
         { items: [] },
       ),
       safeFeaturedImpact(locale),
+      // The dashboard's section order. Read straight from the database rather than through an
+      // API hop: this is one small document on the page's own critical path, and a failure here
+      // must not delay the front page — a null falls back to the default order.
+      prisma.globalSettings
+        .findFirst({ orderBy: { createdAt: "asc" }, select: { homeLayout: true } })
+        .then((row) => row?.homeLayout ?? null)
+        .catch(() => null),
     ]);
 
   const initialSlides = Array.isArray(slidesData?.items)
@@ -215,6 +223,7 @@ export default async function HomePage({ params }: Props) {
         initialCategories={initialCategories}
         initialPosts={initialPosts}
         featuredImpact={featuredImpact}
+        homeLayout={homeLayout}
       />
     </>
   );

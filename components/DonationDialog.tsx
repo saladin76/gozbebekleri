@@ -1108,13 +1108,16 @@ const DonationDialog = ({
                       because every other accent in this dialog is the brand blue
                       and the total was indistinguishable from the hadith above it
                       and the links below. */}
-                  <div className="mt-1 rounded-2xl border border-[#C0392B]/15 bg-[#C0392B]/[0.04] px-4 py-3 text-center">
+                  <div className="rounded-2xl border border-[#C0392B]/15 bg-[#C0392B]/[0.04] px-4 py-2.5 text-center sm:py-3.5">
                     <span className="block text-[11px] font-semibold uppercase tracking-wider text-gray-500">
                       {t("donationTotal")}
                     </span>
-                    <b dir="ltr" className="mt-1 block text-[26px] font-extrabold leading-none text-[#C0392B] sm:text-[30px]">
+                    {/* Smaller on a phone: the dialog is the whole screen there and
+                        the buttons sit below this, so every pixel this block takes
+                        is a pixel of scrolling between the donor and "التالي". */}
+                    <b dir="ltr" className="mt-0.5 block text-[23px] font-extrabold leading-none text-[#C0392B] sm:mt-1 sm:text-[30px]">
                       {formatCheckoutAmount(donationAmount)}{" "}
-                      <span className="text-base font-bold sm:text-lg">{getCurrency()}</span>
+                      <span className="text-[15px] font-bold sm:text-lg">{getCurrency()}</span>
                     </b>
                   </div>
                 </>

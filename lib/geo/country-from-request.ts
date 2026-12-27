@@ -31,7 +31,9 @@ export function normalizeClientIp(ip: string): string {
  * Reading X-Forwarded-For from the left, as this did, took a value any
  * browser or upstream proxy can put there.
  */
-export function getClientIp(request: NextRequest): string | null {
+/** Widened from `NextRequest` to anything with headers: the body only ever reads them, and the
+ *  payment router is handed a plain `Headers`. No behaviour change. */
+export function getClientIp(request: { headers: Pick<Headers, "get"> }): string | null {
   const cf = request.headers.get("cf-connecting-ip")?.trim();
   if (cf && !isNonRoutableOrLocalIp(cf)) return normalizeClientIp(cf);
   const real = request.headers.get("x-real-ip")?.trim();

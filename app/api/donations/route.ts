@@ -18,6 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { isValidLocale } from "@/lib/locales";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/options";
+import { resolveNewCardPaymentRoute } from "@/lib/donations/payment-routing-server";
 import { resolveReferralId } from "@/lib/referral-server";
 import { isRevenueDashboardUser } from "@/lib/dashboard/api-auth";
 import { writeAuditLog, auditStreamForRole } from "@/lib/audit-log";
@@ -414,11 +415,14 @@ export async function POST(request: NextRequest) {
     // Resolve donorId — authenticated user or guest upsert
     let donorId: string;
     let donorName: string | null = null;
+    /** The number the donor typed, when they typed one: a routing rule can match on it. */
+    let donorPhone: string | null = null;
     if (session?.user?.id) {
       donorId = session.user.id;
       donorName = session.user.name ?? null;
     } else if (guest) {
       const guestPhone = guest.phone?.trim() || undefined;
+      donorPhone = guestPhone ?? null;
       const guestCountry =
         normalizeDonorCountryCode(guest.countryCode) ?? countryCodeFromPhone(guestPhone) ?? undefined;
       const resolved = await resolveGuestDonor(
@@ -789,6 +793,17 @@ export async function POST(request: NextRequest) {
     }, { timeout: 15000 });
 
     const actorRole = session?.user?.role ?? "DONOR";
+    // Which gateway this donation is actually headed to. The audit line used to say PAYFOR for
+    // every one-time donation, including the ones Stripe took — so the log could not be used to
+    // answer "which rail did this donor pay on". Fail-safe: a null route logs the gateway this
+    // site uses by default, exactly as before.
+    const paymentRoute = await resolveNewCardPaymentRoute(request.headers, {
+      method: paymentMethod,
+      type: "ONE_TIME",
+      currency,
+      phone: donorPhone ?? undefined,
+      userId: donorId,
+    }).catch(() => null);
     await writeAuditLog({
       actorId: donorId,
       actorName: donorName,
@@ -797,7 +812,14 @@ export async function POST(request: NextRequest) {
       messageAr: `${donorName ?? "متبرع"} بدأ عملية دفع تبرع لمرة واحدة (≈ ${donationTotalUsd.toFixed(0)} USD)`,
       entityType: "Donation",
       entityId: donation.id,
-      metadata: { amountUSD: donationTotalUsd, status: "PENDING", provider: "PAYFOR" },
+      metadata: {
+        amountUSD: donationTotalUsd,
+        status: "PENDING",
+        provider: paymentRoute?.gateway ?? "PAYFOR",
+        ...(paymentRoute && paymentRoute.reason !== "DEFAULT"
+          ? { routingReason: paymentRoute.reason, ...(paymentRoute.ruleCountry ? { routingCountry: paymentRoute.ruleCountry } : {}) }
+          : {}),
+      },
       stream: auditStreamForRole(actorRole),
     });
 

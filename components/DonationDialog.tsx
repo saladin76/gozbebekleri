@@ -259,10 +259,21 @@ const DonationDialog = ({
   // MONTHLY is Stripe-only. The admin kill-switch (GlobalSettings.payforEnabled)
   // forces Stripe for everything when off.
   const [fallbackClientSecret, setFallbackClientSecret] = useState<string | null>(null);
-  const use3D =
+  /**
+   * The local rule, unchanged. It is the ANSWER unless the server sends a different one: a donor
+   * pinned to a gateway, or a country rule (`/api/payment-route`). The server has to decide that,
+   * because it depends on the donor's phone number and on where they are.
+   *
+   * `routedGateway` stays null until the route answers, and goes back to null whenever the inputs
+   * change. So a slow, failing or absent endpoint leaves checkout working exactly as it does now —
+   * the routing can only ever confirm this rule or redirect it, never block it.
+   */
+  const localUse3D =
     payforEnabled &&
     donationType === "ONE_TIME" &&
     !fallbackClientSecret;
+  const [routedGateway, setRoutedGateway] = useState<"PAYFOR" | "STRIPE" | null>(null);
+  const use3D = routedGateway ? routedGateway === "PAYFOR" : localUse3D;
   const [fallbackDonationId, setFallbackDonationId] = useState<string | null>(null);
   // Guard against duplicate fallback execution
   const hasFallenBackRef = useRef(false);
@@ -316,6 +327,44 @@ const DonationDialog = ({
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  /**
+   * Asks the server which gateway this donor's one-time card donation goes to.
+   *
+   * Only ever REPLACES the local rule, never blocks on it: `routedGateway` starts null, is reset
+   * to null whenever an input changes, and is only set when the route answers with a gateway this
+   * dialog understands. A failure, a timeout, a 500, an unexpected body — all leave it null, and
+   * `use3D` falls back to exactly the expression this file used before routing existed.
+   */
+  useEffect(() => {
+    setRoutedGateway(null);
+    if (!isOpen || donationType !== "ONE_TIME" || paymentMethod !== "CARD") return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    axios
+      .post(
+        "/api/payment-route",
+        {
+          currency: getCurrency(),
+          donationType: "ONE_TIME",
+          phone: phoneValue.trim() || currentUser?.phone || undefined,
+          hasFallback: Boolean(fallbackClientSecret),
+        },
+        { signal: controller.signal },
+      )
+      .then((res) => {
+        const gateway = res.data?.gateway;
+        if (gateway === "PAYFOR" || gateway === "STRIPE") setRoutedGateway(gateway);
+      })
+      .catch(() => {
+        // Deliberately silent: the local rule is already the answer.
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [isOpen, donationType, paymentMethod, phoneValue, currentUser?.phone, fallbackClientSecret]);
 
   useEffect(() => {
     if (!isOpen || !session?.user?.id) return;

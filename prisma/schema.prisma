@@ -2955,3 +2955,16 @@ model PublicBankAccountTranslation {
 
   @@unique([bankAccountId, locale])
 }
+
+/// A team note on a donor's file. Plain text written by staff — never donor-supplied content,
+/// and never a place for card or payment detail (see lib/dashboard/donor-file-notes.ts).
+model DonorNote {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  body      String
+  authorId  String?  @db.ObjectId
+  authorName String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

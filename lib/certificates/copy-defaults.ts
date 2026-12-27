@@ -30,7 +30,10 @@ export interface ThanksCopy {
   /** The line that introduces the donor's name. */
   nameLabel: string;
   body: string;
-  /** Whose signature closes the sheet. */
+  /** Who signs: the officer's name, then the office they hold. Both documents
+   *  read the same two fields, so a donor holding the certificate and the
+   *  receipt cannot find two different signatories. */
+  signatoryName: string;
   signatureLabel: string;
   orgName: string;
 }
@@ -78,8 +81,9 @@ export interface ReceiptCopy {
   kindDonation: string;
   totalLabel: string;
   wordsLabel: string;
+  /** The same officer as on the certificate. */
+  signatoryName: string;
   signatureLabel: string;
-  accountantLabel: string;
   orgName: string;
   verifyLabel: string;
   legalNote: string;
@@ -115,7 +119,8 @@ export const THANKS_FIELDS: ReadonlyArray<{ name: keyof ThanksCopy; i18nKey: str
   { name: "headline", i18nKey: "thanksHeadline", label: "العبارة الكبرى" },
   { name: "nameLabel", i18nKey: "nameLabel", label: "عبارة تقديم الاسم" },
   { name: "body", i18nKey: "thanksBody", label: "نص الشهادة", multiline: true },
-  { name: "signatureLabel", i18nKey: "thanksSignatureLabel", label: "تسمية التوقيع" },
+  { name: "signatoryName", i18nKey: "thanksSignatoryName", label: "اسم الموقِّع" },
+  { name: "signatureLabel", i18nKey: "thanksSignatureLabel", label: "صفة الموقِّع" },
   { name: "orgName", i18nKey: "orgName", label: "اسم المؤسسة" },
 ];
 
@@ -144,8 +149,8 @@ export const RECEIPT_FIELDS: ReadonlyArray<{ name: keyof ReceiptCopy; i18nKey: s
   { name: "docTitleLatin", i18nKey: null, label: "العنوان اللاتيني" },
   { name: "legalNote", i18nKey: "rcpLegalNote", label: "الملاحظة القانونية", multiline: true },
   { name: "pairNote", i18nKey: null, label: "ملاحظة النسخة التركية المرافقة" },
-  { name: "signatureLabel", i18nKey: "directorLabel", label: "تسمية التوقيع" },
-  { name: "accountantLabel", i18nKey: "rcpAccountantLabel", label: "تسمية المحاسب" },
+  { name: "signatoryName", i18nKey: "thanksSignatoryName", label: "اسم الموقِّع" },
+  { name: "signatureLabel", i18nKey: "thanksSignatureLabel", label: "صفة الموقِّع" },
   { name: "orgName", i18nKey: "orgName", label: "اسم المؤسسة" },
   { name: "taxLabel", i18nKey: "rcpTaxLabel", label: "تسمية الرقم الضريبي" },
   { name: "taxOfficeLabel", i18nKey: "rcpTaxOfficeLabel", label: "تسمية الدائرة الضريبية" },

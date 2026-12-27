@@ -215,18 +215,24 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
       </div>
 
       {/* ── Authentication ───────────────────────────────────────────────── */}
-      <div className="rcp-auth" style={{ display: "grid", gridTemplateColumns: "auto 1fr 1fr", alignItems: "end", gap: 18, padding: "18px 22px 14px" }}>
+      <div className="rcp-auth" style={{ display: "grid", gridTemplateColumns: "auto 1fr", alignItems: "end", gap: 18, padding: "18px 22px 14px" }}>
         <div style={{ display: "grid", gap: 3, padding: "7px 12px", border: `1px solid ${C.line}`, background: C.wash }}>
           <span style={LABEL}>{copy.verifyLabel}</span>
           <b style={{ ...LATIN, fontSize: 13, fontWeight: 900, letterSpacing: ".06em" }}>{props.verifyCode}</b>
         </div>
-        {[copy.signatureLabel, copy.accountantLabel].filter((label) => label.trim()).map((label) => (
-          <div key={label} style={{ display: "grid", gap: 6, justifyItems: "center" }}>
-            <span aria-hidden="true" style={{ height: 26 }} />
-            <span style={{ width: "88%", borderBottom: `1px solid ${C.line}` }} />
-            <span style={{ fontSize: 11, fontWeight: 800 }}>{label}</span>
-          </div>
-        ))}
+        {/* One signing slot. There were two — a general manager and a
+            responsible accountant — and neither carried a name, so the receipt
+            went out with two blank rules and no one identified on it. */}
+        <div style={{ display: "grid", gap: 6, justifyItems: "center" }}>
+          <span aria-hidden="true" style={{ height: 26 }} />
+          <span style={{ width: "88%", borderBottom: `1px solid ${C.line}` }} />
+          {copy.signatoryName.trim() ? (
+            <span style={{ fontSize: 12, fontWeight: 900 }}>{copy.signatoryName}</span>
+          ) : null}
+          {copy.signatureLabel.trim() ? (
+            <span style={{ fontSize: 10.5, fontWeight: 700, color: C.muted }}>{copy.signatureLabel}</span>
+          ) : null}
+        </div>
       </div>
 
       {/* ── Foot ─────────────────────────────────────────────────────────── */}

@@ -212,11 +212,14 @@ export default function ThanksCertificate({ donorName, copy, verse, dir, assetBa
 
         <div style={{ flex: "0 0 auto", display: "grid", justifyItems: "center" }}>
           <span aria-hidden="true" style={{ width: u(230), maxWidth: "100%", height: 1, background: "#c9cedb", marginBottom: u(9) }} />
+          {copy.signatoryName.trim() ? (
+            <span style={{ fontSize: u(14), fontWeight: 700, lineHeight: 1.6, color: INK, ...WRAPS }}>{copy.signatoryName}</span>
+          ) : null}
           {copy.signatureLabel.trim() ? (
-            <span style={{ fontSize: u(13), fontWeight: 700, lineHeight: 1.6, color: INK, ...WRAPS }}>{copy.signatureLabel}</span>
+            <span style={{ fontSize: u(12.5), fontWeight: 500, lineHeight: 1.6, color: "#5c6676", ...WRAPS }}>{copy.signatureLabel}</span>
           ) : null}
           {copy.orgName.trim() ? (
-            <span style={{ fontSize: u(12), fontWeight: 400, lineHeight: 1.6, color: "#9099a8", ...WRAPS }}>{copy.orgName}</span>
+            <span style={{ fontSize: u(11.5), fontWeight: 400, lineHeight: 1.6, color: "#9099a8", ...WRAPS }}>{copy.orgName}</span>
           ) : null}
         </div>
       </div>

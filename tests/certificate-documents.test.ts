@@ -50,7 +50,8 @@ test("the Arabic wording is the design's", () => {
   assert.equal(copy.title, "شهادة شكر وتقدير");
   assert.equal(copy.headline, "جزاكم الله خيرًا");
   assert.equal(copy.nameLabel, "تتقدّم جمعية قرة العيون للإغاثة والتكافل بالشكر إلى");
-  assert.equal(copy.signatureLabel, "رئيس مجلس الإدارة");
+  assert.equal(copy.signatoryName, "السيد فاضل حق");
+  assert.equal(copy.signatureLabel, "الرئيس العام للجمعية");
   assert.match(copy.body, /^على دعمكم لمشاريع الجمعية/);
 });
 test("every field the dashboard offers to edit exists in Arabic", () => {
@@ -300,8 +301,8 @@ test("one authentication block, not a signature strip and a separate legal foot"
   assert.match(RECEIPT, /rcp-auth/);
   const auth = RECEIPT.slice(RECEIPT.indexOf("rcp-auth"), RECEIPT.indexOf("rcp-foot"));
   assert.match(auth, /copy\.verifyLabel/);
+  assert.match(auth, /copy\.signatoryName/);
   assert.match(auth, /copy\.signatureLabel/);
-  assert.match(auth, /copy\.accountantLabel/);
 });
 
 test("the print rules leave the sheet's own geometry alone", () => {
@@ -468,4 +469,49 @@ test("the sheet is built to the design's proportions, not to pixels", () => {
   assert.match(THANKS, /const u = \(px: number\) => `\$\{\(px \/ 1123\) \* 100\}cqw`/);
   assert.match(THANKS, /aspectRatio: tall \? "794\/1123" : "1123\/794"/);
   assert.doesNotMatch(THANKS, /px"/);
+});
+
+/* ── Who signs ────────────────────────────────────────────────────────────── */
+
+test("both documents name the same officer, from the same two fields", () => {
+  // A donor holding the certificate and the receipt must not find two
+  // different signatories, so neither sheet carries a title of its own.
+  for (const field of ["signatoryName", "signatureLabel"]) {
+    assert.match(THANKS, new RegExp(`copy\\.${field}`), `certificate ${field}`);
+    assert.match(RECEIPT, new RegExp(`copy\\.${field}`), `receipt ${field}`);
+  }
+  const thanksField = THANKS_FIELDS.find((field) => field.name === "signatoryName");
+  const receiptField = RECEIPT_FIELDS.find((field) => field.name === "signatoryName");
+  assert.equal(thanksField?.i18nKey, receiptField?.i18nKey);
+});
+
+test("the receipt signs once, and the slot is not blank", () => {
+  // It had two — a general manager and a responsible accountant — and neither
+  // carried a name, so the receipt went out with two empty rules.
+  // Compared as strings: the type no longer has the field, which is the
+  // point — this guards the dashboard's list, not the type.
+  assert.equal(RECEIPT_FIELDS.map((field) => field.name as string).includes("accountantLabel"), false);
+  assert.doesNotMatch(RECEIPT, /accountantLabel/);
+  assert.equal(RECEIPT.split("{copy.signatoryName}").length - 1, 1, "one signing slot");
+});
+
+test("the signatory is named in every language, and is one person", () => {
+  // The Arabic and Urdu editions carry the Arabic form, the rest a Latin one;
+  // what must not vary is who it is.
+  for (const locale of LOCALES) {
+    assert.ok(ns(locale).thanksSignatoryName?.trim(), `${locale} name`);
+    assert.ok(ns(locale).thanksSignatureLabel?.trim(), `${locale} title`);
+  }
+  assert.equal(ns("ar").thanksSignatoryName, ns("ur").thanksSignatoryName);
+  assert.match(ns("tr").thanksSignatoryName, /Faz[ıi]l Hak/);
+  assert.match(ns("en").thanksSignatoryName, /Faz[ıi]l Hak/);
+});
+
+test("the signatory matches the one the site publishes", () => {
+  // Taken from the association's own About page rather than invented, and a
+  // name on a financial document must not drift from the one on the site.
+  const about = JSON.parse(readFileSync(new URL("../i18n/messages/ar.json", import.meta.url), "utf8")) as Record<string, Record<string, string>>;
+  const published = Object.values(about).find((section) => section && typeof section === "object" && "presidentName" in section);
+  assert.ok(published, "the About page should name the president");
+  assert.equal(ns("ar").thanksSignatoryName, published.presidentName);
 });

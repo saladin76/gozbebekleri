@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fillBodyTokens, tokensIn } from "../lib/certificates/body-tokens";
 import { resolveThanksCopy, resolveReceiptCopy, resolveReceiptOrg, RECEIPT_FIELDS, THANKS_FIELDS } from "../lib/certificates/copy-defaults";
 import { waqfDeclarationMissing } from "../lib/certificates/waqf-declaration";
@@ -45,13 +45,20 @@ test("the Arabic certificate carries the association's Arabic name", () => {
   assert.ok(!ns("ar").orgName.includes("{{"));
 });
 
-test("the approved Arabic wording is what the sheet renders", () => {
+test("the Arabic wording is the design's", () => {
   const copy = resolveThanksCopy(ns("ar"));
-  assert.equal(copy.nameLabel, "تُمنَح هذه الشهادة تقديرًا لـ");
-  assert.equal(copy.duaText, "تقبّل الله منكم، وجعله في ميزان حسناتكم.");
-  assert.match(copy.body, /^لمساهمته في \{\{project\}\}/);
+  assert.equal(copy.title, "شهادة شكر وتقدير");
+  assert.equal(copy.headline, "جزاكم الله خيرًا");
+  assert.equal(copy.nameLabel, "تتقدّم جمعية قرة العيون للإغاثة والتكافل بالشكر إلى");
+  assert.equal(copy.signatoryName, "السيد فاضل حق");
+  assert.equal(copy.signatureLabel, "الرئيس العام للجمعية");
+  // Pure thanks: the certificate is issued the moment the payment clears, so
+  // it cannot say the gift was spent or that its distribution was recorded.
+  assert.match(copy.body, /^شكر الله لكم ما بذلتم/);
+  for (const claim of ["وصُرف", "ووُثِّق", "قُيِّد إسهامكم"]) {
+    assert.ok(!copy.body.includes(claim), claim);
+  }
 });
-
 test("every field the dashboard offers to edit exists in Arabic", () => {
   // A field with no i18n default is a form row that saves into nothing.
   for (const field of THANKS_FIELDS) assert.ok(field.i18nKey in ns("ar"), `thanks.${field.name}`);
@@ -132,15 +139,16 @@ test("the receipt prints no label whose value is empty", () => {
   assert.match(RECEIPT, /copy\.legalNote\.trim\(\)/);
 });
 
-test("the certificate prints no empty motto or body line", () => {
-  assert.match(THANKS, /copy\.motto\.trim\(\)/);
-  assert.match(THANKS, /copy\.body\.trim\(\)/);
-  assert.match(THANKS, /copy\.duaText\.trim\(\)/);
+test("the certificate prints no line whose field is empty", () => {
+  // Every optional line is conditional: a field left blank in the dashboard
+  // must leave no gap, no rule and no stray label behind it.
+  for (const field of ["title", "headline", "nameLabel", "body", "signatureLabel", "orgName"]) {
+    assert.match(THANKS, new RegExp(`copy\\.${field}\\.trim\\(\\)`), field);
+  }
 });
-
 test("an empty override never replaces a written default", () => {
-  const copy = resolveThanksCopy(ns("ar"), { duaText: "   ", title: "عنوان مخصص" });
-  assert.equal(copy.duaText, ns("ar").duaText);
+  const copy = resolveThanksCopy(ns("ar"), { body: "   ", title: "عنوان مخصص" });
+  assert.equal(copy.body, ns("ar").thanksBody);
   assert.equal(copy.title, "عنوان مخصص");
 });
 
@@ -262,16 +270,30 @@ test("the receipt names the tax office beside the number", () => {
 
 /* ── Structure, not colour ────────────────────────────────────────────────── */
 
-test("the receipt leads with the amount, not with a line table", () => {
-  // The sheet this replaced was a commercial invoice: the total sat at the
-  // bottom of a four-column ruled table with a row-number column. The amount
-  // is what both readers of a receipt look for, so it comes first.
-  const amount = RECEIPT.indexOf("rcp-amount");
+test("the sheet has one top zone, not three", () => {
+  // It had a white letterhead, then a blue title band, then the amount — three
+  // signals saying "this is the top", stacked. A document names itself where
+  // it names its issuer.
+  const head = RECEIPT.indexOf("rcp-head");
+  const core = RECEIPT.indexOf("rcp-core");
   const items = RECEIPT.indexOf("copy.colItem");
-  assert.ok(amount > 0 && items > 0);
-  assert.ok(amount < items, "the amount band must precede the item list");
+  assert.ok(head > 0 && core > head && items > core, "letterhead, then donor+amount, then items");
+  assert.doesNotMatch(RECEIPT, /rcp-mast/);
+  assert.doesNotMatch(RECEIPT, /rcp-amount/);
+  // The title is set in blue, not reversed out of a blue bar, so the logo
+  // beside it never has to be recoloured.
+  const letterhead = RECEIPT.slice(head, core);
+  assert.match(letterhead, /copy\.docTitle/);
+  assert.match(letterhead, /SYSTEM_LOGO_PATH/);
+  assert.doesNotMatch(letterhead, /background: C\.blue/);
 });
 
+test("who gave and how much are one band, not two", () => {
+  const core = RECEIPT.slice(RECEIPT.indexOf("rcp-core"), RECEIPT.indexOf("copy.colItem"));
+  assert.match(core, /copy\.donorLabel/);
+  assert.match(core, /props\.totalAmount/);
+  assert.match(core, /props\.payStatus/);
+});
 test("the item list is a list, not a grid with a row-number column", () => {
   assert.match(RECEIPT, /<ul style=/);
   assert.doesNotMatch(RECEIPT, /gridTemplateColumns: "34px/);
@@ -280,9 +302,9 @@ test("the item list is a list, not a grid with a row-number column", () => {
   assert.doesNotMatch(RECEIPT, /rcp-thead/);
 });
 
-test("the parties are a from/to pair, not two bands of bordered metadata", () => {
-  assert.match(RECEIPT, /rcp-parties/);
-  assert.doesNotMatch(RECEIPT, /rcp-band/);
+test("the donor has the sheet's width, now that the pair is one", () => {
+  assert.doesNotMatch(RECEIPT, /rcp-parties/);
+  assert.match(RECEIPT, /copy\.donorLabel/);
 });
 
 test("the association's logo is never recoloured to suit a background", () => {
@@ -294,25 +316,40 @@ test("the association's logo is never recoloured to suit a background", () => {
   assert.match(RECEIPT, /SYSTEM_LOGO_PATH/);
 });
 
-test("one authentication block, not a signature strip and a separate legal foot", () => {
-  assert.match(RECEIPT, /rcp-auth/);
-  const auth = RECEIPT.slice(RECEIPT.indexOf("rcp-auth"), RECEIPT.indexOf("rcp-foot"));
-  assert.match(auth, /copy\.verifyLabel/);
-  assert.match(auth, /copy\.signatureLabel/);
-  assert.match(auth, /copy\.accountantLabel/);
+test("one closing block, not a signature strip and a separate legal foot", () => {
+  // The verification code and the signature answer one question — is this
+  // receipt genuine — and sat in two strips with a legal foot under them.
+  assert.match(RECEIPT, /rcp-close/);
+  assert.doesNotMatch(RECEIPT, /rcp-auth|rcp-foot/);
+  const close = RECEIPT.slice(RECEIPT.indexOf("rcp-close"));
+  for (const field of ["verifyLabel", "signatoryName", "signatureLabel", "legalNote"]) {
+    assert.match(close, new RegExp(`copy\\.${field}`), field);
+  }
+  assert.match(close, /props\.pairNote/);
+  assert.match(close, /props\.copyOf/);
 });
 
-test("the certificate's print rules match the sheet's own rows", () => {
-  // An override left from an earlier layout forced a fourth, empty row and
-  // pushed the whole composition into the top half of the printed page.
+test("a Latin line in a right-to-left sheet aligns with the Arabic beside it", () => {
+  // `direction: ltr` keeps a phone number from being reordered, and it also
+  // redefines what "start" means for that element: an address, an e-mail and
+  // a page counter each sat against the wrong edge of their column.
+  assert.match(RECEIPT, /const latinLine = \(dir: "rtl" \| "ltr"/);
+  assert.doesNotMatch(RECEIPT, /const LATIN: CSSProperties = \{ direction: "ltr", unicodeBidi: "isolate", textAlign/);
+  // Every block-level Latin line goes through it.
+  for (const line of RECEIPT.split("\n")) {
+    if (!/\.\.\.LATIN[,\s}]/.test(line)) continue;
+    assert.doesNotMatch(line, /display: "grid"|display: "block"/, line.trim().slice(0, 80));
+  }
+});
+test("the print rules leave the sheet's own geometry alone", () => {
+  // The sheet draws its own frame and sets its own proportions now, so the
+  // print stylesheet only states the page size. An override left from an
+  // earlier layout once forced an empty row into the body and pushed the
+  // whole composition into the top half of the page.
   const render = readFileSync(new URL("../lib/certificates/render.tsx", import.meta.url), "utf8");
-  const printed = render.match(/\.cert-body \{ grid-template-rows: ([^;]+);/);
-  assert.ok(printed, "the print rules must state the sheet's rows");
-  const component = THANKS.match(/gridTemplateRows: "([^"]+)"/);
-  assert.ok(component);
-  assert.equal(printed[1].replace(" !important", "").trim(), component[1].trim());
+  assert.doesNotMatch(render, /\.cert-body \{/);
+  assert.match(render, /@page \{ size: A4 landscape/);
 });
-
 test("the portrait certificate is the same design, not a second copy of it", () => {
   // The two were separate files and had already drifted: the landscape sheet
   // was rebuilt and the portrait still carried the old gold plaque.
@@ -322,13 +359,12 @@ test("the portrait certificate is the same design, not a second copy of it", () 
   assert.ok(portrait.split("\n").length < 25, "it should be a wrapper, not a layout");
 });
 
-test("the certificate's title does not letterspace Arabic", () => {
-  // letter-spacing pulls Arabic letters out of their joins, so a title set
-  // that way reads as a row of broken glyphs rather than as a word.
-  const subject = THANKS.slice(THANKS.indexOf("{copy.title}") - 400, THANKS.indexOf("{copy.title}"));
-  assert.doesNotMatch(subject, /letterSpacing/);
+test("the kicker is letterspaced only where the script does not join", () => {
+  // The supplied design spaces it by 3px. Arabic letters join, and spacing
+  // them pulls the joins apart: the word reads as separate glyphs.
+  assert.match(THANKS, /const joins = dir === "rtl"/);
+  assert.match(THANKS, /letterSpacing: joins \? undefined :/);
 });
-
 test("a manual receipt is printed in both languages, like a donation receipt", () => {
   // A donation receipt is already the donor's language then Turkish. A manual
   // receipt — the one an operator writes for a cash or bank gift — was a
@@ -358,15 +394,25 @@ test("there is no rosette", () => {
   }
 });
 
-test("the register carries the four facts that say a document was issued", () => {
-  for (const field of ["certNoLabel", "dateLabel", "signatureLabel"]) {
-    assert.match(THANKS, new RegExp(`copy\\.${field}`), field);
-  }
-  assert.match(THANKS, /\{serial\}/);
-  assert.match(THANKS, /issuedDateHijri/);
-  assert.match(THANKS, /orgRegistration/);
+test("the certificate is a gift, not a certified record", () => {
+  // The serial and the association's registration were on the sheet and are
+  // now on the receipt alone: the receipt is the document that has to carry
+  // them, and repeating them here turned a thank-you into a form.
+  assert.doesNotMatch(THANKS, /\{serial\}/);
+  assert.doesNotMatch(THANKS, /orgRegistration|orgLegalName|issuedDate/);
 });
-
+test("the dashboard offers exactly the fields the sheet prints", () => {
+  // A field the form saves and the sheet never renders is a row that writes
+  // into nothing — which is how `motto` sat for the whole life of this
+  // template. The reverse is worse: a line nobody can edit.
+  for (const field of THANKS_FIELDS) {
+    assert.match(THANKS, new RegExp(`copy\\.${field.name}\\b`), field.name);
+  }
+  for (const gone of ["motto", "duaText", "certNoLabel", "dateLabel"]) {
+    assert.equal(THANKS_FIELDS.some((field) => field.name === gone), false, gone);
+    assert.doesNotMatch(THANKS, new RegExp(`copy\\.${gone}\\b`), gone);
+  }
+});
 test("the certificate prints every field the dashboard offers for it", () => {
   // A field a form saves and a sheet never renders is a row that writes into
   // nothing — which is how `motto` sat for the whole life of this template.
@@ -375,20 +421,147 @@ test("the certificate prints every field the dashboard offers for it", () => {
   }
 });
 
-test("the register's labels reuse keys that are already translated", () => {
-  // Reused rather than invented, so the register needs no new wording in
-  // nineteen locales before it can be printed in any of them.
-  for (const locale of LOCALES) {
-    for (const key of ["certNoLabel", "dateLabel", "directorLabel"]) {
-      assert.ok(ns(locale)[key]?.trim(), `${locale}.${key}`);
-    }
+test("the receipt names its issuer, since the certificate no longer does", () => {
+  // Between the two documents the association must appear once, and the
+  // receipt is where it belongs: a letterhead at the top of the sheet rather
+  // than one half of a from/to pair halfway down it.
+  assert.match(RECEIPT, /rcp-head/);
+  assert.match(RECEIPT, /org\.orgLegalName/);
+  assert.match(RECEIPT, /org\.taxNo/);
+  assert.match(RECEIPT, /copy\.receiptNoLabel/);
+});
+
+test("the receipt number is printed once", () => {
+  // It is in the letterhead, opposite the association. Printed in the
+  // transaction facts as well it appeared twice on one sheet, which reads as
+  // a mistake rather than as a cross-reference.
+  assert.equal(RECEIPT.split("props.receiptNo").length - 1, 1);
+});
+
+/* ── The design the association supplied ──────────────────────────────────── */
+
+test("the fonts the documents print in are actually served", () => {
+  // `render.tsx` has always linked /fonts/certificates.css into the page it
+  // hands the PDF renderer, and the file did not exist: the link 404'd and
+  // every certificate ever issued was set in whatever Chromium substituted.
+  const css = readFileSync(new URL("../public/fonts/certificates.css", import.meta.url), "utf8");
+  for (const family of ["Amiri", "Tajawal"]) assert.match(css, new RegExp(`font-family: "${family}"`), family);
+  for (const file of ["Amiri-Regular.woff2", "Tajawal-400.woff2", "Tajawal-700.woff2"]) {
+    assert.match(css, new RegExp(file.replace(".", "\\.")), file);
+    assert.ok(existsSync(new URL("../public/fonts/" + file, import.meta.url).pathname), file);
   }
 });
 
-test("the issuer on the certificate is the issuer on the receipt", () => {
-  // A donor holding both must not find two different issuers, so the
-  // certificate reads the registration from where the receipt reads it.
-  const documents = readFileSync(new URL("../lib/certificates/documents.ts", import.meta.url), "utf8");
-  assert.match(documents, /export async function certificateIssuer/);
-  assert.match(documents, /resolveReceiptOrg\(/);
+test("the font sources are relative to the stylesheet", () => {
+  // The renderer is given the site's origin in production and a file:// path
+  // in a local preview; an absolute "/fonts/..." resolves to the filesystem
+  // root in the second and the fonts silently do not load.
+  const css = readFileSync(new URL("../public/fonts/certificates.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /url\("\//);
+});
+
+test("no document asks for a font this repository does not have", () => {
+  // --font-cairo pointed at Cairo, which is not among the shipped faces, so
+  // the receipt printed in a substitute too.
+  const render = readFileSync(new URL("../lib/certificates/render.tsx", import.meta.url), "utf8");
+  const shipped = readdirSync(new URL("../public/fonts/", import.meta.url).pathname);
+  for (const family of ["Amiri", "Tajawal"]) {
+    assert.ok(shipped.some((file) => file.startsWith(family)), family);
+  }
+  // The only mention left is the comment recording what was replaced.
+  const code = render.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(code, /Cairo/);
+  for (const file of SHEETS) {
+    const sheet = readFileSync(new URL("../components/certificates/" + file, import.meta.url), "utf8");
+    assert.doesNotMatch(sheet, /Cairo/, file);
+  }
+});
+
+test("the verse the sheet names exists in every language, with its citation", () => {
+  const messages = SYSTEM_MESSAGES as unknown as Record<string, { quran?: Record<string, { ar?: string; label?: string }> }>;
+  for (const [locale, block] of Object.entries(messages)) {
+    if (!block.quran?.baqarah_110) continue;
+    const verse = block.quran.baqarah_273;
+    assert.ok(verse, `${locale} is missing baqarah_273`);
+    assert.match(verse.ar ?? "", /تُنفِقُوا/, locale);
+    assert.ok(verse.label?.trim(), `${locale} citation`);
+  }
+});
+
+test("the Arabic of a verse is the same text in every edition", () => {
+  // quran.json is RELIGIOUS_LOCKED: the Arabic is the source, not a
+  // translation of anything, so it cannot differ between locales.
+  const messages = SYSTEM_MESSAGES as unknown as Record<string, { quran?: Record<string, { ar?: string }> }>;
+  const texts = new Set(
+    Object.values(messages).map((block) => block.quran?.baqarah_273?.ar).filter(Boolean)
+  );
+  assert.equal(texts.size, 1, [...texts].join(" | "));
+});
+
+test("the sheet is built to the design's proportions, not to pixels", () => {
+  // The design is 1123×794 and sizes everything in pixels; the same component
+  // renders at three widths, and in pixels the frame, the type and the rules
+  // would each drift at a different rate.
+  assert.match(THANKS, /const u = \(px: number\) => `\$\{\(px \/ 1123\) \* 100\}cqw`/);
+  assert.match(THANKS, /aspectRatio: tall \? "794\/1123" : "1123\/794"/);
+  assert.doesNotMatch(THANKS, /px"/);
+});
+
+/* ── Who signs ────────────────────────────────────────────────────────────── */
+
+test("both documents name the same officer, from the same two fields", () => {
+  // A donor holding the certificate and the receipt must not find two
+  // different signatories, so neither sheet carries a title of its own.
+  for (const field of ["signatoryName", "signatureLabel"]) {
+    assert.match(THANKS, new RegExp(`copy\\.${field}`), `certificate ${field}`);
+    assert.match(RECEIPT, new RegExp(`copy\\.${field}`), `receipt ${field}`);
+  }
+  const thanksField = THANKS_FIELDS.find((field) => field.name === "signatoryName");
+  const receiptField = RECEIPT_FIELDS.find((field) => field.name === "signatoryName");
+  assert.equal(thanksField?.i18nKey, receiptField?.i18nKey);
+});
+
+test("the receipt signs once, and the slot is not blank", () => {
+  // It had two — a general manager and a responsible accountant — and neither
+  // carried a name, so the receipt went out with two empty rules.
+  // Compared as strings: the type no longer has the field, which is the
+  // point — this guards the dashboard's list, not the type.
+  assert.equal(RECEIPT_FIELDS.map((field) => field.name as string).includes("accountantLabel"), false);
+  assert.doesNotMatch(RECEIPT, /accountantLabel/);
+  assert.equal(RECEIPT.split("{copy.signatoryName}").length - 1, 1, "one signing slot");
+});
+
+test("the signatory is named in every language, and is one person", () => {
+  // The Arabic and Urdu editions carry the Arabic form, the rest a Latin one;
+  // what must not vary is who it is.
+  for (const locale of LOCALES) {
+    assert.ok(ns(locale).thanksSignatoryName?.trim(), `${locale} name`);
+    assert.ok(ns(locale).thanksSignatureLabel?.trim(), `${locale} title`);
+  }
+  assert.equal(ns("ar").thanksSignatoryName, ns("ur").thanksSignatoryName);
+  assert.match(ns("tr").thanksSignatoryName, /Faz[ıi]l Hak/);
+  assert.match(ns("en").thanksSignatoryName, /Faz[ıi]l Hak/);
+});
+
+test("the signatory matches the one the site publishes", () => {
+  // Taken from the association's own About page rather than invented, and a
+  // name on a financial document must not drift from the one on the site.
+  const about = JSON.parse(readFileSync(new URL("../i18n/messages/ar.json", import.meta.url), "utf8")) as Record<string, Record<string, string>>;
+  const published = Object.values(about).find((section) => section && typeof section === "object" && "presidentName" in section);
+  assert.ok(published, "the About page should name the president");
+  assert.equal(ns("ar").thanksSignatoryName, published.presidentName);
+});
+
+test("a long body tightens the sheet instead of falling off it", () => {
+  // The design's type scale assumes a body of two lines; the association's
+  // wording runs to four. The sheet is a fixed page with `overflow: hidden`,
+  // so the extra lines pushed the signature past the frame and the
+  // association's own name was cut off the bottom edge — silently.
+  assert.match(THANKS, /const long = copy\.body\.trim\(\)\.length > 240/);
+  for (const scaled of ["fontSize: u(long ?", "lineHeight: long ?", "marginTop: u(long ?"]) {
+    assert.ok(THANKS.includes(scaled), scaled);
+  }
+  // And the spacer must be able to give its space back.
+  assert.match(THANKS, /flex: "1 1 auto", minHeight: 0/);
+  assert.ok(resolveThanksCopy(ns("ar")).body.length > 240, "the shipped body is a long one");
 });

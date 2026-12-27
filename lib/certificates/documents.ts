@@ -10,12 +10,11 @@ import { pickTranslation, translationLocaleWhere } from "@/lib/i18n/translation-
 import type { CertificateVerse } from "@/components/certificates/ThanksCertificate";
 import type { ReceiptLine } from "@/components/certificates/ReceiptSheet";
 import { getReceiptCopy, getThanksCopy, getWaqfCopy, loadCopyOverrides } from "./copy";
-import type { CertificateCopyOverrides, ReceiptCopy, ReceiptOrgData, ThanksCopy, WaqfCopy } from "./copy-defaults";
+import type { ReceiptCopy, ReceiptOrgData, ThanksCopy, WaqfCopy } from "./copy-defaults";
 import type { IssuedDocuments, IssuedWaqfCertificate } from "./issue";
 import { documentDate } from "./date";
 import { fillBodyTokens } from "./body-tokens";
 import { hijriDate } from "./hijri";
-import { resolveReceiptOrg } from "./copy-defaults";
 
 /**
  * From the persisted records to the props each sheet renders  the one place
@@ -35,15 +34,10 @@ export interface ThanksDocument {
   issuedDate?: string;
   /** The same day in the Hijri calendar, for the register at the foot. */
   issuedDateHijri?: string;
-  /** The association's registered name and registration, for the letterhead
-   *  and the line under the register. Both come from `resolveReceiptOrg`, so
-   *  the certificate and the receipt can never disagree about who issued. */
-  orgLegalName?: string;
-  orgRegistration?: string;
   donorName: string;
   copy: ThanksCopy;
+  /** Al-Baqarah 273, the one verse the sheet carries. */
   verse: CertificateVerse;
-  duaVerse: CertificateVerse;
   locale: string;
   dir: "rtl" | "ltr";
 }
@@ -113,7 +107,7 @@ function t(locale: string, ns: string, key: string): string {
 export function certificateVerse(locale: string, id: string): CertificateVerse {
   const quran = messagesFor(locale).quran as Parameters<typeof verseBlock>[0];
   const block = verseBlock(quran, id, locale);
-  return { arabic: block.arabic, translation: block.translation };
+  return { arabic: block.arabic, label: block.label, translation: block.translation };
 }
 
 /** Numeric date with Latin digits in every locale  a number on a document, not prose. */
@@ -171,8 +165,7 @@ export function buildThanksDocument(docs: IssuedDocuments, copy: ThanksCopy, loc
     serial: docs.thanks.serial,
     donorName: docs.thanks.donorName,
     copy: { ...copy, body: fillBodyTokens(copy.body, { project }) },
-    verse: certificateVerse(locale, "baqarah_261"),
-    duaVerse: certificateVerse(locale, "baqarah_110"),
+    verse: certificateVerse(locale, "baqarah_273"),
     locale,
     dir: localeDirection(locale),
   };
@@ -180,17 +173,15 @@ export function buildThanksDocument(docs: IssuedDocuments, copy: ThanksCopy, loc
 
 export async function thanksDocumentFor(docs: IssuedDocuments): Promise<ThanksDocument> {
   const overrides = await loadCopyOverrides();
-  const [copy, project, issuer] = await Promise.all([
+  const [copy, project] = await Promise.all([
     getThanksCopy(docs.locale, overrides),
     thanksProjectTitle(docs.donationId, docs.locale),
-    certificateIssuer(docs.locale, overrides),
   ]);
   const issuedAt = docs.thanks.issuedAt ?? new Date();
   return {
     ...buildThanksDocument(docs, copy, docs.locale, project),
     issuedDate: documentDate(issuedAt, docs.locale),
     issuedDateHijri: hijriDate(issuedAt, docs.locale),
-    ...issuer,
   };
 }
 
@@ -390,11 +381,10 @@ export async function successDocumentsFor(donationId: string, docs: IssuedDocume
 
   const locale = [donation.locale, donation.donor?.preferredLang].find((c): c is string => Boolean(c && isValidLocale(c))) ?? "ar";
   const overrides = await loadCopyOverrides();
-  const [thanksCopy, waqfCopy, project, issuer] = await Promise.all([
+  const [thanksCopy, waqfCopy, project] = await Promise.all([
     getThanksCopy(locale, overrides),
     getWaqfCopy(locale, overrides),
     thanksProjectTitle(donation.id, locale),
-    certificateIssuer(locale, overrides),
   ]);
   const dir = localeDirection(locale);
 
@@ -410,9 +400,7 @@ export async function successDocumentsFor(donationId: string, docs: IssuedDocume
       // The preview on the success page must read exactly like the PDF that
       // follows it, so the same interpolation runs here.
       copy: { ...thanksCopy, body: fillBodyTokens(thanksCopy.body, { project }) },
-      ...issuer,
-      verse: certificateVerse(locale, "baqarah_261"),
-      duaVerse: certificateVerse(locale, "baqarah_110"),
+      verse: certificateVerse(locale, "baqarah_273"),
       locale,
       dir,
     },
@@ -436,19 +424,3 @@ export async function successDocumentsFor(donationId: string, docs: IssuedDocume
   };
 }
 
-/**
- * The association's identity as the certificate's register prints it.
- *
- * Read from the same place the receipt reads it, so a donor holding both
- * cannot find two different issuers. Overrides entered in the dashboard apply
- * to both for the same reason.
- */
-export async function certificateIssuer(locale: string, overrides?: CertificateCopyOverrides) {
-  const org = resolveReceiptOrg((overrides ?? (await loadCopyOverrides())).receiptOrg);
-  const { copy } = await getReceiptCopy(locale, overrides);
-  const registration = [
-    org.taxOffice.trim() && org.taxNo.trim() ? `${copy.taxOfficeLabel}: ${org.taxOffice} · ${copy.taxLabel}: ${org.taxNo}` : org.taxNo.trim() ? `${copy.taxLabel}: ${org.taxNo}` : "",
-    org.orgAddress.trim(),
-  ].filter(Boolean).join(" — ");
-  return { orgLegalName: org.orgLegalName, orgRegistration: registration };
-}

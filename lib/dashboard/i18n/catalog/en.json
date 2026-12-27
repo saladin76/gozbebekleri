@@ -8591,5 +8591,9 @@
  "لا يمكن إرسال أحداث التحويل قبل تأكيد نجاح التبرع.": "Conversion events cannot be sent before the donation is confirmed.",
  "تم إرسال أحداث التحويل لهذا التبرع بالفعل.": "Conversion events for this donation have already been sent.",
  "أعاد {0} إرسال أحداث التحويل الناقصة إلى Meta للتبرع {1}": "{0} resent missing conversion events to Meta for donation {1}",
- "المشرف": "Administrator"
+ "المشرف": "Administrator",
+ "رفع صور جديدة": "Upload new images",
+ "اختر صورة أو عدّة صور معًا. تُصغَّر الصور الكبيرة قبل الرفع.": "Pick one image or several at once. Large images are shrunk before upload.",
+ "رفع صور": "Upload images",
+ "رُفعت {0} من {1}": "Uploaded {0} of {1}"
 }

@@ -44,7 +44,7 @@ export interface WaqfCertificateSheetProps {
   assetBase?: string;
 }
 
-const SANS = "var(--font-cairo), Cairo, sans-serif";
+const SANS = "var(--font-tajawal), Tajawal, Poppins, sans-serif";
 const SERIF = "var(--font-amiri), Amiri, serif";
 const LATIN_SERIF = "Georgia, 'Times New Roman', var(--font-cairo), serif";
 const INK = DOC.ink;

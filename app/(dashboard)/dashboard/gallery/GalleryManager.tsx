@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ImageUploadField } from "../_components/ImageUploadField";
 import { dt } from "@/lib/dashboard/i18n";
 import { galleryEmailHtml, galleryVariant, type GalleryCaptions, type GalleryImage } from "@/lib/site-gallery/shared";
@@ -24,16 +24,31 @@ export default function GalleryManager() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const call = async (method: "POST" | "PATCH" | "DELETE", body?: Record<string, unknown>, query = "") => {
-    if (busy) return false;
-    setBusy(true); setError(""); setNotice("");
-    try {
-      const r = await fetch(API + query, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
-      if (!r.ok) throw new Error();
-      await load();
-      return true;
-    } catch { setError(dt("تعذر حفظ التغيير")); return false; }
-    finally { setBusy(false); }
+  /**
+   * One request at a time, queued rather than dropped.
+   *
+   * This used to return false immediately while another call was in flight.
+   * With a single upload nothing could overlap, so it never showed; uploading
+   * a set of images sends one POST per image as each lands, and every one
+   * after the first was silently discarded — the admin picked eight photos and
+   * got one, with no error to explain the other seven.
+   */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const call = (method: "POST" | "PATCH" | "DELETE", body?: Record<string, unknown>, query = ""): Promise<boolean> => {
+    const run = queue.current.then(async () => {
+      setBusy(true); setError(""); setNotice("");
+      try {
+        const r = await fetch(API + query, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
+        if (!r.ok) throw new Error();
+        await load();
+        return true;
+      } catch { setError(dt("تعذر حفظ التغيير")); return false; }
+      finally { setBusy(false); }
+    });
+    // The chain must survive a rejection, or one failure stalls every call
+    // queued behind it for the life of the page.
+    queue.current = run.catch(() => undefined);
+    return run;
   };
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); setNotice(dt("تم النسخ")); }
@@ -55,13 +70,25 @@ export default function GalleryManager() {
       </header>
 
       <section className="rounded-xl border bg-white p-4">
-        <h2 className="text-sm font-bold">{dt("رفع صورة جديدة")}</h2>
+        <h2 className="text-sm font-bold">{dt("رفع صور جديدة")}</h2>
+        <p className="mt-1 text-xs text-slate-500">{dt("اختر صورة أو عدّة صور معًا. تُصغَّر الصور الكبيرة قبل الرفع.")}</p>
         <div className="mt-2 flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-1"><input type="radio" checked={visibleOnUpload} onChange={() => setVisibleOnUpload(true)} />{dt("تظهر في الموقع")}</label>
           <label className="flex items-center gap-1"><input type="radio" checked={!visibleOnUpload} onChange={() => setVisibleOnUpload(false)} />{dt("مخفية (للبريد فقط)")}</label>
         </div>
         <div className="mt-3">
-          <ImageUploadField label={dt("الصورة")} value="" previewClass="w-40 h-28" onChange={(url) => { if (url) void call("POST", { url, visible: visibleOnUpload }).then((ok) => ok && setNotice(dt("أُضيفت الصورة"))); }} />
+          {/* `multiple`: the field uploads the whole selection one after
+              another and calls back with each URL as it lands, so a batch of
+              field photographs is one trip to the file picker. Each lands as
+              its own row, which is why the POST runs per URL rather than once
+              at the end. */}
+          <ImageUploadField
+            label={dt("الصور")}
+            value=""
+            multiple
+            previewClass="w-40 h-28"
+            onChange={(url) => { if (url) void call("POST", { url, visible: visibleOnUpload }).then((ok) => ok && setNotice(dt("أُضيفت الصورة"))); }}
+          />
         </div>
       </section>
 

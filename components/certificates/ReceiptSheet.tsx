@@ -1,5 +1,6 @@
 import { SYSTEM_LOGO_PATH, SYSTEM_BRAND_NAME } from "@/lib/ported-systems/brand";
 import type { CSSProperties } from "react";
+import { DOC, SITE_RED, logoRibbon } from "./sheet-style";
 import type { ReceiptCopy, ReceiptOrgData } from "@/lib/certificates/copy-defaults";
 
 /**
@@ -44,15 +45,20 @@ export interface ReceiptSheetProps {
   assetBase?: string;
 }
 
+/* The receipt's colours come from `sheet-style.ts`, which takes them from our
+   own logo. What stood here was the other institution's letterhead: gold
+   #D39A27, wine #A93428, cream #F7F2EA and the warm rules that go with them. */
 const C = {
-  deep: "#10212B",
-  gold: "#D39A27",
-  red: "#A93428",
-  green: "#1F7A4D",
-  sand: "#F7F2EA",
-  muted: "#52616B",
-  line: "#C9C0B0",
-  line2: "#E3DBCC",
+  deep: DOC.ink,
+  blue: DOC.blue,
+  /* The paid total is the one figure a donor checks, and the site already
+     marks the donation total in this red. */
+  red: SITE_RED,
+  green: DOC.paid,
+  sand: DOC.wash,
+  muted: DOC.muted,
+  line: DOC.line,
+  line2: DOC.lineSoft,
 };
 
 const SANS = "var(--font-cairo), Cairo, system-ui, sans-serif";
@@ -61,7 +67,6 @@ const micro: CSSProperties = { fontSize: 9.5, fontWeight: 800, color: C.muted };
 
 export default function ReceiptSheet(props: ReceiptSheetProps) {
   const { copy, org, lines, dir, assetBase = "" } = props;
-  const asset = (file: string) => `${assetBase}/minbar/assets/${file}`;
 
   return (
     <div
@@ -77,16 +82,28 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
           <img src={assetBase + SYSTEM_LOGO_PATH} alt={SYSTEM_BRAND_NAME} style={{ width: 176, maxWidth: "44cqw", height: "auto" }} />
           <span dir="ltr" style={{ unicodeBidi: "isolate", textAlign: "right", fontSize: 11.5, fontWeight: 800, color: C.deep }}>{org.orgLegalName}</span>
           <span dir="ltr" style={{ unicodeBidi: "isolate", textAlign: "right", fontSize: 10.5, lineHeight: 1.55, color: C.muted }}>{org.orgAddress}</span>
-          <span style={{ fontSize: 10.5, color: C.muted }}>
-            {copy.taxLabel}: <b dir="ltr" style={{ unicodeBidi: "isolate", fontWeight: 800 }}>{org.taxNo}</b> · <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{org.orgContact}</span>
-          </span>
+          {/* The tax number and the contact line are entered in the dashboard
+              and ship empty. Rendered unconditionally, the receipt printed
+              "الرقم الضريبي: ·" with nothing after it. A label with no value
+              is worse than no label: it reads as a missing registration. */}
+          {org.taxNo.trim() || org.orgContact.trim() ? (
+            <span style={{ fontSize: 10.5, color: C.muted }}>
+              {org.taxNo.trim() ? (
+                <>
+                  {copy.taxLabel}: <b dir="ltr" style={{ unicodeBidi: "isolate", fontWeight: 800 }}>{org.taxNo}</b>
+                </>
+              ) : null}
+              {org.taxNo.trim() && org.orgContact.trim() ? " · " : null}
+              {org.orgContact.trim() ? <span dir="ltr" style={{ unicodeBidi: "isolate" }}>{org.orgContact}</span> : null}
+            </span>
+          ) : null}
         </div>
-        <div className="rcp-idbox" style={{ display: "grid", alignContent: "center", gap: 5, minWidth: 210, padding: "18px 22px", textAlign: "end", background: C.deep, color: "#fff" }}>
+        <div className="rcp-idbox" style={{ display: "grid", alignContent: "center", gap: 5, minWidth: 210, padding: "18px 22px", textAlign: "end", background: C.blue, color: "#fff" }}>
           <span style={{ fontSize: 15.5, fontWeight: 900, letterSpacing: "-.01em" }}>{copy.docTitle}</span>
           <span dir="ltr" style={{ unicodeBidi: "isolate", textAlign: "left", fontSize: 10, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase", color: "rgba(255,255,255,.66)" }}>{copy.docTitleLatin}</span>
-          <span style={{ height: 1, background: "rgba(211,154,39,.5)", margin: "5px 0" }} />
+          <span style={{ height: 1, background: "rgba(255,255,255,.35)", margin: "5px 0" }} />
           <span style={{ fontSize: 9.5, fontWeight: 700, color: "rgba(255,255,255,.7)" }}>{copy.receiptNoLabel}</span>
-          <b dir="ltr" style={{ unicodeBidi: "isolate", textAlign: "left", fontSize: 19, fontWeight: 900, color: C.gold }}>{props.receiptNo}</b>
+          <b dir="ltr" style={{ unicodeBidi: "isolate", textAlign: "left", fontSize: 19, fontWeight: 900, color: "#8EC7F2" }}>{props.receiptNo}</b>
         </div>
       </div>
 
@@ -128,7 +145,7 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
             <span className="rcp-cell" style={{ ...cell, padding: "8px 12px", textAlign: "end", fontSize: 9.5, fontWeight: 900, color: C.muted }}>{copy.colAmount}</span>
           </div>
           {lines.map((ln, i) => (
-            <div key={i} className="rcp-trow" style={{ display: "grid", gridTemplateColumns: "34px minmax(0,1fr) 116px 132px", borderBottom: `1px solid ${C.line2}`, background: i % 2 === 0 ? "rgba(247,242,234,.5)" : "transparent" }}>
+            <div key={i} className="rcp-trow" style={{ display: "grid", gridTemplateColumns: "34px minmax(0,1fr) 116px 132px", borderBottom: `1px solid ${C.line2}`, background: i % 2 === 0 ? DOC.wash : "transparent" }}>
               <span className="rcp-cell" style={{ ...cell, borderInlineStart: 0, padding: "11px 6px", textAlign: "center", fontSize: 11.5, fontWeight: 800, color: C.muted }}>{i + 1}</span>
               <span className="rcp-cell" style={{ ...cell, padding: "11px 12px", fontSize: 13, fontWeight: 700, overflowWrap: "anywhere" }}>{ln.title}</span>
               <span className="rcp-cell rcp-kind" style={{ ...cell, padding: "11px 12px", fontSize: 11.5, fontWeight: 800, color: C.muted }}>{ln.kind}</span>
@@ -137,13 +154,13 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
           ))}
         </>
       ) : (
-        <div style={{ display: "grid", justifyItems: "center", gap: 6, padding: "30px 22px", borderBottom: `1px solid ${C.line}`, background: "rgba(247,242,234,.5)", textAlign: "center" }}>
+        <div style={{ display: "grid", justifyItems: "center", gap: 6, padding: "30px 22px", borderBottom: `1px solid ${C.line}`, background: DOC.wash, textAlign: "center" }}>
           <span style={{ fontSize: 12.5, fontWeight: 800, color: C.muted }}>{copy.emptyTitle}</span>
           <span style={{ maxWidth: "100%", fontSize: 11, color: C.muted, textWrap: "pretty" }}>{copy.emptyHint}</span>
         </div>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 14, padding: "14px 22px", borderBottom: `1px solid ${C.line}`, background: "rgba(211,154,39,.07)" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 14, padding: "14px 22px", borderBottom: `1px solid ${C.line}`, background: DOC.wash }}>
         <div style={{ display: "grid", gap: 3 }}>
           <b style={{ fontSize: 14.5, fontWeight: 900 }}>{copy.totalLabel}</b>
           {props.amountInWords ? (
@@ -155,21 +172,32 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
         <b dir="ltr" style={{ unicodeBidi: "isolate", fontSize: "clamp(21px,3.3cqw,29px)", fontWeight: 900, color: C.red, whiteSpace: "nowrap" }}>{props.totalAmount}</b>
       </div>
 
-      <div className="rcp-sign" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", alignItems: "end", gap: 20, padding: "22px 22px 22px" }}>
-        <div style={{ display: "grid", gridTemplateRows: "auto auto auto", gap: 7, justifyItems: "center" }}>
-          
-          <span style={{ width: "86%", borderBottom: `1px solid ${C.line}` }} />
-          <span style={{ fontSize: 11.5, fontWeight: 800 }}>{copy.signatureLabel}</span>
-        </div>
-        <div style={{ display: "grid", gridTemplateRows: "auto auto auto", gap: 7, justifyItems: "center", alignContent: "end" }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: C.muted }}>{copy.accountantLabel}</span>
-          <span style={{ width: "86%", borderBottom: `1px solid ${C.line}` }} />
-          <span style={{ fontSize: 11.5, fontWeight: 800, color: C.muted }}>{copy.orgName}</span>
-        </div>
+      {/* Two signing blocks, built the same way.
+          They were not: the first had an empty slot where the source template
+          put a scanned stamp, so its rule sat above its label while the
+          second's sat below, and the association's name hung under one of the
+          two as if only the accountant signed for it. The stamp is deliberately
+          not carried over (see tests/ported-systems/transfer-isolation), so
+          what is left is a blank space to sign in, a rule, and a title. */}
+      <div className="rcp-sign" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", alignItems: "end", gap: 20, padding: "22px 22px 10px" }}>
+        {[copy.signatureLabel, copy.accountantLabel].filter((label) => label.trim()).map((label) => (
+          <div key={label} style={{ display: "grid", gap: 7, justifyItems: "center", alignContent: "end" }}>
+            <span aria-hidden="true" style={{ height: 34 }} />
+            <span style={{ width: "86%", borderBottom: `1px solid ${C.line}` }} />
+            <span style={{ fontSize: 11.5, fontWeight: 800 }}>{label}</span>
+          </div>
+        ))}
       </div>
+      {copy.orgName.trim() ? (
+        <div style={{ padding: "0 22px 16px", textAlign: "center", fontSize: 11, fontWeight: 800, color: C.muted }}>{copy.orgName}</div>
+      ) : null}
 
       <div className="rcp-foot" style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center", gap: 14, padding: "13px 22px", borderTop: `1px solid ${C.line}`, background: C.sand }}>
-        <p style={{ margin: 0, fontSize: 10.5, lineHeight: 1.85, color: C.muted }}>{copy.legalNote}</p>
+        {copy.legalNote.trim() ? (
+          <p style={{ margin: 0, fontSize: 10.5, lineHeight: 1.85, color: C.muted }}>{copy.legalNote}</p>
+        ) : (
+          <span />
+        )}
         <span style={{ justifySelf: "end", display: "grid", gap: 2, textAlign: "end", whiteSpace: "nowrap" }}>
           <span style={{ fontSize: 9, fontWeight: 800, color: C.muted }}>{copy.verifyLabel}</span>
           <b dir="ltr" style={{ unicodeBidi: "isolate", fontSize: 11, fontWeight: 800, letterSpacing: ".04em", color: C.deep }}>{props.verifyCode}</b>
@@ -180,7 +208,7 @@ export default function ReceiptSheet(props: ReceiptSheetProps) {
         <span dir="ltr" style={{ unicodeBidi: "isolate", textAlign: "right", fontSize: 9.5, fontWeight: 700, color: C.muted }}>{props.pairNote}</span>
         <span dir="ltr" style={{ unicodeBidi: "isolate", fontSize: 9.5, fontWeight: 800, color: C.muted, whiteSpace: "nowrap" }}>{props.copyOf}</span>
       </div>
-      <div aria-hidden="true" style={{ height: 4, background: `linear-gradient(to left, ${C.gold}, ${C.red})` }} />
+      <div aria-hidden="true" style={logoRibbon(5)} />
     </div>
   );
 }
@@ -191,7 +219,7 @@ export const RECEIPT_RESPONSIVE_CSS = `
   .rcp-head { grid-template-columns: minmax(0,1fr) !important; }
   .rcp-head > .rcp-idbox { min-width: 0 !important; text-align: start !important; }
   .rcp-band { grid-template-columns: minmax(0,1fr) !important; }
-  .rcp-band > * { border-inline-start: 0 !important; border-top: 1px solid #E3DBCC; }
+  .rcp-band > * { border-inline-start: 0 !important; border-top: 1px solid #EAEFF4; }
   .rcp-band > *:first-child { border-top: 0 !important; }
   .rcp-sign { grid-template-columns: minmax(0,1fr) !important; gap: 34px !important; }
   .rcp-foot { grid-template-columns: minmax(0,1fr) !important; }

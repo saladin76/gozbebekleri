@@ -9,6 +9,10 @@ import { receiptMoney } from "../templates/receipt-localization";
 import { htmlToPdf } from "./pdf";
 import { MANUAL_DOCUMENT_TEXT } from "./manual-copy";
 import type { ManualCertificateInput } from "./manual-input";
+import { fillBodyTokens } from "./body-tokens";
+import { WaqfDeclarationMissingError, waqfDeclarationMissing } from "./waqf-declaration";
+
+export { WaqfDeclarationMissingError, waqfDeclarationMissing } from "./waqf-declaration";
 
 export type ManualDocument = ThanksDocument | WaqfDocument | ReceiptDocument;
 export type ManualPreview = { document: ManualDocument; expiresAt: number; signature: string };
@@ -41,10 +45,12 @@ export async function buildManualDocument(input: ManualCertificateInput, id: str
   const overrides = await loadCopyOverrides();
   if (input.kind === "THANKS") {
     const copy = await getThanksCopy(locale, overrides);
-    return { kind: "thanks", certificateId: id, donationId: "", serial, issuedDate: date, donorName: input.recipientName || input.donorName, copy: { ...copy, body: [copy.body, input.projectTitle, input.amount > 0 ? receiptMoney(input.amount, input.currency, locale) : "", input.note].filter(Boolean).join("\n") }, verse: certificateVerse(locale, "baqarah_261"), duaVerse: certificateVerse(locale, "baqarah_110"), locale, dir };
+    return { kind: "thanks", certificateId: id, donationId: "", serial, issuedDate: date, donorName: input.recipientName || input.donorName, copy: { ...copy, body: [fillBodyTokens(copy.body, { project: input.projectTitle }), input.amount > 0 ? receiptMoney(input.amount, input.currency, locale) : "", input.note].filter(Boolean).join("\n") }, verse: certificateVerse(locale, "baqarah_261"), duaVerse: certificateVerse(locale, "baqarah_110"), locale, dir };
   }
   if (input.kind === "SHARE" || input.kind === "METER") {
-    return { kind: "waqf", certificateId: id, donationId: "", serial, unit: input.kind === "METER" ? "meter" : "share", count: input.count, total: receiptMoney(input.amount, input.currency, locale), donorName: input.donorName, onBehalf: input.dedicatedTo || input.recipientName, certNo: serial, certDate: date, details: [input.projectTitle, input.note].filter(Boolean).join("\n"), copy: await getWaqfCopy(locale, overrides), locale, dir };
+    const waqfCopy = await getWaqfCopy(locale, overrides);
+    if (waqfDeclarationMissing(waqfCopy)) throw new WaqfDeclarationMissingError();
+    return { kind: "waqf", certificateId: id, donationId: "", serial, unit: input.kind === "METER" ? "meter" : "share", count: input.count, total: receiptMoney(input.amount, input.currency, locale), donorName: input.donorName, onBehalf: input.dedicatedTo || input.recipientName, certNo: serial, certDate: date, details: [input.projectTitle, input.note].filter(Boolean).join("\n"), copy: waqfCopy, locale, dir };
   }
   const { copy, org } = await getReceiptCopy(locale, overrides);
   const texts = messagesFor(locale) as Record<string, Record<string, string>>;

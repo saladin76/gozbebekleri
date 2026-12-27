@@ -7,7 +7,7 @@ import { requireAdminOrDashboardPermission } from "@/lib/dashboard/api-auth";
 import { userHasDashboardPermission } from "@/lib/dashboard/permissions";
 import { prisma } from "@/lib/prisma";
 import { manualCertificateInput } from "@/lib/certificates/manual-input";
-import { buildManualDocument, issuedDocumentToken, verifyManualPreview } from "@/lib/certificates/manual-render";
+import { WaqfDeclarationMissingError, buildManualDocument, issuedDocumentToken, verifyManualPreview } from "@/lib/certificates/manual-render";
 import { nextSequenceNumber, padSerial } from "@/lib/certificates/sequences";
 import { queueAuditLog, auditActorFromDashboardSession } from "@/lib/audit-log";
 
@@ -35,7 +35,18 @@ export async function POST(request: NextRequest) {
   if (!record) {
     const id = randomBytes(12).toString("hex"), year = Number(input.issueDate.slice(0, 4));
     const serial = `MIA-MAN-${year}-${padSerial(await nextSequenceNumber(`manual-${year}`))}`;
-    const document = trustedPreview ? structuredClone(trustedPreview.document) : await buildManualDocument(input, id, serial);
+    /* A preview signed before the declaration was emptied could still be inside
+       its 30-minute window, so the kind is checked here too and not only where
+       the document is built. */
+    let document;
+    try {
+      document = trustedPreview && input.kind !== "SHARE" && input.kind !== "METER"
+        ? structuredClone(trustedPreview.document)
+        : await buildManualDocument(input, id, serial);
+    } catch (error) {
+      if (error instanceof WaqfDeclarationMissingError) return NextResponse.json({ error: "نصّ الإقرار الشرعي لشهادة الوقف فارغ. اكتبوه أولًا في لوحة التحكم ← نصوص الشهادات قبل إصدار الشهادة." }, { status: 400 });
+      throw error;
+    }
     if (document.kind === "receipt") { document.receiptNo = serial; document.verifyCode = id.slice(-8).toUpperCase(); }
     else { document.certificateId = id; document.serial = serial; if (document.kind === "waqf") document.certNo = serial; }
     try {

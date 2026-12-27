@@ -7,12 +7,13 @@ import { localeDirection, isValidLocale } from "@/lib/ported-systems/locales";
 import { formatMoney } from "@/lib/minbar/money";
 import { verseBlock } from "@/lib/minbar/quran";
 import { pickTranslation, translationLocaleWhere } from "@/lib/i18n/translation-fallback";
-import type { CertificateVerse } from "@/components/minbar/certificates/ThanksCertificate";
-import type { ReceiptLine } from "@/components/minbar/certificates/ReceiptSheet";
+import type { CertificateVerse } from "@/components/certificates/ThanksCertificate";
+import type { ReceiptLine } from "@/components/certificates/ReceiptSheet";
 import { getReceiptCopy, getThanksCopy, getWaqfCopy, loadCopyOverrides } from "./copy";
 import type { ReceiptCopy, ReceiptOrgData, ThanksCopy, WaqfCopy } from "./copy-defaults";
 import type { IssuedDocuments, IssuedWaqfCertificate } from "./issue";
 import { documentDate } from "./date";
+import { fillBodyTokens } from "./body-tokens";
 
 /**
  * From the persisted records to the props each sheet renders  the one place
@@ -102,14 +103,50 @@ function money(amount: number, currency: string, locale: string): string {
   }
 }
 
-export function buildThanksDocument(docs: IssuedDocuments, copy: ThanksCopy, locale = docs.locale): ThanksDocument {
+/**
+ * The project the certificate names.
+ *
+ * A donation can carry several campaigns and a few category lines. One name
+ * reads as a thank-you; a list reads as an invoice, so several projects are
+ * summarised rather than enumerated, and a donation with none leaves the
+ * clause out of the sentence altogether (see `body-tokens.ts`).
+ *
+ * Never throws and never blocks a certificate: a failed read yields no
+ * project, which the body already knows how to render.
+ */
+export async function thanksProjectTitle(donationId: string, lang: string): Promise<string | null> {
+  try {
+    const donation = await prisma.donation.findUnique({
+      where: { id: donationId },
+      select: {
+        items: { select: { campaign: { select: { title: true, translations: { where: translationLocaleWhere(lang), take: 2, select: { locale: true, title: true } } } } } },
+        categoryItems: { select: { category: { select: { name: true, translations: { where: translationLocaleWhere(lang), take: 2, select: { locale: true, name: true } } } } } },
+      },
+    });
+    if (!donation) return null;
+    const names = [
+      ...donation.items.map((item) => pickTranslation(item.campaign.translations, lang)?.title || item.campaign.title),
+      ...donation.categoryItems.map((item) => pickTranslation(item.category.translations, lang)?.name || item.category.name),
+    ].map((name) => name.trim()).filter(Boolean);
+
+    const unique = [...new Set(names)];
+    if (!unique.length) return null;
+    if (unique.length === 1) return unique[0];
+    return t(lang, "certificates", "severalProjects") || unique[0];
+  } catch (error) {
+    console.error("[certificates] project title unavailable, certificate renders without it:", error);
+    return null;
+  }
+}
+
+export function buildThanksDocument(docs: IssuedDocuments, copy: ThanksCopy, locale = docs.locale, project?: string | null): ThanksDocument {
   return {
     kind: "thanks",
     certificateId: docs.thanks.id,
     donationId: docs.donationId,
     serial: docs.thanks.serial,
     donorName: docs.thanks.donorName,
-    copy,
+    copy: { ...copy, body: fillBodyTokens(copy.body, { project }) },
     verse: certificateVerse(locale, "baqarah_261"),
     duaVerse: certificateVerse(locale, "baqarah_110"),
     locale,
@@ -118,7 +155,8 @@ export function buildThanksDocument(docs: IssuedDocuments, copy: ThanksCopy, loc
 }
 
 export async function thanksDocumentFor(docs: IssuedDocuments): Promise<ThanksDocument> {
-  return buildThanksDocument(docs, await getThanksCopy(docs.locale));
+  const [copy, project] = await Promise.all([getThanksCopy(docs.locale), thanksProjectTitle(docs.donationId, docs.locale)]);
+  return buildThanksDocument(docs, copy, docs.locale, project);
 }
 
 export function buildWaqfDocument(cert: IssuedWaqfCertificate, copy: WaqfCopy, locale = cert.locale): WaqfDocument {
@@ -317,7 +355,11 @@ export async function successDocumentsFor(donationId: string, docs: IssuedDocume
 
   const locale = [donation.locale, donation.donor?.preferredLang].find((c): c is string => Boolean(c && isValidLocale(c))) ?? "ar";
   const overrides = await loadCopyOverrides();
-  const [thanksCopy, waqfCopy] = await Promise.all([getThanksCopy(locale, overrides), getWaqfCopy(locale, overrides)]);
+  const [thanksCopy, waqfCopy, project] = await Promise.all([
+    getThanksCopy(locale, overrides),
+    getWaqfCopy(locale, overrides),
+    thanksProjectTitle(donation.id, locale),
+  ]);
   const dir = localeDirection(locale);
 
   return {
@@ -329,7 +371,9 @@ export async function successDocumentsFor(donationId: string, docs: IssuedDocume
       donationId: donation.id,
       serial: "",
       donorName: (donation.donor?.name ?? "").trim(),
-      copy: thanksCopy,
+      // The preview on the success page must read exactly like the PDF that
+      // follows it, so the same interpolation runs here.
+      copy: { ...thanksCopy, body: fillBodyTokens(thanksCopy.body, { project }) },
       verse: certificateVerse(locale, "baqarah_261"),
       duaVerse: certificateVerse(locale, "baqarah_110"),
       locale,

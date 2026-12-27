@@ -154,6 +154,8 @@ const PATH_RULES: { prefix: string; key: DashboardPermissionKey }[] = [
   { prefix: "/dashboard/faqs", key: "siteContent" },
   // A live payment destination (IBAN/SWIFT), not content  see the `bankAccounts` key above.
   { prefix: "/dashboard/bank-accounts", key: "bankAccounts" },
+  // Which gateway charges a donor: the same privilege as the PayFor kill switch it sits beside.
+  { prefix: "/dashboard/payment-routing", key: "generalSettings" },
   { prefix: "/dashboard/urgent-banners", key: "siteContent" },
   { prefix: "/dashboard/quick-donation", key: "siteContent" },
   { prefix: "/dashboard/homepage-layout", key: "siteContent" },

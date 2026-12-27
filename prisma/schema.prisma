@@ -1390,6 +1390,9 @@ model GlobalSettings {
   /// is forced through Stripe regardless of currency. Stripe is always enabled
   /// and has no kill-switch.
   payforEnabled        Boolean  @default(true)
+  /// Which gateway takes a new-card one-time donation. Unset means PAYFOR, which is what
+  /// this site did before routing existed — see lib/payment-gateway.ts.
+  mainGateway          String?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

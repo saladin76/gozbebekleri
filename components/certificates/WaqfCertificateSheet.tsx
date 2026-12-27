@@ -1,6 +1,10 @@
+import { DOC } from "./sheet-style";
 import { SYSTEM_LOGO_PATH, SYSTEM_BRAND_NAME } from "@/lib/ported-systems/brand";
 import type { CSSProperties } from "react";
 import type { WaqfCopy } from "@/lib/certificates/copy-defaults";
+
+/** Verses and titles wrap: see the note in ThanksCertificate.tsx. */
+const WRAPS: CSSProperties = { whiteSpace: "normal", overflowWrap: "anywhere" };
 
 /**
  * The official waqf certificate  `handoff-certificates/شهادة الاوقاف.dc.html`.
@@ -43,10 +47,10 @@ export interface WaqfCertificateSheetProps {
 const SANS = "var(--font-cairo), Cairo, sans-serif";
 const SERIF = "var(--font-amiri), Amiri, serif";
 const LATIN_SERIF = "Georgia, 'Times New Roman', var(--font-cairo), serif";
-const INK = "#10212B";
+const INK = DOC.ink;
 const RULE = "#b9b0a0";
 
-const label: CSSProperties = { fontFamily: SANS, fontSize: "clamp(8px,1.5cqw,13px)", fontWeight: 700, color: INK, whiteSpace: "nowrap" };
+const label: CSSProperties = { fontFamily: SANS, fontSize: "clamp(8px,1.5cqw,13px)", fontWeight: 700, color: INK, ...WRAPS };
 const box = (size: string): CSSProperties => ({
   minWidth: "13cqw",
   minHeight: "4.2cqw",
@@ -77,7 +81,6 @@ export default function WaqfCertificateSheet({
   faceOnly = false,
   assetBase = "",
 }: WaqfCertificateSheetProps) {
-  const asset = (file: string) => `${assetBase}/minbar/assets/${file}`;
   const isShare = unit === "share";
   const showArabicTitle = locale === "ar";
   const endowedLine = isShare ? copy.endowedShares : copy.endowedMeters;
@@ -146,7 +149,7 @@ export default function WaqfCertificateSheet({
                 </span>
               </span>
             )}
-            <p style={{ margin: "2.6cqw 0 0", fontFamily: SANS, fontSize: "clamp(10px,2.05cqw,18px)", fontWeight: 800, color: INK, whiteSpace: "nowrap" }}>{copy.certifiesThat}</p>
+            <p style={{ margin: "2.6cqw 0 0", fontFamily: SANS, fontSize: "clamp(10px,2.05cqw,18px)", fontWeight: 800, color: INK, ...WRAPS }}>{copy.certifiesThat}</p>
           </div>
 
           <div style={{ display: "grid", alignContent: "start", gap: "3cqw", paddingTop: "3.2cqw", textAlign: "start" }}>
@@ -155,22 +158,24 @@ export default function WaqfCertificateSheet({
             </span>
 
             <div style={{ ...line, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "2cqw" }}>
-              <span style={{ whiteSpace: "nowrap" }}>
+              <span style={{ ...WRAPS }}>
                 {endowedLine} (<b>{count}</b>)
               </span>
               <span style={{ display: "flex", alignItems: "baseline", gap: 4, flex: 1 }}>
-                <span style={{ whiteSpace: "nowrap" }}>{copy.valueLabel}</span>
+                <span style={{ ...WRAPS }}>{copy.valueLabel}</span>
                 <b dir="ltr" style={{ unicodeBidi: "isolate", flex: 1, borderBottom: `1px solid ${RULE}`, textAlign: "center" }}>{total}</b>
               </span>
             </div>
 
             {onBehalf.trim() ? <div style={{ ...line, display: "flex", alignItems: "baseline", gap: 6 }}>
-              <span style={{ whiteSpace: "nowrap" }}>{copy.onBehalfLabel}</span>
+              <span style={{ ...WRAPS }}>{copy.onBehalfLabel}</span>
               <span style={{ flex: 1, borderBottom: `1px solid ${RULE}`, textAlign: "center", fontWeight: 800 }}>{onBehalf}</span>
             </div> : null}
 
             {/* The waqf's legal wording  reviewed content, never paraphrased. */}
-            <p style={{ margin: "1.6cqw 0 0", fontFamily: SERIF, fontSize: "clamp(8px,1.72cqw,15px)", fontWeight: 400, lineHeight: 2.3, color: "#1a1a1a", textAlign: "center" }}>{copy.legalText}</p>
+            {copy.legalText.trim() ? (
+              <p style={{ margin: "1.6cqw 0 0", fontFamily: SERIF, fontSize: "clamp(8px,1.72cqw,15px)", fontWeight: 400, lineHeight: 2.3, color: DOC.ink, textAlign: "center", ...WRAPS }}>{copy.legalText}</p>
+            ) : null}
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "end", gap: "2cqw" }}>

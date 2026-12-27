@@ -61,7 +61,7 @@ test("communication grants do not implicitly grant team or integration administr
 test("receipt defaults carry no source-institution registration or signature", () => {
   assert.deepEqual(resolveReceiptOrg(), SYSTEM_ORG);
   for(const file of ["ThanksCertificate.tsx","ThanksCertificatePortrait.tsx","ReceiptSheet.tsx","WaqfCertificateSheet.tsx"]) {
-    const component=fs.readFileSync("components/minbar/certificates/"+file,"utf8");
+    const component=fs.readFileSync("components/certificates/"+file,"utf8");
     assert.equal(component.includes('asset("waqf-director-stamp.png")'),false);
     assert.equal(component.includes('asset("cert-seal-alpha.png")'),false);
   }

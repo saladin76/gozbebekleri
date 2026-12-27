@@ -1,10 +1,10 @@
 import "server-only";
 
 import type { ReactElement } from "react";
-import ThanksCertificate from "@/components/minbar/certificates/ThanksCertificate";
-import ThanksCertificatePortrait from "@/components/minbar/certificates/ThanksCertificatePortrait";
-import WaqfCertificateSheet from "@/components/minbar/certificates/WaqfCertificateSheet";
-import ReceiptSheet, { RECEIPT_RESPONSIVE_CSS } from "@/components/minbar/certificates/ReceiptSheet";
+import ThanksCertificate from "@/components/certificates/ThanksCertificate";
+import ThanksCertificatePortrait from "@/components/certificates/ThanksCertificatePortrait";
+import WaqfCertificateSheet from "@/components/certificates/WaqfCertificateSheet";
+import ReceiptSheet, { RECEIPT_RESPONSIVE_CSS } from "@/components/certificates/ReceiptSheet";
 import type { ReceiptDocument, ThanksDocument, WaqfDocument } from "./documents";
 
 /**

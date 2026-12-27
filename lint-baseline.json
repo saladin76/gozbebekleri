@@ -1,5 +1,5 @@
 {
-  "total": 356,
+  "total": 352,
   "errors": {
     "app/(dashboard)/dashboard/_components/BankTransfersUploadsPanel.tsx :: react-hooks/exhaustive-deps": 1,
     "app/(dashboard)/dashboard/_components/ContentLocalizationAuditCard.tsx :: @typescript-eslint/no-explicit-any": 1,
@@ -110,10 +110,6 @@
     "components/DonationDialog.tsx :: @typescript-eslint/no-unused-vars": 5,
     "components/DonationDialog.tsx :: react-hooks/exhaustive-deps": 1,
     "components/LiveDonationsTicker.tsx :: @typescript-eslint/no-unused-vars": 2,
-    "components/minbar/certificates/ReceiptSheet.tsx :: @typescript-eslint/no-unused-vars": 1,
-    "components/minbar/certificates/ThanksCertificate.tsx :: @typescript-eslint/no-unused-vars": 1,
-    "components/minbar/certificates/ThanksCertificatePortrait.tsx :: @typescript-eslint/no-unused-vars": 1,
-    "components/minbar/certificates/WaqfCertificateSheet.tsx :: @typescript-eslint/no-unused-vars": 1,
     "components/Navbar.tsx :: @next/next/no-html-link-for-pages": 12,
     "components/Navbar.tsx :: @typescript-eslint/no-unused-vars": 3,
     "components/SharePopup.tsx :: @next/next/no-img-element": 1,

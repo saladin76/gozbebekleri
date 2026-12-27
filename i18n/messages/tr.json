@@ -559,12 +559,10 @@
     "sharesCountLabel": "{count, plural, other {# hisse}}",
     "sharesEachCosts": "Hisse başına {amount}",
     "sharesCompleted": "{total, number} hissenin {done, plural, other {# tanesi}} tamamlandı",
-    "sharesPickLabel": "Katkını seç",
+    "sharesPickLabel": "Hazır bir tutar seçin",
     "sharesYourShare": "Katkın",
-    "sharesOtherCount": "Başka sayı",
     "sharesProjectReaches": "Projeyi %{percent} seviyesine taşır",
     "sharesPickHint": "Kaç hisse bağışlamak istediğinizi seçin",
-    "sharesPickHintCustom": "Kaç {unit} bağışlamak istediğinizi seçin",
     "donationTotal": "Bağış toplamı",
     "sharesLine": "{count} hisse",
     "enterDonationAmount": "Bağış tutarını girin",
@@ -647,7 +645,8 @@
     "sharesEachCostsCustom": "Her {unit} {amount}",
     "sharesCountCustom": "{count, number} {unit}",
     "sharesDecrease": "Azalt",
-    "sharesIncrease": "Artır"
+    "sharesIncrease": "Artır",
+    "sharesAdjustHint": "Ya da sayıyı − ve + ile ayarlayın"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Ödeme henüz onaylanmadı",

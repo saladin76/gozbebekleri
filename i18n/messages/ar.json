@@ -559,12 +559,10 @@
     "sharesCountLabel": "{count, plural, one {سهم واحد} two {سهمان} few {# أسهم} many {# سهمًا} other {# سهم}}",
     "sharesEachCosts": "كل سهم {amount}",
     "sharesCompleted": "اكتمل {done, plural, one {سهم واحد} two {سهمان} few {# أسهم} many {# سهمًا} other {# سهم}} من {total, number}",
-    "sharesPickLabel": "اختر مساهمتك",
+    "sharesPickLabel": "اختر مبلغًا جاهزًا",
     "sharesYourShare": "مساهمتك",
-    "sharesOtherCount": "عدد آخر",
     "sharesProjectReaches": "يصل المشروع إلى {percent}%",
     "sharesPickHint": "اختر عدد الأسهم التي ترغب في التبرع بها.",
-    "sharesPickHintCustom": "اختر عدد {unit} التي ترغب في التبرع بها.",
     "donationTotal": "إجمالي التبرع",
     "sharesLine": "{count} سهم",
     "enterDonationAmount": "أدخل مبلغ التبرع",
@@ -647,7 +645,8 @@
     "sharesEachCostsCustom": "كل {unit} {amount}",
     "sharesCountCustom": "{count, number} {unit}",
     "sharesDecrease": "إنقاص العدد",
-    "sharesIncrease": "زيادة العدد"
+    "sharesIncrease": "زيادة العدد",
+    "sharesAdjustHint": "أو اضبط العدد بالزرّين"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "لم يتأكد نجاح الدفع بعد",

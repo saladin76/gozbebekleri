@@ -55,7 +55,7 @@ import { useReferralCode } from "@/hooks/useReferralCode";
 import { useCurrency } from "@/context/CurrencyContext";
 import { formatCheckoutAmount } from "@/lib/checkout-display";
 import { useCart } from "@/hooks/useCart";
-import { resolveShareUnit, resolveSharePlural, type ShareLabelsConfig } from "@/lib/campaign/share-labels";
+import { resolveShareUnit, type ShareLabelsConfig } from "@/lib/campaign/share-labels";
 import { useTracking } from "@/components/TrackingPixels";
 import { useRouter } from "@/i18n/routing";
 import { appendCurrencyQuery, getCurrencyCodeForLinks } from "@/lib/currency-link";
@@ -309,8 +309,6 @@ const DonationDialog = ({
   const needsProfileCompletion = needsPhone || needsBirthdate || needsGender;
   const { convertToCurrency, exchangeRates } = useCurrency();
   const [shareCount, setShareCount] = useState(1);
-  /** The "another number" field is revealed on demand, so the picker stays one control. */
-  const [otherCountOpen, setOtherCountOpen] = useState(false);
   const { addItem, setItems } = useCart();
   const tracking = useTracking();
   const router = useRouter();
@@ -977,7 +975,6 @@ const DonationDialog = ({
               {shareMode && sharePriceUSD != null ? (
                 (() => {
                   const sharePriceInCurrency = getSharePriceInCurrency();
-                  const customPlural = resolveSharePlural(shareLabels ?? null, locale);
                   // A quick-pick is a number of shares, but it used to be labelled with
                   // money alone — so "11,000 TRY" was two shares and nothing said so, and
                   // the donor had to divide by the share price to know what they were
@@ -1009,25 +1006,28 @@ const DonationDialog = ({
                         : t("sharesEachCosts", { amount });
                     })()}
                   </p>
-                  <p className="text-xs text-center text-gray-500">
-                    {customPlural ? t("sharesPickHintCustom", { unit: customPlural }) : t("sharesPickLabel")}
-                  </p>
-                  {/* One control, not two. There used to be a stepper above this grid
-                      doing the same job in a different unit, so the same choice was on
-                      screen twice — "سهم واحد" in both. The grid is the choice; the
-                      number stays whole, because half a share buys nothing. */}
+                  {/* No unit in either hint. The line above already names it with
+                      its price ("كل ربطة خبز 3 USD") and the line below repeats it
+                      with the count, and Arabic will not take a bare plural here:
+                      "عددًا من ربطات خبز" wants the definite "ربطات الخبز", which
+                      is not ours to add to a name the association typed. */}
+                  <p className="text-xs text-center text-gray-500">{t("sharesPickLabel")}</p>
+                  {/* Two ways into the same number, both on screen the whole time:
+                      the common amounts, and the counter below for anything else.
+                      "عدد آخر" used to hide the counter behind a seventh button, so
+                      a donor who wanted four of something had to find it first.
+                      Nothing is said twice — the buttons are money, the counter is
+                      how many — and the number stays whole: half a share buys
+                      nothing. */}
                   <div className="grid grid-cols-3 gap-2">
                     {sharePickCounts.map((c) => (
                       <Button
                         key={c}
                         type="button"
                         variant="outline"
-                        onClick={() => {
-                          setShareCount(c);
-                          setOtherCountOpen(false);
-                        }}
+                        onClick={() => setShareCount(c)}
                         className={
-                          shareCount === c && !otherCountOpen
+                          shareCount === c
                             ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8]"
                             : ""
                         }
@@ -1039,61 +1039,50 @@ const DonationDialog = ({
                         )}
                       </Button>
                     ))}
+                  </div>
+                  <p className="text-xs text-center text-gray-500">{t("sharesAdjustHint")}</p>
+                  {/* The browser's own arrows on a number field are a few pixels
+                      tall and all but unhittable on a phone, so the field carries
+                      its own and hides those. */}
+                  <div className="flex items-center justify-center gap-2" dir="ltr">
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => setOtherCountOpen(true)}
-                      className={otherCountOpen ? "border-[#025EB8] bg-[#025EB8]/5 text-[#025EB8]" : ""}
+                      size="icon"
+                      aria-label={t("sharesDecrease")}
+                      // One share is the floor: zero buys nothing, and a disabled
+                      // button says so more plainly than a field that refuses what
+                      // was typed into it.
+                      disabled={shareCount <= 1}
+                      onClick={() => setShareCount((n) => Math.max(1, n - 1))}
+                      className="h-10 w-10 shrink-0 text-lg"
                     >
-                      {t("sharesOtherCount")}
+                      −
+                    </Button>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      step={1}
+                      aria-label={t("sharesAdjustHint")}
+                      value={shareCount}
+                      onChange={(e) => {
+                        const n = Math.floor(Number(e.target.value));
+                        setShareCount(Number.isFinite(n) && n > 0 ? n : 1);
+                      }}
+                      className="w-24 rounded-lg border border-gray-300 px-3 py-2 text-center text-base [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label={t("sharesIncrease")}
+                      onClick={() => setShareCount((n) => n + 1)}
+                      className="h-10 w-10 shrink-0 text-lg"
+                    >
+                      +
                     </Button>
                   </div>
-                  {/* − and + beside the field, not a stepper above the grid.
-                      The grid is still the only picker; these two just make the
-                      field usable, because a bare number input leaves the donor
-                      the browser's own arrows, which on this dialog are a few
-                      pixels tall and all but unhittable on a phone. */}
-                  {otherCountOpen && (
-                    <div className="flex items-center justify-center gap-2" dir="ltr">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        aria-label={t("sharesDecrease")}
-                        // One share is the floor: zero buys nothing, and a
-                        // disabled button says so more plainly than a field
-                        // that refuses what was typed into it.
-                        disabled={shareCount <= 1}
-                        onClick={() => setShareCount((n) => Math.max(1, n - 1))}
-                        className="h-10 w-10 shrink-0 text-lg"
-                      >
-                        −
-                      </Button>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        step={1}
-                        autoFocus
-                        value={shareCount}
-                        onChange={(e) => {
-                          const n = Math.floor(Number(e.target.value));
-                          setShareCount(Number.isFinite(n) && n > 0 ? n : 1);
-                        }}
-                        className="w-24 rounded-lg border border-gray-300 px-3 py-2 text-center text-base [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        aria-label={t("sharesIncrease")}
-                        onClick={() => setShareCount((n) => n + 1)}
-                        className="h-10 w-10 shrink-0 text-lg"
-                      >
-                        +
-                      </Button>
-                    </div>
-                  )}
                   {/* The count said once, here, rather than on every button. */}
                   <p className="text-center text-sm text-gray-700">
                     {t("sharesYourShare")}:{" "}

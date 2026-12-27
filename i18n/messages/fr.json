@@ -559,12 +559,10 @@
     "sharesCountLabel": "{count, plural, one {# part} other {# parts}}",
     "sharesEachCosts": "Chaque part {amount}",
     "sharesCompleted": "{done, plural, one {# part} other {# parts}} sur {total, number} financées",
-    "sharesPickLabel": "Choisissez votre contribution",
+    "sharesPickLabel": "Choisissez un montant",
     "sharesYourShare": "Votre contribution",
-    "sharesOtherCount": "Autre nombre",
     "sharesProjectReaches": "Porte le projet à {percent}%",
     "sharesPickHint": "Choisissez le nombre de parts que vous souhaitez offrir.",
-    "sharesPickHintCustom": "Choisissez le nombre de {unit} que vous souhaitez offrir.",
     "donationTotal": "Total du don",
     "sharesLine": "{count} parts",
     "enterDonationAmount": "Saisir le montant du don",
@@ -647,7 +645,8 @@
     "sharesEachCostsCustom": "Chaque {unit} coûte {amount}",
     "sharesCountCustom": "{count, number} {unit}",
     "sharesDecrease": "Diminuer",
-    "sharesIncrease": "Augmenter"
+    "sharesIncrease": "Augmenter",
+    "sharesAdjustHint": "Ou réglez le nombre avec − et +"
   },
   "DonationSuccess": {
     "unconfirmedTitle": "Le paiement n’est pas encore confirmé",

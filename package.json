@@ -41,7 +41,8 @@
     "test:payments-security": "node --import tsx --test tests/payments-security.test.ts",
     "audit:post-deploy": "tsx scripts/audit-post-deploy-readonly.ts",
     "audit:payments": "tsx scripts/audit-payment-diagnostics.ts",
-    "audit:failure-causes": "tsx scripts/audit-failure-causes-readonly.ts"
+    "audit:failure-causes": "tsx scripts/audit-failure-causes-readonly.ts",
+    "audit:subscription-drift": "tsx scripts/audit-subscription-drift.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -179,14 +179,25 @@ export function userCanEnterDashboard(user: UserLike | undefined): boolean {
   return user?.role === "ADMIN" || (user?.role === "STAFF" && hasAnyDashboardRoutePermission(user));
 }
 
+/**
+ * Every permission that opens a path — one list, so the browser's check and the
+ * server's guard cannot disagree. Most paths accept exactly one key; a couple
+ * are shared surfaces that any of several roles may open.
+ *
+ * Empty means the path is outside the dashboard and this module has no say.
+ */
+export function dashboardPathPermissionKeys(pathname: string): DashboardPermissionKey[] {
+  const clean = pathname.replace(/\/$/, "");
+  if (clean === "/dashboard/seo-pages") return ["siteContent", "blog", "campaigns", "categories"];
+  if (clean === "/dashboard/editorial-planner") return ["siteContent", "blog"];
+  const key = pathToDashboardPermission(pathname);
+  return key ? [key] : [];
+}
+
 /** Shared entry point; every tool and content section checks its own permission. */
 export function userCanOpenDashboardPath(user: UserLike | undefined, pathname: string): boolean {
-  if (pathname.replace(/\/$/, "") === "/dashboard/seo-pages")
-    return (["siteContent", "blog", "campaigns", "categories"] as const).some(key => userHasDashboardPermission(user, key));
-  if (["/dashboard/seo-pages", "/dashboard/editorial-planner"].includes(pathname.replace(/\/$/, "")))
-    return userHasDashboardPermission(user, "siteContent") || userHasDashboardPermission(user, "blog");
-  const key = pathToDashboardPermission(pathname);
-  return !key || userHasDashboardPermission(user, key);
+  const keys = dashboardPathPermissionKeys(pathname);
+  return !keys.length || keys.some(key => userHasDashboardPermission(user, key));
 }
 export function sessionHasDashboardPermission(session: Session | null, key: DashboardPermissionKey): boolean {
   return userHasDashboardPermission(session?.user as UserLike | undefined, key);

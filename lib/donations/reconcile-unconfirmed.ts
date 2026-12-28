@@ -1,5 +1,8 @@
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
+import { abandonedMessage, gatewayAlreadyAnswered } from "@/lib/donations/failure-label";
+
+export { ABANDONED_MARKER } from "@/lib/donations/failure-label";
 
 /**
  * Reconcile one-time donations stuck at `status=PAID` with no `paidAt`.
@@ -25,9 +28,6 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: "2026-03-25.dahlia",
 });
 
-/** Recorded on aged-out rows so an abandoned cart stays distinguishable from a declined card. */
-export const ABANDONED_MARKER = "ABANDONED_NEVER_COMPLETED";
-
 export type ReconcileOptions = {
   /** Report what would change without writing. */
   dryRun?: boolean;
@@ -42,7 +42,13 @@ export type ReconcileSummary = {
   dryRun: boolean;
   scanned: number;
   credited: Array<{ donationId: string; amountUSD: number; paidAt: string }>;
-  markedFailed: Array<{ donationId: string; amountUSD: number; ageDays: number }>;
+  markedFailed: Array<{
+    donationId: string;
+    amountUSD: number;
+    ageDays: number;
+    /** `declined` kept the gateway's own answer; `abandoned` had none to keep. */
+    reason: "abandoned" | "declined";
+  }>;
   /** Still too young, or Stripe says the attempt is genuinely still open. */
   leftAlone: number;
   creditedTotalUSD: number;
@@ -185,20 +191,29 @@ export async function reconcileUnconfirmedDonations(options: ReconcileOptions = 
     // of the doubt.
     const isStale = ageHours > staleAfterHours;
     if (verdict === "dead" || isStale) {
+      const declined = gatewayAlreadyAnswered(donation);
       if (!dryRun) {
         await prisma.donation.update({
           where: { id: donation.id },
-          data: {
-            status: "FAILED",
-            providerTxnResult: "Abandoned",
-            providerErrorMessage: `${ABANDONED_MARKER} — لم يكمل المتبرع عملية الدفع لدى Stripe`,
-          },
+          data: declined
+            ? {
+                // The gateway answered. Close the row, keep its words: that answer is the only
+                // evidence of why the payment was refused.
+                status: "FAILED",
+                providerTxnResult: donation.providerTxnResult ?? "Failed",
+              }
+            : {
+                status: "FAILED",
+                providerTxnResult: "Abandoned",
+                providerErrorMessage: abandonedMessage(donation.provider),
+              },
         });
       }
       summary.markedFailed.push({
         donationId: donation.id,
         amountUSD: donation.amountUSD ?? 0,
         ageDays: Math.round(ageHours / 24),
+        reason: declined ? "declined" : "abandoned",
       });
       continue;
     }

@@ -79,3 +79,46 @@ test("code \"00\" is an answer — a falsy-looking code must not read as silence
   // truthiness test would drop it, and an approved payment written off as abandoned is money lost.
   assert.equal(gatewayAlreadyAnswered({ providerProcReturnCode: "00" }), true);
 });
+
+// ── Repairing what the old reconciler overwrote ──────────────────────────────
+// Only `providerErrorMessage` was overwritten; the return code and the raw response survived.
+
+import { messageFromRaw, repairedMessage } from "../lib/donations/repair-failure-labels";
+
+test("the bank's own sentence is recovered from the stored response", () => {
+  assert.equal(
+    messageFromRaw({ ErrorMessage: "Yetersiz bakiye" }),
+    "Yetersiz bakiye",
+  );
+  assert.equal(messageFromRaw({ errorMessage: "  spaced  " }), "spaced");
+  assert.equal(messageFromRaw({ ErrMsg: "short form" }), "short form");
+});
+
+test("a response with no usable sentence yields none rather than a guess", () => {
+  assert.equal(messageFromRaw(null), null);
+  assert.equal(messageFromRaw(undefined), null);
+  assert.equal(messageFromRaw("a string"), null);
+  assert.equal(messageFromRaw([{ ErrorMessage: "in an array" }]), null);
+  assert.equal(messageFromRaw({ ErrorMessage: "   " }), null);
+  assert.equal(messageFromRaw({ SomethingElse: "no" }), null);
+});
+
+test("a recovered sentence is capped so one bad response cannot flood the field", () => {
+  const long = messageFromRaw({ ErrorMessage: "x".repeat(900) });
+  assert.equal(long?.length, 500);
+});
+
+test("the repaired message always carries the code, sentence or not", () => {
+  assert.ok(repairedMessage("51", { ErrorMessage: "Yetersiz bakiye" }).includes("51"));
+  assert.ok(repairedMessage("V034", null).includes("V034"));
+});
+
+test("the repaired message never names a gateway", () => {
+  // The whole defect was a message naming the wrong one; a repair must not repeat it.
+  for (const raw of [null, { ErrorMessage: "Declined" }, {}]) {
+    const message = repairedMessage("05", raw);
+    assert.ok(!message.includes("Stripe"), message);
+    assert.ok(!message.includes("PayFor"), message);
+    assert.ok(!message.includes(ABANDONED_MARKER), message);
+  }
+});

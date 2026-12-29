@@ -24,9 +24,10 @@ export async function POST(request: NextRequest) {
 
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const apply = body.apply === true;
+  const limit = typeof body.limit === "number" && Number.isFinite(body.limit) ? body.limit : undefined;
 
   try {
-    const summary = await repairFailureLabels({ apply });
+    const summary = await repairFailureLabels({ apply, limit });
     return NextResponse.json({ ok: true, ...summary }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[repair-failure-labels] failed", error);

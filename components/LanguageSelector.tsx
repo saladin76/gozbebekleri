@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ChevronDown, Loader2 } from "lucide-react";
-import ReactCountryFlag from "react-country-flag";
+import { LocaleFlag } from "@/components/LocaleFlag";
 import { track } from "@vercel/analytics";
 
 import { SUPPORTED_LOCALES, LOCALE_LABELS } from "@/lib/locales";
@@ -100,8 +100,7 @@ export default function LanguageSwitcher({ onDark = true }: { onDark?: boolean }
             : "text-gray-700 hover:text-[#025EB8] hover:bg-gray-100"
         }`}
       >
-        <ReactCountryFlag
-          svg
+        <LocaleFlag
           alt={currentLang.name}
           countryCode={currentLang.countryCode}
           style={{ width: "1.1em", height: "1.1em" }}
@@ -135,8 +134,7 @@ export default function LanguageSwitcher({ onDark = true }: { onDark?: boolean }
               {switchingTo === lang.code ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <ReactCountryFlag
-                  svg
+                <LocaleFlag
                   countryCode={lang.countryCode}
                   style={{ width: "1.1em", height: "1.1em" }}
                 />

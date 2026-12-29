@@ -555,8 +555,10 @@ const CampaignsPage = ({
         ) : (
           <div className="relative">
             <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 transition-opacity ${isRefreshingList ? "opacity-50" : "opacity-100"}`}>
-              {sortedCampaigns.map((campaign) => (
-                <CampaignCard key={campaign.id} campaign={campaign} />
+              {sortedCampaigns.map((campaign, index) => (
+                // The first row is what a phone shows before any scroll: its photo is the largest
+                // paint, so it must not wait behind a lazy loader.
+                <CampaignCard key={campaign.id} campaign={campaign} priority={index < 3} />
               ))}
               {/* Inline loading more skeletons */}
               {isLoadingMore && sortedCampaigns.length > 0 && Array.from({ length: 3 }).map((_, i) => (

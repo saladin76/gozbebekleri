@@ -224,8 +224,8 @@ const MainPage = ({ id, locale: localeProp }: { id: string; locale?: string }) =
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredCampaigns.map((campaign) => (
-              <CampaignCard key={campaign.id} campaign={campaign} />
+            {filteredCampaigns.map((campaign, index) => (
+              <CampaignCard key={campaign.id} campaign={campaign} priority={index < 3} />
             ))}
             {isLoadingMore && Array.from({ length: 3 }).map((_, i) => (
               <CardSkeleton key={`more-${i}`} />

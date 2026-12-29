@@ -27,10 +27,6 @@ type InitiateBody = {
    *  in the returned fields by decrypting the stored card. Only the user's own cards
    *  are accepted. The browser still appends Cvv2 (CVC isn't stored). */
   savedCardId?: string;
-  /** The same card the browser posts to the bank, kept (encrypted, ~20 min) so a
-   *  PayFor failure can be retried on Stripe automatically. For a saved card only
-   *  `cvc` is needed — the rest comes from the decrypted saved card. */
-  fallbackCard?: { number?: string; expiry?: string; cvc?: string; holder?: string };
 };
 
 export async function POST(req: NextRequest) {
@@ -121,7 +117,6 @@ export async function POST(req: NextRequest) {
 
     // Hash = hex(SHA1(MbrId + OrderId + PurchAmount + OkUrl + FailUrl + TxnType + InstallmentCount + Rnd + MerchantPass))
     // Docs formula confirmed; MerchantID and UserCode are NOT part of the hash for this bank.
-    const hashInput = [mbrId, orderId, purchAmount, okUrl, failUrl, txnType, installmentCount, rnd, merchantPass].join("");
     const hash = payForHash({
       mbrId,
       orderId,
@@ -134,6 +129,10 @@ export async function POST(req: NextRequest) {
       merchantPass,
     });
 
+    // What goes in the hash, never the hash's input string: that string is the fields
+    // CONCATENATED WITH THE MERCHANT PASSWORD, so logging it published the password in
+    // cleartext on every 3D Secure initiation, next to a `merchantPass` field carefully
+    // masked to three characters. The first three characters were never the leak.
     console.log("[PayFor INITIATE] Hash debug:", {
       mbrId,
       orderId,
@@ -143,8 +142,6 @@ export async function POST(req: NextRequest) {
       txnType,
       installmentCount,
       rnd,
-      merchantPass: merchantPass.slice(0, 3) + "***", // partial for security
-      hashInput,
       hash,
       currency,
     });

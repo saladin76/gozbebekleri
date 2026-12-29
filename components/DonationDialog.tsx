@@ -254,8 +254,9 @@ const DonationDialog = ({
   // Stable callback — prevents useEffect loop inside StripePaymentStep
   const onStripeReadyChange = useCallback((ready: boolean) => setStripeReady(ready), []);
   // Gateway routing: every ONE_TIME card donation (any currency — the server
-  // converts to TRY) goes to PayFor, and if PayFor fails the server retries the
-  // same card on Stripe automatically (lib/payments/payfor-stripe-fallback.ts).
+  // converts to TRY) goes to PayFor. A PayFor failure ends the attempt; the donor
+  // retries from /donation-failed through Stripe Checkout, entering the card on
+  // Stripe's page. The server never re-charges a card it kept.
   // MONTHLY is Stripe-only. The admin kill-switch (GlobalSettings.payforEnabled)
   // forces Stripe for everything when off.
   const [fallbackClientSecret, setFallbackClientSecret] = useState<string | null>(null);

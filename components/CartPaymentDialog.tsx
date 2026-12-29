@@ -155,10 +155,10 @@ const CartPaymentDialog = ({
   const onStripeReadyChange = useCallback((ready: boolean) => setStripeReady(ready), []);
   // Set when PayFor fails and we get a fallback clientSecret from the server
   const [fallbackClientSecret, setFallbackClientSecret] = useState<string | null>(null);
-  // Cart is always ONE_TIME → PayFor in any currency (server converts to TRY); a
-  // PayFor failure is retried on Stripe server-side with the same card
-  // (lib/payments/payfor-stripe-fallback.ts). Admin kill-switch
-  // (GlobalSettings.payforEnabled) forces Stripe for everything when off.
+  // Cart is always ONE_TIME → PayFor in any currency (server converts to TRY). A
+  // PayFor failure ends the attempt; the donor retries from /donation-failed through
+  // Stripe Checkout. Admin kill-switch (GlobalSettings.payforEnabled) forces Stripe
+  // for everything when off.
   const use3D = payforEnabled && !fallbackClientSecret;
   const [fallbackDonationId, setFallbackDonationId] = useState<string | null>(null);
   // Guard against duplicate fallback execution

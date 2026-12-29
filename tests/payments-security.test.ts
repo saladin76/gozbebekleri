@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { existsSync, readFileSync } from "node:fs";
 
 process.env.CARD_ENCRYPTION_KEY ||= "test-key-for-unit-tests-only";
 
@@ -223,4 +224,56 @@ test("a tampered or malformed token never matches", () => {
 test("minting is deterministic for the same id and differs across ids", () => {
   assert.equal(mintDonationFailToken("donation-1"), mintDonationFailToken("donation-1"));
   assert.notEqual(mintDonationFailToken("donation-1"), mintDonationFailToken("donation-2"));
+});
+
+// ── The merchant password must never reach a log ─────────────────────────────
+// The PayFor hash is sha1(fields + MerchantPass). The initiate route logged that input
+// string — the password in cleartext, on every 3D Secure initiation — beside a `merchantPass`
+// field masked to three characters.
+
+test("the PayFor initiate route never logs the hash input or the merchant password", () => {
+  const route = readFileSync("app/api/payfor/3dpay/initiate/route.ts", "utf8");
+  const logged = route.matchAll(/console\.\w+\(([\s\S]*?)\n\s*\}\);/g);
+  for (const [block] of logged) {
+    assert.ok(!/\bhashInput\b/.test(block), "a console call still logs the hash input");
+    assert.ok(
+      !/^\s*merchantPass[,:]/m.test(block),
+      "a console call still logs the merchant password",
+    );
+  }
+  assert.ok(!route.includes("const hashInput"), "the hash input string is still assembled");
+});
+
+// ── No card may be kept server-side for an automatic retry ───────────────────
+// Storing a CVC past authorization breaches PCI DSS, and this Stripe account has no raw-card-data
+// access, so such a charge would be refused anyway. The machinery for it was built, left wired to
+// nothing, and read as an unfinished feature. These tests keep it from being finished.
+
+test("no card stash module exists", () => {
+  assert.equal(
+    existsSync("lib/payments/fallback-card.ts"),
+    false,
+    "the encrypted card stash is back",
+  );
+});
+
+test("the PayFor failure path does not build a Stripe payment method from a card", () => {
+  const fallback = readFileSync("lib/payments/payfor-stripe-fallback.ts", "utf8");
+  assert.ok(!fallback.includes("paymentMethods.create"), "a PAN is being sent to Stripe");
+  assert.ok(!/\bcvc\b/.test(fallback), "a CVC is in the failure path");
+  assert.ok(!fallback.includes("consumeFallbackCard"), "the card stash is being read again");
+});
+
+test("the initiate route accepts no card for stashing", () => {
+  const route = readFileSync("app/api/payfor/3dpay/initiate/route.ts", "utf8");
+  assert.ok(!route.includes("fallbackCard"), "the initiate body takes a card to keep");
+  assert.ok(!route.includes("stashFallbackCard"), "the initiate route stashes a card");
+});
+
+test("the donor's own retry path is still there", () => {
+  // Removing the server-side re-charge is only safe because this exists: a fresh donation, then
+  // Stripe Checkout, where the card is entered on Stripe's page.
+  const page = readFileSync("app/[locale]/donation-failed/page.tsx", "utf8");
+  assert.match(page, /\/api\/donations\/\$\{donation\.id\}\/retry/);
+  assert.match(page, /\/api\/stripe\/checkout/);
 });

@@ -55,7 +55,6 @@ interface CartItem {
 }
 
 const LOGO_URL = "/logo.png";
-const LOGO_MOBILE_URL = "/logo.png";
 
 const Navbar = () => {
   const t = useTranslations("Navbar");
@@ -255,10 +254,19 @@ const Navbar = () => {
 
             {/* Logo — always visible */}
             <Link href="/" className="flex-shrink-0 flex items-center gap-2">
-              {/* Mobile: narrow square logo */}
-              <Image src={LOGO_MOBILE_URL} alt="Logo" width={48} height={48} className="xl:hidden h-9 w-auto object-contain" />
-              {/* Desktop: wide logo — width must match aspect ratio to prevent blur */}
-              <Image src={LOGO_URL} alt="Logo" width={240} height={48} className="hidden xl:block h-12 w-auto object-contain" />
+              {/* One element, two heights.
+                  These were two <Image>s of the SAME file, one hidden at each breakpoint. A
+                  hidden image is still downloaded, and next/image asks for a different width per
+                  element — so every visit, on every device, fetched the logo twice and showed one.
+                  CSS sizes it now; the file is fetched once. */}
+              <Image
+                src={LOGO_URL}
+                alt="Logo"
+                width={240}
+                height={48}
+                priority
+                className="h-9 xl:h-12 w-auto object-contain"
+              />
             </Link>
 
             {/* Desktop Nav Links */}

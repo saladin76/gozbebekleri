@@ -72,12 +72,22 @@ interface CampaignCardProps {
   campaign: CampaignCardData;
   className?: string;
   onClick?: (e: React.MouseEvent) => void;
+  /**
+   * Load this card's photo eagerly, at high priority.
+   *
+   * Only featured cards used to get it, and a listing page has no featured card — so on
+   * /campaigns every photo was lazy, including the one filling the top of a phone screen. The
+   * browser cannot start the largest paint until it has parsed its way down to that image, which
+   * is why the measured LCP sat at six and a half seconds. The listing passes this for the cards
+   * that open above the fold; everything below stays lazy.
+   */
+  priority?: boolean;
   isFeatured?: boolean;
   compact?: boolean;
   listView?: boolean;
 }
 
-export function CampaignCard({ campaign, className, onClick, isFeatured = false, compact = false, listView = false }: CampaignCardProps) {
+export function CampaignCard({ campaign, className, onClick, isFeatured = false, compact = false, listView = false, priority = false }: CampaignCardProps) {
   const t = useTranslations("CampaignsPage");
   const locale = useLocale();
   const { convertToCurrency } = useCurrency();
@@ -217,7 +227,8 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
               sizes={isFeatured ? "(max-width: 640px) 90vw, 50vw" : "(max-width: 640px) 70vw, (max-width: 1024px) 300px, 25vw"}
               className="object-cover group-hover/card:scale-105 transition-transform duration-700 ease-out"
               draggable={false}
-              priority={isFeatured}
+              priority={isFeatured || priority}
+              fetchPriority={isFeatured || priority ? "high" : undefined}
               quality={70}
             />
 

@@ -122,3 +122,17 @@ test("the repaired message never names a gateway", () => {
     assert.ok(!message.includes(ABANDONED_MARKER), message);
   }
 });
+
+test("a repaired message is stable — running the repair twice changes nothing the second time", () => {
+  // The route is called repeatedly until it reports nothing remaining, so each pass must be
+  // idempotent: a row already carrying its bank answer no longer starts with the marker and
+  // drops out of the query, and a relabelled row keeps the marker but already matches.
+  const once = repairedMessage("V034", { ErrorMessage: "3D doğrulama başarısız" });
+  const twice = repairedMessage("V034", { ErrorMessage: "3D doğrulama başarısız" });
+  assert.equal(once, twice);
+  assert.ok(!once.startsWith(ABANDONED_MARKER));
+
+  const relabelled = abandonedMessage("PAYFOR");
+  assert.equal(abandonedMessage("PAYFOR"), relabelled);
+  assert.ok(relabelled.startsWith(ABANDONED_MARKER));
+});

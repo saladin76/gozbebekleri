@@ -25,6 +25,8 @@ export type RepairSummary = {
   relabelledGateway: number;
   alreadyCorrect: number;
   codes: Record<string, number>;
+  /** Answered rows left for the next call, when one pass could not finish in time. */
+  remaining: number;
 };
 
 /** The gateway's own words, from the response stored verbatim at callback time. */
@@ -54,6 +56,11 @@ export async function repairFailureLabels(
   options: { apply?: boolean; limit?: number } = {},
 ): Promise<RepairSummary> {
   const apply = options.apply === true;
+  // Restoring a bank answer needs that row's own words, so those are written one by one. The
+  // gateway relabels are not: they collapse to one message per provider, and a row-by-row loop
+  // over them ran past the request's time limit long before it finished.
+  const restoreLimit = Math.max(1, Math.min(options.limit ?? 120, 400));
+
   const rows = await prisma.donation.findMany({
     where: { status: "FAILED", providerErrorMessage: { startsWith: ABANDONED_MARKER } },
     select: {
@@ -64,7 +71,6 @@ export async function repairFailureLabels(
       providerTxnResult: true,
       providerRaw: true,
     },
-    ...(options.limit ? { take: options.limit } : {}),
   });
 
   const summary: RepairSummary = {
@@ -74,41 +80,56 @@ export async function repairFailureLabels(
     relabelledGateway: 0,
     alreadyCorrect: 0,
     codes: {},
+    remaining: 0,
   };
 
-  for (const row of rows) {
+  const answered = rows.filter((row) => (row.providerProcReturnCode ?? "").trim() !== "");
+  const unanswered = rows.filter((row) => (row.providerProcReturnCode ?? "").trim() === "");
+
+  for (const row of answered) {
     const code = (row.providerProcReturnCode ?? "").trim();
+    summary.codes[code] = (summary.codes[code] ?? 0) + 1;
+  }
 
-    if (code) {
-      // A gateway answered. Put its answer back: the donation stays FAILED either way, so this
-      // only ever changes the words on a closed row — never a status, never an amount.
-      summary.codes[code] = (summary.codes[code] ?? 0) + 1;
-      if (apply) {
-        await prisma.donation.update({
-          where: { id: row.id },
-          data: {
-            providerErrorMessage: repairedMessage(code, row.providerRaw),
-            providerTxnResult: "Failed",
-          },
-        });
-      }
-      summary.restoredBankAnswer += 1;
-      continue;
-    }
-
-    // No answer from anyone: genuinely abandoned, but possibly blamed on the wrong gateway.
-    const correct = abandonedMessage(row.provider);
-    if (correct === row.providerErrorMessage) {
-      summary.alreadyCorrect += 1;
-      continue;
-    }
-    if (apply) {
+  // ── Rows a gateway answered about: put its own answer back, one at a time ──
+  const toRestore = apply ? answered.slice(0, restoreLimit) : answered;
+  if (apply) {
+    for (const row of toRestore) {
       await prisma.donation.update({
         where: { id: row.id },
-        data: { providerErrorMessage: correct },
+        data: {
+          providerErrorMessage: repairedMessage(
+            (row.providerProcReturnCode ?? "").trim(),
+            row.providerRaw,
+          ),
+          providerTxnResult: "Failed",
+        },
       });
     }
-    summary.relabelledGateway += 1;
+  }
+  summary.restoredBankAnswer = toRestore.length;
+  summary.remaining = answered.length - toRestore.length;
+
+  // ── Rows nobody answered about: genuinely abandoned, just blamed on the wrong gateway ──
+  // One message per provider, so one updateMany per provider instead of 589 updates.
+  const wrong = unanswered.filter((row) => abandonedMessage(row.provider) !== row.providerErrorMessage);
+  summary.alreadyCorrect = unanswered.length - wrong.length;
+  summary.relabelledGateway = wrong.length;
+
+  if (apply && wrong.length > 0) {
+    const byProvider = new Map<string | null, string[]>();
+    for (const row of wrong) {
+      const key = row.provider ?? null;
+      const ids = byProvider.get(key);
+      if (ids) ids.push(row.id);
+      else byProvider.set(key, [row.id]);
+    }
+    for (const [provider, ids] of byProvider) {
+      await prisma.donation.updateMany({
+        where: { id: { in: ids } },
+        data: { providerErrorMessage: abandonedMessage(provider) },
+      });
+    }
   }
 
   summary.codes = Object.fromEntries(

@@ -2,37 +2,25 @@ import { after } from "next/server";
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { dispatchDonationPaid } from "@/lib/events/dispatch";
-import { consumeFallbackCard, type FallbackCard } from "@/lib/payments/fallback-card";
 import { markDonationFailedFinal, markDonationPaidByStripeIntent } from "@/lib/payments/donation-outcome";
 
 /**
- * Gateway routing for one-time card donations:
+ * What happens when PayFor does not take a one-time card payment.
+ *
  *   1. PayFor (3D Secure), any currency — PayFor initiate converts to TRY.
- *   2. If PayFor fails, the SAME card is charged on Stripe in the donation's own
- *      currency, without the donor doing anything (card stashed at initiate, see
- *      lib/payments/fallback-card.ts).
- *   3. Only when Stripe fails too does the donor land on /donation-failed.
+ *   2. PayFor fails → the donation is closed FAILED and the donor lands on
+ *      /donation-failed, where they can retry through Stripe Checkout.
+ *
+ * The donor re-enters the card there, on Stripe's own page. The server never holds it.
+ * See handlePayForFailure for why there is no automatic re-charge and must not be one.
  *
  * Monthly donations are Stripe-only and never come through here (PayFor has no
  * recurring billing).
- *
- * Requires "raw card data" access on the Stripe account. Without it Stripe rejects
- * the card number and the fallback fails cleanly → /donation-failed, as before.
  */
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: "2026-03-25.dahlia",
 });
-
-/** Currencies Stripe charges in whole units (no ×100). */
-const ZERO_DECIMAL = new Set([
-  "bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga",
-  "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf",
-]);
-
-function stripeAmount(amount: number, currency: string): number {
-  return ZERO_DECIMAL.has(currency) ? Math.round(amount) : Math.round(amount * 100);
-}
 
 type Urls = { success: string; failed: string; returnUrl: string };
 
@@ -88,60 +76,22 @@ export async function resolveFallbackIntent(
   return urls.failed;
 }
 
-async function chargeOnStripe(
-  donationId: string,
-  card: FallbackCard,
-  returnUrl: string
-): Promise<Stripe.PaymentIntent> {
-  const donation = await prisma.donation.findUniqueOrThrow({
-    where: { id: donationId },
-    include: {
-      items: { include: { campaign: { select: { title: true } } } },
-      categoryItems: { include: { category: { select: { name: true } } } },
-    },
-  });
-  const currency = (donation.currency || "USD").toLowerCase();
-  const description =
-    donation.items.map((i) => i.campaign.title).join(", ") ||
-    donation.categoryItems.map((i) => i.category.name).join(", ") ||
-    "Donation";
-
-  const paymentMethod = await stripe.paymentMethods.create({
-    type: "card",
-    card: {
-      number: card.number,
-      exp_month: card.expMonth,
-      exp_year: card.expYear,
-      cvc: card.cvc,
-    },
-    ...(card.holder ? { billing_details: { name: card.holder } } : {}),
-  });
-
-  const intent = await stripe.paymentIntents.create({
-    amount: stripeAmount(donation.totalAmount, currency),
-    currency,
-    description,
-    payment_method: paymentMethod.id,
-    payment_method_types: ["card"],
-    confirm: true,
-    // Redirect-based 3DS, so the server can send the browser straight to it.
-    return_url: returnUrl,
-    metadata: { donationId, payforFallback: "true" },
-  });
-
-  // Record the hand-off so the webhook, the reconciler and a concurrent PayFor
-  // callback all see this donation now belongs to Stripe.
-  await prisma.donation.updateMany({
-    where: { id: donationId, paidAt: null },
-    data: { provider: "STRIPE", providerOrderId: intent.id },
-  });
-  return intent;
-}
-
 /**
  * Called from the PayFor ok/fail callbacks when PayFor did NOT take the payment.
  * The caller has already recorded PayFor's error on the donation (without marking
  * it FAILED). Returns the URL to redirect the browser to.
+ *
+ * There is no automatic re-charge here, and there must not be one.
+ *
+ * A server-side retry means keeping the PAN and the CVC long enough to post them to Stripe.
+ * Storing a CVC after authorization breaches PCI DSS outright, and this Stripe account has no
+ * "raw card data" access, so the call would be refused anyway. The machinery for it was once
+ * built — an encrypted, 20-minute card stash — and left wired to nothing, where it read as an
+ * unfinished feature rather than an abandoned one. It is gone now, so that no future reader
+ * finishes it.
+ *
+ * The donor retries instead, from /donation-failed: a fresh donation, then Stripe Checkout,
+ * where the card is entered on Stripe's own page and never touches this server.
  */
 export async function handlePayForFailure(opts: {
   donationId: string;
@@ -153,49 +103,22 @@ export async function handlePayForFailure(opts: {
   const { donationId, locale, origin, payforError } = opts;
   const urls = urlsFor(origin, locale, donationId);
 
-  const card = await consumeFallbackCard(donationId);
-  if (!card) {
-    const donation = await prisma.donation.findUnique({
-      where: { id: donationId },
-      select: { paidAt: true, provider: true, providerOrderId: true },
-    });
-    if (donation?.paidAt) return urls.success;
-    // A concurrent callback already handed this donation to Stripe — let the
-    // return route report Stripe's real state instead of failing it here.
-    if (donation?.provider === "STRIPE" && donation.providerOrderId?.startsWith("pi_")) {
-      return urls.returnUrl;
-    }
-    // No card to retry with (expired, saved-card without CVC, etc.): PayFor's
-    // failure is final, exactly as before the fallback existed.
-    await markDonationFailedFinal(donationId, {
-      provider: "PAYFOR",
-      errorMessage: payforError,
-      ...(opts.payforRaw !== undefined ? { raw: opts.payforRaw } : {}),
-    });
-    return urls.failed;
+  const donation = await prisma.donation.findUnique({
+    where: { id: donationId },
+    select: { paidAt: true, provider: true, providerOrderId: true },
+  });
+  if (donation?.paidAt) return urls.success;
+  // A concurrent callback already handed this donation to Stripe — let the
+  // return route report Stripe's real state instead of failing it here.
+  if (donation?.provider === "STRIPE" && donation.providerOrderId?.startsWith("pi_")) {
+    return urls.returnUrl;
   }
-
-  try {
-    const intent = await chargeOnStripe(donationId, card, urls.returnUrl);
-    return await resolveFallbackIntent(donationId, intent, urls);
-  } catch (error) {
-    // Declines surface as thrown StripeCardError; the intent (if any) is attached.
-    const stripeError = error instanceof Stripe.errors.StripeError ? error : null;
-    const intent = stripeError?.payment_intent;
-    console.error("[PayFor→Stripe fallback] failed", {
-      donationId,
-      type: stripeError?.type,
-      code: stripeError?.code,
-      message: stripeError?.message ?? String(error),
-    });
-    await markDonationFailedFinal(donationId, {
-      provider: intent ? "STRIPE" : "PAYFOR",
-      providerOrderId: intent?.id ?? null,
-      errorMessage: combinedFailureMessage(payforError, stripeError?.message ?? "fallback error"),
-      ...(intent ? { raw: intent } : {}),
-    });
-    return urls.failed;
-  }
+  await markDonationFailedFinal(donationId, {
+    provider: "PAYFOR",
+    errorMessage: payforError,
+    ...(opts.payforRaw !== undefined ? { raw: opts.payforRaw } : {}),
+  });
+  return urls.failed;
 }
 
 /** Used by the Stripe 3DS return route. */

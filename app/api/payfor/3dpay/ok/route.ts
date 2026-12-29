@@ -11,7 +11,6 @@ import { prisma } from "@/lib/prisma";
 // get the signal on bank rejects.
 import { sendDonationFailedConversions } from "@/lib/tracking/donation-conversion-server";
 import { dispatchDonationPaid } from "@/lib/events/dispatch";
-import { discardFallbackCard } from "@/lib/payments/fallback-card";
 import { handlePayForFailure } from "@/lib/payments/payfor-stripe-fallback";
 import { isGenuinePayForCallback, PAYFOR_UNVERIFIED_APPROVAL, redactPayForResponse, verifyPayForResponseHash } from "@/lib/payfor";
 
@@ -142,7 +141,6 @@ export async function POST(req: NextRequest) {
 
     if (result.ok) {
       // PayFor took the payment — the Stripe fallback card is no longer needed.
-      await discardFallbackCard(donationId).catch(() => {});
       after(() => dispatchDonationPaid(donationId));
       return NextResponse.redirect(new URL(`/${locale}/success/${donationId}`, origin));
     }
@@ -157,7 +155,6 @@ export async function POST(req: NextRequest) {
     }
     if (result.reason === "order_mismatch") {
       // Suspicious response — never retry it on another gateway.
-      await discardFallbackCard(donationId).catch(() => {});
       void sendDonationFailedConversions(donationId);
     }
 

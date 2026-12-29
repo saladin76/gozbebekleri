@@ -56,9 +56,9 @@ export type GatewayResolutionInput = {
   /** Recurring plans are Stripe-only; `ONE_TIME` is the only cadence eligible for PayFor. */
   donationType?: DonationCadence | null;
   /**
-   * Set once PayFor has already failed and the donor was handed a Stripe PaymentIntent to retry
-   * with (`lib/payments/payfor-stripe-fallback.ts`). That forces Stripe for the rest of the attempt
-   * — switching back mid-attempt would charge the donor on a rail they have already left.
+   * Set once the donor has been handed a Stripe PaymentIntent to retry with. That forces Stripe
+   * for the rest of the attempt — switching back mid-attempt would charge the donor on a rail they
+   * have already left.
    */
   forceStripe?: boolean;
 };

@@ -30,7 +30,7 @@ interface DonationDetail {
   amount: number;
   totalAmount: number;
   currency: string;
-  status: "PAID" | "FAILED";
+  status: "PAID" | "FAILED" | "REFUNDED";
   paidAt: string | null;
   // null on one-time donations; set for monthly subscription rows. Monthly
   // donations are treated as ناجح in the UI even with paidAt=null, so the
@@ -70,7 +70,7 @@ export function EditDonationDialog({ donationId, onClose, onSaved }: Props) {
   // قيد التأكيد = PAID with paidAt=null. We expose it as a distinct dropdown
   // option so admins can either leave it pending or confirm it (stamp paidAt
   // and let the server roll the amount into campaign/category totals).
-  const [statusChoice, setStatusChoice] = useState<"PAID" | "PAID_PENDING" | "FAILED">("PAID");
+  const [statusChoice, setStatusChoice] = useState<"PAID" | "PAID_PENDING" | "FAILED" | "REFUNDED">("PAID");
   const [editableItems, setEditableItems] = useState<EditableItem[]>([]);
 
   // Picker datasets — fetched once when dialog opens.
@@ -96,8 +96,8 @@ export function EditDonationDialog({ donationId, onClose, onSaved }: Props) {
         // amount to campaign currentAmount (no قيد التأكيد middle option).
         const isMonthly = d.subscriptionId != null;
         setStatusChoice(
-          d.status === "FAILED"
-            ? "FAILED"
+          d.status === "FAILED" || d.status === "REFUNDED"
+            ? d.status
             : d.paidAt === null && !isMonthly
               ? "PAID_PENDING"
               : "PAID"
@@ -189,9 +189,9 @@ export function EditDonationDialog({ donationId, onClose, onSaved }: Props) {
   const dirty = useMemo(() => {
     if (!donation) return false;
     const isMonthly = donation.subscriptionId != null;
-    const originalChoice: "PAID" | "PAID_PENDING" | "FAILED" =
-      donation.status === "FAILED"
-        ? "FAILED"
+    const originalChoice: "PAID" | "PAID_PENDING" | "FAILED" | "REFUNDED" =
+      donation.status === "FAILED" || donation.status === "REFUNDED"
+        ? donation.status
         : donation.paidAt === null && !isMonthly
           ? "PAID_PENDING"
           : "PAID";
@@ -261,7 +261,7 @@ export function EditDonationDialog({ donationId, onClose, onSaved }: Props) {
         .filter((it) => it.kind === "category")
         .map((it) => ({ categoryId: it.refId, amount: Number(it.amount) }));
 
-      const status = statusChoice === "FAILED" ? "FAILED" : "PAID";
+      const status = statusChoice === "PAID_PENDING" ? "PAID" : statusChoice;
       // "PAID" (vs "PAID_PENDING") is admin's explicit confirmation that the
       // donation actually settled — server stamps paidAt when it was null.
       const confirmPaidAt = statusChoice === "PAID";
@@ -292,7 +292,7 @@ export function EditDonationDialog({ donationId, onClose, onSaved }: Props) {
   // the قيد التأكيد middle option for them.
   const wasPending =
     !!donation && donation.status === "PAID" && donation.paidAt === null && !isMonthly;
-  const statusWillRemoveContribution = wasContributing && statusChoice === "FAILED";
+  const statusWillRemoveContribution = wasContributing && (statusChoice === "FAILED" || statusChoice === "REFUNDED");
   const statusWillAddContribution =
     !!donation &&
     !wasContributing &&
@@ -339,7 +339,7 @@ export function EditDonationDialog({ donationId, onClose, onSaved }: Props) {
               <Select
                 value={statusChoice}
                 onValueChange={(v) =>
-                  setStatusChoice(v as "PAID" | "PAID_PENDING" | "FAILED")
+                  setStatusChoice(v as "PAID" | "PAID_PENDING" | "FAILED" | "REFUNDED")
                 }
               >
                 <SelectTrigger className="w-full">
@@ -353,11 +353,14 @@ export function EditDonationDialog({ donationId, onClose, onSaved }: Props) {
                     <SelectItem value="PAID_PENDING">قيد التأكيد (PAID — بدون paidAt)</SelectItem>
                   )}
                   <SelectItem value="FAILED">فاشل (FAILED)</SelectItem>
+                  {donation.paidAt !== null && (
+                    <SelectItem value="REFUNDED">مسترد بالكامل (REFUNDED)</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
               {statusWillRemoveContribution && (
                 <p className="text-[11px] text-rose-600 leading-relaxed">
-                  تحويل التبرع إلى «فاشل» سيخصم قيمته من إجمالي المشاريع/الحملات المرتبطة.
+                  ستُخصم قيمة التبرع من إجمالي المشاريع/الحملات المرتبطة. هذا يسجّل الحالة هنا فقط، ولا يعيد المال إلى المتبرع.
                 </p>
               )}
               {statusWillAddContribution && (

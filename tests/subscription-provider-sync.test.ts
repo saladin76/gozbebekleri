@@ -100,3 +100,21 @@ test("the drift audit exists and is read-only unless explicitly told otherwise",
   // PAUSED is reversible and the right behaviour is a judgement; the sweep must never touch it.
   assert.match(script, /plan\.status === "CANCELLED"/);
 });
+
+// ── The donor's own pause button ─────────────────────────────────────────────
+// It wrote PAUSED in our database and told the donor so, while Stripe kept charging.
+
+test("a donor may pause and resume, but only the association cancels", async () => {
+  const { donorPlanChangeRefusal } = await import("../lib/donations/subscription-provider-rules");
+  assert.equal(donorPlanChangeRefusal("ACTIVE", "PAUSED"), null);
+  assert.equal(donorPlanChangeRefusal("PAUSED", "ACTIVE"), null);
+  assert.ok(donorPlanChangeRefusal("ACTIVE", "CANCELLED"));
+  assert.ok(donorPlanChangeRefusal("CANCELLED", "ACTIVE"));
+});
+
+test("the donor route tells Stripe before it writes our row", async () => {
+  const { readFileSync } = await import("node:fs");
+  const route = readFileSync("app/api/donations/[id]/route.ts", "utf8");
+  const stripeCall = route.indexOf("await applyPlanStatusAtProvider(sub");
+  assert.ok(stripeCall > 0 && stripeCall < route.indexOf("await prisma.subscription.update("));
+});

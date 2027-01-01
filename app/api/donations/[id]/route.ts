@@ -5,6 +5,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '../../auth/[...nextauth]/options';
 import { Prisma, SubscriptionStatus } from '@prisma/client';
 import { userHasDashboardPermission } from '@/lib/dashboard/permissions';
+import { ProviderSyncError, applyPlanStatusAtProvider } from '@/lib/donations/subscription-provider-control';
+import { donorPlanChangeRefusal } from '@/lib/donations/subscription-provider-rules';
 import { isRevenueDashboardUser } from '@/lib/dashboard/api-auth';
 import { convertAmountInCurrencyToUsd, normalizeDonationCurrencyCode } from '@/lib/exchange/convert-amount-in-currency-to-usd';
 import {
@@ -226,7 +228,10 @@ export async function PUT(
       include: {
         items: true,
         subscription: {
-          select: { id: true, status: true, nextBillingDate: true, lastBillingDate: true },
+          select: {
+            id: true, status: true, nextBillingDate: true, lastBillingDate: true,
+            provider: true, stripeSubscriptionId: true, payforToken: true,
+          },
         },
       },
     });
@@ -296,11 +301,19 @@ export async function PUT(
       );
     }
 
-    if (!isAdmin && isOwner && status === 'CANCELLED') {
-      return NextResponse.json(
-        { error: 'Only admin can cancel a subscription' },
-        { status: 403 }
-      );
+    const refusal = isAdmin ? null : donorPlanChangeRefusal(sub.status, updates.status!);
+    if (refusal) return NextResponse.json({ error: refusal }, { status: 403 });
+
+    // Stripe first, then our row, as in PATCH /api/admin/subscriptions/[id]. Writing the row alone
+    // told the donor "paused" while Stripe went on charging their card every month.
+    if (updates.status !== sub.status) {
+      try {
+        await applyPlanStatusAtProvider(sub, updates.status as 'ACTIVE' | 'PAUSED' | 'CANCELLED');
+      } catch (error) {
+        if (!(error instanceof ProviderSyncError)) throw error;
+        console.error('[subscription] Stripe refused the change; nothing was saved:', error.message);
+        return NextResponse.json({ error: error.message, code: error.code }, { status: error.httpStatus });
+      }
     }
 
     await prisma.subscription.update({

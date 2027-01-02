@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import type Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
+import { donationFieldEmpty, donationWhereAll } from "@/lib/donations/mongo-null";
 import { dispatchEvent } from "@/lib/events/dispatch";
 import { sendDonationFailedConversions } from "@/lib/tracking/donation-conversion-server";
 
@@ -69,7 +70,10 @@ export async function markDonationFailedFinal(
   }
 ): Promise<boolean> {
   const { count } = await prisma.donation.updateMany({
-    where: { id: donationId, paidAt: null, status: { not: "FAILED" } },
+    // `paidAt: null` alone matches nothing here: a donation is created WITHOUT the field, and on
+    // MongoDB absent is not null. Every PayFor decline therefore stayed PENDING until the nightly
+    // sweep aged it out two days later, and its DONATION_FAILED event never fired.
+    where: donationWhereAll({ id: donationId, status: { not: "FAILED" } }, donationFieldEmpty("paidAt")),
     data: {
       status: "FAILED",
       provider: data.provider,

@@ -27,6 +27,7 @@ import { syncX } from "./x";
 import { syncGa4 } from "./ga4";
 import { syncTwilio } from "./twilio";
 import { notImplementedResult } from "./types";
+import { saveSnapshots, snapshotKey } from "./save-snapshots";
 
 export type PlatformSelector =
   | "meta"
@@ -328,13 +329,10 @@ async function upsertCampaigns(
   connection: MarketingPlatformConnection,
   rows: SyncCampaignSnapshot[]
 ): Promise<number> {
-  let n = 0;
-  for (const r of rows) {
-    const existing = await prisma.adCampaignSnapshot.findFirst({
-      where: { connectionId: connection.id, campaignId: r.campaignId, date: r.date },
-      select: { id: true },
-    });
-    const data = {
+  return saveSnapshots({
+    rows,
+    keyOf: (r) => snapshotKey(r.date, r.campaignId),
+    toData: (r) => ({
       connectionId: connection.id,
       platform: connection.platform,
       accountId: connection.accountId ?? null,
@@ -353,33 +351,28 @@ async function upsertCampaigns(
       reportedConversionValue: r.reportedConversionValue ?? 0,
       currency: r.currency ?? connection.defaultCurrency ?? null,
       raw: (r.raw ?? null) as Prisma.InputJsonValue | null,
-    };
-    if (existing) {
-      await prisma.adCampaignSnapshot.update({
-        where: { id: existing.id },
-        data: data as Prisma.AdCampaignSnapshotUncheckedUpdateInput,
-      });
-    } else {
-      await prisma.adCampaignSnapshot.create({
-        data: data as Prisma.AdCampaignSnapshotUncheckedCreateInput,
-      });
-    }
-    n += 1;
-  }
-  return n;
+    }),
+    findExisting: (dates: Date[]) =>
+      prisma.adCampaignSnapshot.findMany({
+        where: { connectionId: connection.id, date: { in: dates } },
+        orderBy: { id: "asc" },
+        select: { id: true, date: true, campaignId: true },
+      }),
+    keyOfExisting: (r) => snapshotKey(r.date, r.campaignId),
+    createMany: (data) => prisma.adCampaignSnapshot.createMany({ data: data as Prisma.AdCampaignSnapshotCreateManyInput[] }),
+    update: (id, data) =>
+      prisma.adCampaignSnapshot.update({ where: { id }, data: data as Prisma.AdCampaignSnapshotUncheckedUpdateInput }),
+  });
 }
 
 async function upsertAdGroups(
   connection: MarketingPlatformConnection,
   rows: SyncAdGroupSnapshot[]
 ): Promise<number> {
-  let n = 0;
-  for (const r of rows) {
-    const existing = await prisma.adGroupSnapshot.findFirst({
-      where: { connectionId: connection.id, adGroupId: r.adGroupId, date: r.date },
-      select: { id: true },
-    });
-    const data = {
+  return saveSnapshots({
+    rows,
+    keyOf: (r) => snapshotKey(r.date, r.adGroupId),
+    toData: (r) => ({
       connectionId: connection.id,
       platform: connection.platform,
       accountId: connection.accountId ?? null,
@@ -399,33 +392,28 @@ async function upsertAdGroups(
       reportedConversionValue: r.reportedConversionValue ?? 0,
       currency: r.currency ?? connection.defaultCurrency ?? null,
       raw: (r.raw ?? null) as Prisma.InputJsonValue | null,
-    };
-    if (existing) {
-      await prisma.adGroupSnapshot.update({
-        where: { id: existing.id },
-        data: data as Prisma.AdGroupSnapshotUncheckedUpdateInput,
-      });
-    } else {
-      await prisma.adGroupSnapshot.create({
-        data: data as Prisma.AdGroupSnapshotUncheckedCreateInput,
-      });
-    }
-    n += 1;
-  }
-  return n;
+    }),
+    findExisting: (dates: Date[]) =>
+      prisma.adGroupSnapshot.findMany({
+        where: { connectionId: connection.id, date: { in: dates } },
+        orderBy: { id: "asc" },
+        select: { id: true, date: true, adGroupId: true },
+      }),
+    keyOfExisting: (r) => snapshotKey(r.date, r.adGroupId),
+    createMany: (data) => prisma.adGroupSnapshot.createMany({ data: data as Prisma.AdGroupSnapshotCreateManyInput[] }),
+    update: (id, data) =>
+      prisma.adGroupSnapshot.update({ where: { id }, data: data as Prisma.AdGroupSnapshotUncheckedUpdateInput }),
+  });
 }
 
 async function upsertAds(
   connection: MarketingPlatformConnection,
   rows: SyncAdSnapshot[]
 ): Promise<number> {
-  let n = 0;
-  for (const r of rows) {
-    const existing = await prisma.adSnapshot.findFirst({
-      where: { connectionId: connection.id, adId: r.adId, date: r.date },
-      select: { id: true },
-    });
-    const data = {
+  return saveSnapshots({
+    rows,
+    keyOf: (r) => snapshotKey(r.date, r.adId),
+    toData: (r) => ({
       connectionId: connection.id,
       platform: connection.platform,
       accountId: connection.accountId ?? null,
@@ -446,39 +434,28 @@ async function upsertAds(
       reportedConversionValue: r.reportedConversionValue ?? 0,
       currency: r.currency ?? connection.defaultCurrency ?? null,
       raw: (r.raw ?? null) as Prisma.InputJsonValue | null,
-    };
-    if (existing) {
-      await prisma.adSnapshot.update({
-        where: { id: existing.id },
-        data: data as Prisma.AdSnapshotUncheckedUpdateInput,
-      });
-    } else {
-      await prisma.adSnapshot.create({
-        data: data as Prisma.AdSnapshotUncheckedCreateInput,
-      });
-    }
-    n += 1;
-  }
-  return n;
+    }),
+    findExisting: (dates: Date[]) =>
+      prisma.adSnapshot.findMany({
+        where: { connectionId: connection.id, date: { in: dates } },
+        orderBy: { id: "asc" },
+        select: { id: true, date: true, adId: true },
+      }),
+    keyOfExisting: (r) => snapshotKey(r.date, r.adId),
+    createMany: (data) => prisma.adSnapshot.createMany({ data: data as Prisma.AdSnapshotCreateManyInput[] }),
+    update: (id, data) =>
+      prisma.adSnapshot.update({ where: { id }, data: data as Prisma.AdSnapshotUncheckedUpdateInput }),
+  });
 }
 
 async function upsertMessaging(
   connection: MarketingPlatformConnection,
   rows: SyncMessagingSnapshot[]
 ): Promise<number> {
-  let n = 0;
-  for (const r of rows) {
-    const existing = await prisma.marketingCampaignSnapshot.findFirst({
-      where: {
-        connectionId: connection.id,
-        provider: r.provider,
-        channel: r.channel,
-        templateId: r.templateId ?? null,
-        date: r.date,
-      },
-      select: { id: true },
-    });
-    const data = {
+  return saveSnapshots({
+    rows,
+    keyOf: (r) => snapshotKey(r.date, r.provider, r.channel, r.templateId),
+    toData: (r) => ({
       connectionId: connection.id,
       provider: r.provider,
       channel: r.channel,
@@ -500,18 +477,16 @@ async function upsertMessaging(
       cost: r.cost ?? 0,
       currency: r.currency ?? null,
       raw: (r.raw ?? null) as Prisma.InputJsonValue | null,
-    };
-    if (existing) {
-      await prisma.marketingCampaignSnapshot.update({
-        where: { id: existing.id },
-        data: data as Prisma.MarketingCampaignSnapshotUncheckedUpdateInput,
-      });
-    } else {
-      await prisma.marketingCampaignSnapshot.create({
-        data: data as Prisma.MarketingCampaignSnapshotUncheckedCreateInput,
-      });
-    }
-    n += 1;
-  }
-  return n;
+    }),
+    findExisting: (dates: Date[]) =>
+      prisma.marketingCampaignSnapshot.findMany({
+        where: { connectionId: connection.id, date: { in: dates } },
+        orderBy: { id: "asc" },
+        select: { id: true, date: true, provider: true, channel: true, templateId: true },
+      }),
+    keyOfExisting: (r) => snapshotKey(r.date, r.provider, r.channel, r.templateId),
+    createMany: (data) => prisma.marketingCampaignSnapshot.createMany({ data: data as Prisma.MarketingCampaignSnapshotCreateManyInput[] }),
+    update: (id, data) =>
+      prisma.marketingCampaignSnapshot.update({ where: { id }, data: data as Prisma.MarketingCampaignSnapshotUncheckedUpdateInput }),
+  });
 }

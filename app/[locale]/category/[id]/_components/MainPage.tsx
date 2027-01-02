@@ -165,6 +165,7 @@ const MainPage = ({ id, locale: localeProp }: { id: string; locale?: string }) =
               <input
                 type="text"
                 placeholder={t("searchPlaceholder") || "Search campaigns..."}
+                aria-label={t("searchPlaceholder") || "Search campaigns..."}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className={`w-full ${isRTL ? "pr-9 pl-3" : "pl-9 pr-3"} py-2.5 rounded-xl text-sm text-gray-800 bg-gray-50 outline-none focus:bg-white transition-colors`}

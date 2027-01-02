@@ -298,6 +298,7 @@ const Navbar = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t("searchPlaceholder") || "Ara..."}
+                aria-label={t("searchPlaceholder") || "Ara..."}
                 className="px-3 py-2 text-sm outline-none w-44 xl:w-56"
               />
               <button
@@ -438,6 +439,7 @@ const Navbar = () => {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t("searchPlaceholder") || "Ara..."}
+                    aria-label={t("searchPlaceholder") || "Ara..."}
                     className="flex-1 text-sm outline-none text-gray-700"
                   />
                   <button type="submit" className="text-gray-400 hover:text-site-blue transition-colors">

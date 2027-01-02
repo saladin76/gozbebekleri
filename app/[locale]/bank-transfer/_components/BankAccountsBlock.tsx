@@ -85,6 +85,7 @@ function CopyButton({
   return (
     <button
       onClick={handleCopy}
+      aria-label={label ? undefined : copied ? t("copied") : `${t("copy")} ${text}`}
       className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg border transition-all ${
         copied
           ? "border-green-200 bg-green-50 text-green-600"

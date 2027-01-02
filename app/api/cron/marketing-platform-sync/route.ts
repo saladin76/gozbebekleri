@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
         platform,
         dateFrom: from,
         dateTo: to,
-        triggeredBy: "cron:marketing-platform-sync",
+        triggeredBy: null, // a user id column; a scheduled run has no user
       });
       results.push({ platform, ok: outcome.ok, status: outcome.status, results: outcome.results });
     } catch (error) {

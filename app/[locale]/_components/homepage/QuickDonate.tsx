@@ -289,6 +289,7 @@ const QuickDonate: React.FC<QuickDonateProps> = ({ initialCategories = [] }) => 
                     value={customAmount}
                     onChange={(e) => { setCustomAmount(e.target.value); setSelectedAmount(null); }}
                     placeholder={t("enterAmount")}
+                    aria-label={t("customAmount")}
                     className={`w-full py-2.5 rounded-lg bg-gray-50 text-gray-900 border border-gray-200 focus:border-[#025EB8] focus:outline-none focus:ring-2 focus:ring-[#025EB8]/20 transition-all text-sm ${locale === "ar" ? "pl-12 pr-3" : "pl-3 pr-12"}`}
                   />
                   <span className={`absolute top-1/2 -translate-y-1/2 text-gray-400 text-xs font-semibold ${locale === "ar" ? "left-3" : "right-3"}`}>{currencyLabel}</span>

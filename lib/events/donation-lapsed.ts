@@ -36,6 +36,12 @@ import {
 
 export const DEFAULT_MAX_PER_RUN = 200;
 
+/**
+ * Stop starting new sends after this long. The route is killed at 300 seconds, and a killed run
+ * leaves no summary and no audit row. Donors not reached stay candidates for the next run.
+ */
+export const RUN_TIME_BUDGET_MS = 240_000;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Delivery statuses that mean "this donor was already reminded"  everything except dead ends. */
@@ -122,9 +128,10 @@ async function attachLastDonationIds(donorIds: string[], lastByDonor: Map<string
 }
 
 export async function runDonationLapsedReminders(
-  opts: { max?: number; dryRun?: boolean; now?: Date; actorRole?: string } = {}
+  opts: { max?: number; dryRun?: boolean; now?: Date; actorRole?: string; timeBudgetMs?: number } = {}
 ): Promise<LapsedRunSummary> {
   const now = opts.now ?? new Date();
+  const stopAt = Date.now() + (opts.timeBudgetMs ?? RUN_TIME_BUDGET_MS);
   const dryRun = opts.dryRun === true;
   const maxPerRun = Math.min(Math.max(opts.max ?? DEFAULT_MAX_PER_RUN, 1), 1000);
   const summary: LapsedRunSummary = { ok: true, triggers: 0, donorsScanned: 0, sent: 0, skipped: 0, failed: 0, truncated: false, dryRun, byTrigger: [] };
@@ -226,7 +233,7 @@ export async function runDonationLapsedReminders(
     await attachLastDonationIds(batchIds, lastByDonor);
 
     for (const donorId of batchIds) {
-      if (budget <= 0) { summary.truncated = true; break; }
+      if (budget <= 0 || Date.now() >= stopAt) { summary.truncated = true; break; }
       const donor = donorById.get(donorId);
       if (!donor) { row.skipped += 1; summary.skipped += 1; bump(row.reasons, "DONOR_NOT_FOUND"); continue; }
 

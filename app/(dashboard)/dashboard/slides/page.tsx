@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
-import { DndProvider, useDrag, useDrop } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
-import { Plus, Pencil, Trash2, Loader2, GripVertical, Eye, EyeOff, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
+import { SortableRows, useSortableRow } from "@/components/dashboard/SortableRows";
+import { Plus, Pencil, Trash2, Loader2, Eye, EyeOff, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
 import { EmptyState } from '@/components/dashboard/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,50 +32,11 @@ interface Slide {
   order: number;
 }
 
-const SLIDE_ROW = 'SLIDE_ROW';
-
-function DraggableSlideRow({
-  slide,
-  index,
-  moveRow,
-  commitOrder,
-  children,
-}: {
-  slide: Slide;
-  index: number;
-  moveRow: (dragIndex: number, hoverIndex: number) => void;
-  commitOrder: () => void;
-  children: React.ReactNode;
-}) {
-  const [{ isDragging }, drag, preview] = useDrag({
-    type: SLIDE_ROW,
-    item: { index },
-    // `hover` fires on every row the pointer crosses, so persisting there sent
-    // one full transaction + audit write per tick  dragging across five rows
-    // meant five overlapping saves whose responses could land out of order.
-    // The reorder is now written once, when the drag actually ends.
-    end: () => commitOrder(),
-    collect: (monitor) => ({ isDragging: monitor.isDragging() }),
-  });
-
-  const [, drop] = useDrop({
-    accept: SLIDE_ROW,
-    hover: (item: { index: number }) => {
-      if (item.index === index) return;
-      moveRow(item.index, index);
-      item.index = index;
-    },
-  });
-
+function DraggableSlideRow({ slide, children }: { slide: Slide; children: React.ReactNode }) {
+  const { rowRef, rowStyle, handle } = useSortableRow(slide.id, slide.title);
   return (
-    <TableRow
-      /* Braced: React 19 treats a ref callback return value as a cleanup function. */
-      ref={(node) => { preview(drop(node)); }}
-      className={`${isDragging ? 'opacity-50' : ''} ${!slide.isActive ? 'bg-muted/30' : ''} hover:bg-muted/50 transition-colors`}
-    >
-      <TableCell className="w-12 p-2 cursor-grab active:cursor-grabbing" ref={(node) => { drag(node); }}>
-        <GripVertical className="w-5 h-5 text-muted-foreground mx-auto" />
-      </TableCell>
+    <TableRow ref={rowRef} style={rowStyle} className={`${!slide.isActive ? 'bg-muted/30' : ''} hover:bg-muted/50`}>
+      <TableCell className="w-12 p-2 text-center">{handle}</TableCell>
       {children}
     </TableRow>
   );
@@ -111,8 +71,7 @@ export default function SlidesPage() {
 
   useEffect(() => { fetchSlides(locale); }, [locale]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // `moveRow` only reorders locally while the pointer moves; `commitOrder`
-  // persists once on drop. The ref lets the drag-end callback read the final
+  // `moveRow` reorders locally on drop; `commitOrder` then persists it. The ref lets the drag-end callback read the final
   // order without re-subscribing the drag source on every intermediate render.
   const latestSlides = useRef(slides);
   latestSlides.current = slides;
@@ -210,7 +169,7 @@ export default function SlidesPage() {
       <ContentLocalizationAuditCard section="slides" />
 
       <Card>
-        <DndProvider backend={HTML5Backend}>
+        <SortableRows ids={slides.map((s) => s.id)} onMove={moveRow} onCommit={commitOrder}>
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
@@ -223,13 +182,10 @@ export default function SlidesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {slides.map((s, index) => (
+                {slides.map((s) => (
                   <DraggableSlideRow
                     key={s.id}
                     slide={s}
-                    index={index}
-                    moveRow={moveRow}
-                    commitOrder={commitOrder}
                   >
                     <TableCell>
                       <div className="relative w-24 h-16 rounded-lg overflow-hidden bg-muted">
@@ -309,7 +265,7 @@ export default function SlidesPage() {
               </TableBody>
             </Table>
           </div>
-        </DndProvider>
+        </SortableRows>
 
         {slides.length === 0 && (
           <EmptyState

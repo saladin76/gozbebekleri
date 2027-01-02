@@ -169,7 +169,6 @@ export default function SuperCategoriesPage() {
         <SortableTable
           rows={rows}
           getId={(r) => r.id}
-          dragType="SUPER_CATEGORY_ROW"
           onMove={onMove}
           onCommit={() => {}}
           isDimmed={(r) => !r.isActive}

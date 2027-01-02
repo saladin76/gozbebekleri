@@ -1,5 +1,6 @@
 import type { Config } from "tailwindcss";
 import { siteColors, siteRadii, siteShadows, siteType, siteSpacing } from "./lib/design/site-tokens";
+import { cssEase, siteDuration } from "./lib/design/motion-tokens";
 
 export default {
     darkMode: ["class"],
@@ -158,7 +159,35 @@ export default {
   			'site-card': siteRadii.card,
   			'site-panel': siteRadii.panel,
   		},
+  		// See lib/design/motion-tokens.ts.
+  		transitionTimingFunction: {
+  			'site-out': cssEase('out'),
+  			'site-in': cssEase('in'),
+  			'site-in-out': cssEase('inOut'),
+  		},
+  		transitionDuration: {
+  			'site-press': `${siteDuration.press}ms`,
+  			'site-fast': `${siteDuration.fast}ms`,
+  			'site-base': `${siteDuration.base}ms`,
+  			'site-slow': `${siteDuration.slow}ms`,
+  		},
   		keyframes: {
+  			'site-pop': {
+  				'0%': { transform: 'scale(.6)' },
+  				'55%': { transform: 'scale(1.18)' },
+  				'100%': { transform: 'scale(1)' }
+  			},
+  			'site-dwell': {
+  				from: { transform: 'scaleX(0)' },
+  				to: { transform: 'scaleX(1)' }
+  			},
+  			'site-ring': {
+  				from: { strokeDasharray: '0, 100' }
+  			},
+  			'site-draw': {
+  				from: { strokeDashoffset: '1' },
+  				to: { strokeDashoffset: '0' }
+  			},
   			impactBob: {
   				'0%, 100%': { transform: 'translateY(0)' },
   				'50%': { transform: 'translateY(-6px)' }
@@ -181,6 +210,10 @@ export default {
   			}
   		},
   		animation: {
+  			'site-draw': `site-draw ${siteDuration.slow}ms ${cssEase('out')} both`,
+  			'site-dwell': 'site-dwell 8s linear both',
+  			'site-pop': `site-pop 320ms ${cssEase('out')}`,
+  			'site-ring': `site-ring ${siteDuration.fill}ms ${cssEase('out')}`,
   			'accordion-down': 'accordion-down 0.2s ease-out',
   			'accordion-up': 'accordion-up 0.2s ease-out'
   		},

@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { appendCurrencyQuery, getCurrencyCodeForLinks } from "@/lib/currency-link";
 import { useSearchParams } from "next/navigation";
+import { ProgressFill } from "@/components/motion/ProgressFill";
 import { FALLBACK_CAMPAIGN_IMAGE as FALLBACK_IMG } from "@/lib/campaign/fallback-image";
 import { formatNumber } from "@/hooks/formatNumber";
 import { useCurrency } from "@/context/CurrencyContext";
@@ -198,7 +199,7 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
             </Link>
             <div className="mt-1.5">
               <div className="w-full bg-gray-100 rounded-full h-[3px] mb-1">
-                <div className="bg-gradient-to-r from-[#FA5D17] to-[#ff8c55] h-[3px] rounded-full transition-all duration-500" style={{ width: `${progress}%` }} />
+                <ProgressFill percent={progress} className="bg-gradient-to-r from-[#FA5D17] to-[#ff8c55] h-[3px] rounded-full" />
               </div>
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-black text-gray-800">{symbol}{formatNumber(raised)} <span className="font-normal text-gray-400">{t("raised") || "جُمع"}</span></p>
@@ -213,7 +214,7 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
 
       {/* ── Card view (always on sm+, always when not listView) ── */}
       <div
-        className={`${listView && !isFeatured ? "hidden sm:flex" : "flex"} group/card relative bg-white rounded-2xl overflow-hidden border shadow-sm hover:shadow-xl transition-all duration-300 flex-col ${isFeatured ? "border-[#FA5D17]/40 hover:shadow-[#FA5D17]/15 ring-1 ring-[#FA5D17]/20" : "border-gray-100 hover:shadow-[#025EB8]/12"} ${className ?? ""}`}
+        className={`${listView && !isFeatured ? "hidden sm:flex" : "flex"} group/card relative bg-white rounded-2xl overflow-hidden border shadow-sm hover:shadow-xl hover:-translate-y-0.5 motion-reduce:hover:translate-y-0 transition-[box-shadow,transform,border-color] duration-site-base ease-site-out flex-col ${isFeatured ? "border-[#FA5D17]/40 hover:shadow-[#FA5D17]/15 ring-1 ring-[#FA5D17]/20" : "border-gray-100 hover:shadow-[#025EB8]/12"} ${className ?? ""}`}
       >
         {/* Full image with everything overlaid */}
         <Link href={`/campaign/${campaign.slug || campaign.id}`} prefetch={true} onClick={onClick} className="relative flex-1 block">
@@ -223,7 +224,7 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
               alt={campaign.title}
               fill
               sizes={isFeatured ? "(max-width: 640px) 90vw, 50vw" : "(max-width: 640px) 70vw, (max-width: 1024px) 300px, 25vw"}
-              className="object-cover group-hover/card:scale-105 transition-transform duration-700 ease-out"
+              className="object-cover group-hover/card:scale-[1.04] transition-transform duration-700 ease-site-out"
               draggable={false}
               priority={isFeatured || priority}
               fetchPriority={isFeatured || priority ? "high" : undefined}
@@ -300,9 +301,9 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
                     </div>
                   )}
                   <div className={`w-full bg-white/20 rounded-full ${isFeatured ? "h-1.5" : "h-[3px]"}`}>
-                    <div
-                      className={`bg-gradient-to-r from-[#FA5D17] to-[#ff8c55] rounded-full transition-all duration-500 ${isFeatured ? "h-1.5" : "h-[3px]"}`}
-                      style={{ width: `${progress}%` }}
+                    <ProgressFill
+                      percent={progress}
+                      className={`bg-gradient-to-r from-[#FA5D17] to-[#ff8c55] rounded-full ${isFeatured ? "h-1.5" : "h-[3px]"}`}
                     />
                   </div>
                 </>
@@ -328,14 +329,14 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
         <div className={`flex items-stretch gap-2 bg-white ${isFeatured ? "p-3" : compact ? "p-2" : "p-2.5"}`}>
           <button
             onClick={handleDonateClick}
-            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg text-white bg-brand-600 hover:bg-brand-700 font-bold transition-colors group/btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1 ${isFeatured ? "text-sm py-3" : compact ? "text-[11px] py-2" : "text-xs py-2.5"}`}
+            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg text-white bg-brand-600 hover:bg-brand-700 font-bold transition-[background-color,transform] duration-site-press ease-site-out active:scale-[0.98] group/btn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1 ${isFeatured ? "text-sm py-3" : compact ? "text-[11px] py-2" : "text-xs py-2.5"}`}
           >
             <Heart className={`fill-white/30 group-hover/btn:fill-white/60 transition-all ${isFeatured ? "w-4 h-4" : "w-3 h-3"}`} />
             {t("donateNow") || "تبرع الآن"}
           </button>
           <button
             onClick={handleAddToCartClick}
-            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-brand-700 hover:border-brand-600 hover:bg-brand-50 font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1 ${isFeatured ? "text-sm py-3" : compact ? "text-[11px] py-2" : "text-xs py-2.5"}`}
+            className={`flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-brand-700 hover:border-brand-600 hover:bg-brand-50 font-semibold transition-[background-color,border-color,transform] duration-site-press ease-site-out active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1 ${isFeatured ? "text-sm py-3" : compact ? "text-[11px] py-2" : "text-xs py-2.5"}`}
           >
             <ShoppingCart className={`${isFeatured ? "w-4 h-4" : "w-3 h-3"}`} />
             {t("addToCart") || "أضف إلى السلة"}

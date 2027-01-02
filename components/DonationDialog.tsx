@@ -9,7 +9,9 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
+import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
+import { SiteMotion, stepVariants, useStepSide } from "@/components/motion/step-motion";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 // useCallback is used for stable onReadyChange callback passed to StripePaymentStep
 import {
@@ -54,7 +56,7 @@ import {
 import useConvetToUSD from "@/hooks/useConvetToUSD";
 import { useReferralCode } from "@/hooks/useReferralCode";
 import { useCurrency } from "@/context/CurrencyContext";
-import { formatCheckoutAmount } from "@/lib/checkout-display";
+import { CHECKOUT_AMOUNT_FORMAT, formatCheckoutAmount } from "@/lib/checkout-display";
 import { useCart } from "@/hooks/useCart";
 import { resolveShareUnit, type ShareLabelsConfig } from "@/lib/campaign/share-labels";
 import { useTracking } from "@/components/TrackingPixels";
@@ -241,6 +243,7 @@ const DonationDialog = ({
   };
 
   const [currentStep, setCurrentStep] = useState(0);
+  const stepSide = useStepSide(currentStep, isRTL);
   const [donationType, setDonationType] = useState<DonationType | null>(null);
   const [donationAmount, setDonationAmount] = useState<number>(0);
   const [teamSupport, setTeamSupport] = useState<number | null>(teamSupportDefault);
@@ -893,12 +896,14 @@ const DonationDialog = ({
         {steps.map((step, index) => (
           <div
             key={index}
-            className={`h-1 flex-1 rounded-full transition-all duration-300 ${
-              index <= currentStep
-                ? "bg-gradient-to-r from-[#025EB8] to-[#1E7FD0]"
-                : "bg-gray-200"
-            }`}
-          />
+            className="h-1 flex-1 overflow-hidden rounded-full bg-gray-200"
+          >
+            <div
+              className={`h-full rounded-full bg-gradient-to-r from-[#025EB8] to-[#1E7FD0] transition-transform duration-site-slow ease-site-out ltr:origin-left rtl:origin-right ${
+                index <= currentStep ? "scale-x-100" : "scale-x-0"
+              }`}
+            />
+          </div>
         ))}
       </div>
     );
@@ -993,11 +998,11 @@ const DonationDialog = ({
                     already funded, so the effect is visible before paying. */}
                 <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden flex">
                   <div
-                    className="bg-gradient-to-r from-[#025EB8] to-[#1E7FD0] h-2 transition-all duration-500 ease-in-out"
+                    className="bg-gradient-to-r from-[#025EB8] to-[#1E7FD0] h-2 transition-[width] duration-site-slow ease-site-out"
                     style={{ width: `${shareProgressNow}%` }}
                   />
                   <div
-                    className="bg-[#025EB8]/35 h-2 transition-all duration-500 ease-in-out"
+                    className="bg-[#025EB8]/35 h-2 transition-[width] duration-site-slow ease-site-out"
                     style={{ width: `${Math.max(0, shareProgressAfter - shareProgressNow)}%` }}
                   />
                 </div>
@@ -1017,7 +1022,7 @@ const DonationDialog = ({
                 </div>
                 <div className="w-full bg-gray-100 rounded-full h-2">
                   <div
-                    className="bg-gradient-to-r from-[#025EB8] to-[#1E7FD0] h-2 rounded-full max-w-full transition-all duration-500 ease-in-out"
+                    className="bg-gradient-to-r from-[#025EB8] to-[#1E7FD0] h-2 rounded-full max-w-full transition-[width] duration-site-slow ease-site-out"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
@@ -1167,7 +1172,7 @@ const DonationDialog = ({
                         the buttons sit below this, so every pixel this block takes
                         is a pixel of scrolling between the donor and "التالي". */}
                     <b dir="ltr" className="mt-0.5 block text-[23px] font-extrabold leading-none text-[#C0392B] sm:mt-1 sm:text-[30px]">
-                      {formatCheckoutAmount(donationAmount)}{" "}
+                      <AnimatedNumber value={donationAmount} locale="en-US" format={CHECKOUT_AMOUNT_FORMAT} />{" "}
                       <span className="text-[15px] font-bold sm:text-lg">{getCurrency()}</span>
                     </b>
                   </div>
@@ -1235,7 +1240,7 @@ const DonationDialog = ({
               )}
             </div>
 
-            <div className="flex justify-between gap-4 mt-6 flex-wrap">
+            <div className="flex justify-between gap-2 sm:gap-4 mt-6 flex-wrap">
               <Button
                 type="button"
                 variant="outline"
@@ -1300,7 +1305,7 @@ const DonationDialog = ({
                   className={
                     oneTimeOnly
                       ? "flex-1 min-w-[6rem] bg-[#025EB8] hover:bg-[#014fa0] text-white inline-flex items-center justify-center gap-2"
-                      : "flex-1 min-w-[6rem] flex justify-center items-center gap-2 bg-[#025EB8]/10 text-[#025EB8] hover:bg-[#025EB8]/20 !border-none !shadow-none"
+                      : "flex-1 min-w-fit px-3 flex justify-center items-center gap-2 bg-[#025EB8]/10 text-[#025EB8] hover:bg-[#025EB8]/20 !border-none !shadow-none"
                   }
                 >
                   <ShoppingCart className="w-4 h-4" />
@@ -2246,7 +2251,7 @@ const DonationDialog = ({
   };
 
   return (
-    <>
+    <SiteMotion>
     <Dialog open={isOpen} onOpenChange={() => {
       // Clean up PayFor polling if dialog is closed mid-flow
       if (payforPollRef.current) {
@@ -2286,14 +2291,15 @@ const DonationDialog = ({
             {/* Step progress bar */}
             {donationType && renderStepIndicator()}
             <div className="relative z-10 px-4 pb-5 sm:px-6 sm:pb-6 bg-white overflow-visible">
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" custom={stepSide} initial={false}>
                 <motion.div
                   key={redirecting ? "redirecting" : currentStep}
                   className="overflow-visible"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.2 }}
+                  custom={stepSide}
+                  variants={stepVariants}
+                  initial="from"
+                  animate="here"
+                  exit="gone"
                 >
                   {redirecting ? (
                     <div className="flex flex-col items-center justify-center py-8 gap-4 sm:py-10 sm:gap-5 text-center">
@@ -2330,7 +2336,7 @@ const DonationDialog = ({
         )}
       </DialogContent>
     </Dialog>
-    </>
+    </SiteMotion>
   );
 };
 

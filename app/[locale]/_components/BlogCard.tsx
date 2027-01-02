@@ -15,14 +15,14 @@ interface BlogCardProps {
 const BlogCard: React.FC<BlogCardProps> = ({ title, image, link = "#", description }) => {
   const t = useTranslations("BlogCard");
   return (
-    <Link href={link} className="group flex flex-col bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 h-full">
+    <Link href={link} className="group flex flex-col bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-[box-shadow,transform] duration-site-base ease-site-out border border-gray-100 h-full">
       {/* Image */}
       <div className="relative overflow-hidden aspect-[4/3] flex-shrink-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={image}
           alt={title}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-700 ease-site-out"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
       </div>

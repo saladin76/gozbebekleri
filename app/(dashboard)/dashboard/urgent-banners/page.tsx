@@ -242,7 +242,6 @@ export default function UrgentBannersPage() {
           onMove={onMove}
           onCommit={onCommit}
           isDimmed={(r) => !r.isActive || r.expired}
-          dragType="urgent-banner"
         />
       )}
 

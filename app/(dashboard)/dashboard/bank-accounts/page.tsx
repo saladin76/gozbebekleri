@@ -133,7 +133,6 @@ export default function BankAccountsPage() {
         <SortableTable
           rows={rows}
           getId={(r) => r.id}
-          dragType="BANK_ROW"
           onMove={onMove}
           onCommit={onCommit}
           isDimmed={(r) => !r.isActive}

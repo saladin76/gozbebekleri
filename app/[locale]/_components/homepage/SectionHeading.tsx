@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { Reveal } from "@/components/motion/Reveal";
 
 /**
  * The section header used across the homepage.
@@ -25,7 +26,7 @@ export default function SectionHeading({
   linkLabel?: string;
 }) {
   return (
-    <div className="flex items-end justify-between gap-4 mb-7 sm:mb-9">
+    <Reveal className="flex items-end justify-between gap-4 mb-7 sm:mb-9">
       <div className="min-w-0">
         <span className="flex items-center gap-2.5 text-[13px] font-semibold text-brand-600">
           <span aria-hidden="true" className="h-px w-7 bg-brand-600/60" />
@@ -40,12 +41,12 @@ export default function SectionHeading({
       {href && linkLabel && (
         <Link
           href={href}
-          className="flex flex-none items-center gap-1.5 mb-1.5 text-sm font-semibold text-brand-600 hover:text-brand-800 transition-colors"
+          className="group/link flex flex-none items-center gap-1.5 mb-1.5 text-sm font-semibold text-brand-600 hover:text-brand-800 transition-colors"
         >
           {linkLabel}
-          <ArrowLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
+          <ArrowLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180 transition-transform duration-site-fast ease-site-out rtl:group-hover/link:-translate-x-1 ltr:group-hover/link:translate-x-1" />
         </Link>
       )}
-    </div>
+    </Reveal>
   );
 }

@@ -64,3 +64,10 @@ test("the donations list's inline source list is exactly the classifier's", () =
   assert.ok(m, "inline list present");
   assert.deepEqual(JSON.parse(m[1]), [...SOURCE_CHANNELS]);
 });
+
+test("the classification job is scheduled, otherwise the source filter matches nothing", () => {
+  const { crons } = JSON.parse(fs.readFileSync("vercel.json", "utf8")) as { crons: { path: string; schedule: string }[] };
+  assert.equal(crons.find((c) => c.path === "/api/cron/donation-source")?.schedule, "*/10 * * * *");
+  assert.equal(new Set(crons.map((c) => c.path)).size, crons.length, "no job is scheduled twice");
+  for (const { path } of crons) assert.ok(fs.existsSync(`app${path}/route.ts`), `${path} exists`);
+});

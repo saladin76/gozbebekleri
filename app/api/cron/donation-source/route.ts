@@ -6,8 +6,8 @@ import { classifySourceChannel } from "@/lib/attribution/source-channel";
 export const dynamic = "force-dynamic";
 
 /**
- * Classifies donations that have no sourceChannel yet (every 10 minutes from the VPS cron; the first run
- * backfills history in batches). Reads only the attribution field, writes only sourceChannel.
+ * Classifies donations that have no sourceChannel yet (every 10 minutes, scheduled in vercel.json; the
+ * first runs backfill history in batches). Reads only the attribution field, writes only sourceChannel.
  */
 function authorized(request: NextRequest): boolean {
   const secret = process.env.CRON_SECRET || "";

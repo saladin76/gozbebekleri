@@ -113,6 +113,7 @@ const BlogPage = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("searchPlaceholder") || "Haber ara..."}
+              aria-label={t("searchPlaceholder") || "Haber ara..."}
               className="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm text-gray-800 bg-white outline-none shadow-sm"
             />
           </div>

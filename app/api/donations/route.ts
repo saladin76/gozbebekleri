@@ -553,7 +553,7 @@ export async function POST(request: NextRequest) {
       const campaigns = await prisma.campaign.findMany({
         where: { id: { in: campaignIds } },
       });
-      if (campaigns.length !== items.length) {
+      if (campaigns.length !== new Set(items.map((item: { campaignId: string }) => item.campaignId)).size) {
         return NextResponse.json(
           { error: "One or more campaigns not found" },
           { status: 404 }

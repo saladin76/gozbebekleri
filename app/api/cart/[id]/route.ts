@@ -9,8 +9,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   try {
     const { id } = await params;
     const session = await getServerSession(authOptions);
-    const denied = requireAdminOrDashboardPermission(session, "revenue");
-    if (denied) return denied;
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const cartItem = await prisma.cartItem.findUnique({
       where: { id },
@@ -22,6 +21,14 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
         { status: 404 }
       );
     }
+
+    // The donor's own cart is theirs to empty; anyone else's needs the staff permission.
+    if (cartItem.userId === session.user.id) {
+      await prisma.cartItem.deleteMany({ where: { id, userId: session.user.id } });
+      return NextResponse.json({ message: "Item removed from cart" });
+    }
+    const denied = requireAdminOrDashboardPermission(session, "revenue");
+    if (denied) return denied;
 
     await prisma.cartItem.delete({
       where: { id },

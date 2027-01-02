@@ -117,7 +117,7 @@ export default function LanguageSwitcher({ onDark = true }: { onDark?: boolean }
 
       {/* Dropdown */}
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-50 w-44 rounded-xl border border-gray-100 bg-white shadow-lg overflow-hidden">
+        <div className="absolute end-0 top-full mt-2 z-50 w-44 rounded-xl border border-gray-100 bg-white shadow-lg overflow-hidden">
           {languages.map((lang) => (
             <button
               key={lang.code}

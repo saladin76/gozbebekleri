@@ -22,6 +22,8 @@ import { useSession } from 'next-auth/react';
 import SignInDialog from '@/components/SignInDialog';
 import { useTracking } from '@/components/TrackingPixels';
 import { hasConfirmedDonationPayment } from '@/lib/donations/receipt-state';
+import { loadCart, useCart } from '@/hooks/useCart';
+import { CART_CHANGED_EVENT } from '@/components/CartReminder';
 
 const dateLocales: Record<string, Locale> = { ar, en: enUS, fr, tr, id, pt, es };
 
@@ -91,8 +93,17 @@ const DonationSuccessPage = () => {
   }, [id]);
 
   useEffect(() => {
-    if (hasConfirmedDonationPayment(donation)) confetti.onOpen();
-  }, [donation?.id, donation?.status]);
+    if (!hasConfirmedDonationPayment(donation)) return;
+    confetti.onOpen();
+    // Paid, so its items leave the cart; otherwise the donor could pay for them again.
+    loadCart();
+    const paidOnAccount = useCart.getState().settlePayment(donation.id);
+    if (paidOnAccount.length) {
+      void Promise.allSettled(paidOnAccount.map((itemId) => axios.delete(`/api/cart/${itemId}`))).then(() =>
+        window.dispatchEvent(new CustomEvent(CART_CHANGED_EVENT))
+      );
+    }
+  }, [donation?.id, donation?.status, donation?.paidAt]);
 
   const fetchDonation = async () => {
     if (!id) return;

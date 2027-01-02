@@ -224,7 +224,7 @@ function CurrencySelectorInner({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 z-50 w-44 rounded-xl border border-gray-100 bg-white shadow-lg overflow-hidden">
+        <div className="absolute end-0 top-full mt-2 z-50 w-44 rounded-xl border border-gray-100 bg-white shadow-lg overflow-hidden">
           {visibleCurrencies.map((curr) => (
             <button
               key={curr.code}

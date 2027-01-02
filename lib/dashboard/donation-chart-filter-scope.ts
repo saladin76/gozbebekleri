@@ -22,8 +22,9 @@ export function donationChartStatusWhere(
     createdAt: { gte: startDate, lte: endDate },
     OR: [{ paidAt: null }, { paidAt: { isSet: false } }],
   };
+  // New rows wait as PENDING; rows from before that state existed wait as PAID without paidAt.
   const pending = {
-    status: "PAID",
+    status: { in: ["PENDING", "PAID"] },
     createdAt: { gte: startDate, lte: endDate },
     OR: [{ paidAt: null }, { paidAt: { isSet: false } }],
   };

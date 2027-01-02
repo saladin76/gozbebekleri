@@ -133,23 +133,6 @@ export async function POST(req: NextRequest) {
       merchantPass,
     });
 
-    // What goes in the hash, never the hash's input string: that string is the fields
-    // CONCATENATED WITH THE MERCHANT PASSWORD, so logging it published the password in
-    // cleartext on every 3D Secure initiation, next to a `merchantPass` field carefully
-    // masked to three characters. The first three characters were never the leak.
-    console.log("[PayFor INITIATE] Hash debug:", {
-      mbrId,
-      orderId,
-      purchAmount,
-      okUrl,
-      failUrl,
-      txnType,
-      installmentCount,
-      rnd,
-      hash,
-      currency,
-    });
-
     await prisma.donation.update({
       where: { id: donation.id },
       data: {
@@ -230,10 +213,11 @@ export async function POST(req: NextRequest) {
     // to Stripe from our server — that requires "raw card data" access, which this
     // Stripe account does not have, and keeping the CVC would breach PCI DSS.
 
-    console.log("[PayFor INITIATE] Sending fields to bank:", {
-      ...formFields,
-      UserPass: "***",
-      ...(formFields.Pan ? { Pan: `****${formFields.Pan.slice(-4)}` } : {}),
+    // An allow-list, so a field added to the form later is not logged by default. The form holds the
+    // merchant's credentials and, for a saved card, the number, expiry and holder's name. The string
+    // behind the hash must never be logged either: it ends with the merchant password.
+    console.log("[PayFor INITIATE] Sending to bank:", {
+      orderId, purchAmount, currency, txnType, installmentCount, locale, savedCard: Boolean(savedCardId),
     });
 
     return NextResponse.json({

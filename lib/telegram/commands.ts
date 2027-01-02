@@ -1,4 +1,5 @@
 import type { DonationStatus } from "@prisma/client";
+import { donationFieldEmpty } from "@/lib/donations/mongo-null";
 import { prisma } from "@/lib/prisma";
 import { tgSendMessage } from "./client";
 import { getTelegramConfig } from "./config";
@@ -38,7 +39,7 @@ async function loadStatsSnapshot(periodLabel: string, range: { start: Date | nul
   // with a null paidAt, so both shapes have to match.
   const PENDING_PAID = {
     status: { in: ["PENDING", "PAID"] as DonationStatus[] },
-    paidAt: null,
+    AND: [donationFieldEmpty("paidAt")],
   };
 
   // One-time donations are stored with subscriptionId completely absent (Prisma's
@@ -365,7 +366,7 @@ export async function dispatchTelegramCommand(input: {
         await reply(
           ctx,
           await recentDonationsList(
-            { status: { in: ["PENDING", "PAID"] }, paidAt: null },
+            { status: { in: ["PENDING", "PAID"] }, AND: [donationFieldEmpty("paidAt")] },
             "⏳ تبرعات قيد التأكيد"
           )
         );

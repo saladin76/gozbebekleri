@@ -177,7 +177,8 @@ const BlogPage = ({
                   <div className="flex items-center justify-between text-xs text-gray-400">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" />
-                      {formatDate(post.createdAt)}
+                      {/* "3 minutes ago" can turn over between the server's clock and the browser's. */}
+                      <span suppressHydrationWarning>{formatDate(post.createdAt)}</span>
                     </span>
                     <span className="flex items-center gap-1 text-[#025EB8] font-semibold group-hover:text-[#FA5D17] transition-colors">
                       {t("readMore") || "Devamını Oku"} <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />

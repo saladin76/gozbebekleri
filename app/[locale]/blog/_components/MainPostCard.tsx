@@ -23,7 +23,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post }) => {
         <p className="text-sm text-gray-500 line-clamp-3">{post.description}</p>
         <div className="mt-4 flex justify-between items-center">
           <span className="text-sm text-gray-500">
-            {new Date(post.createdAt).toLocaleDateString()}
+            {new Date(post.createdAt).toLocaleDateString("en-GB", { timeZone: "Europe/Istanbul" })}
           </span>
         </div>
       </div>

@@ -106,11 +106,18 @@ export async function POST(req: NextRequest) {
     cardholderName?: string;
     nickname?: string;
     setAsDefault?: boolean;
+    saveConsent?: boolean;
   };
 
   // Note: no `cvc` field. The donor enters it at payment time and it is never
   // stored — see lib/card-crypto.ts. A client that still posts one is ignored.
   const { cardNumber, expiryDate, cardholderName, nickname, setAsDefault } = body;
+
+  // The donor must have asked for it. Refused here too, because a browser tab
+  // opened before the checkbox existed would still post every card it is given.
+  if (body.saveConsent !== true) {
+    return NextResponse.json({ error: "Consent is required to save a card" }, { status: 400 });
+  }
 
   if (!cardNumber || !expiryDate) {
     return NextResponse.json(

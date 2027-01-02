@@ -16,6 +16,8 @@ export interface PayForCardState {
   expiryDate: string; // MM/YY format
   cvv: string;
   cardholderName: string;
+  /** The donor ticked "save this card". Absent means no. */
+  saveCard?: boolean;
 }
 
 interface Props {

@@ -1,4 +1,5 @@
 'use client'
+import { FALLBACK_CAMPAIGN_IMAGE } from "@/lib/campaign/fallback-image";
 import React, { useState, useMemo } from "react";
 import {
   Sheet,
@@ -169,7 +170,7 @@ const CartSheet: React.FC<CartSheetProps> = ({
                         {/* Image */}
                         <div className="relative w-20 h-20 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
                           <Image
-                            src={item.campaign.images[0]}
+                            src={item.campaign.images?.[0] || FALLBACK_CAMPAIGN_IMAGE}
                             alt={campaignTitle}
                             fill
                             className="object-cover"

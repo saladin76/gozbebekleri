@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { commentText } from "@/lib/comments/text";
 import { getServerSession } from "next-auth";
 import { authOptions } from '../../../../auth/[...nextauth]/options';
 import { userHasDashboardPermission } from '@/lib/dashboard/permissions';
@@ -101,18 +102,18 @@ export async function PATCH(request: NextRequest, { params }: ParamsPromise) {
       );
     }
 
-    const data = await request.json();
+    const text = commentText(await request.json().catch(() => null));
+    if (!text) return NextResponse.json({ error: "Comment text is required (up to 2000 characters)" }, { status: 400 });
     const updatedComment = await prisma.comment.update({
       where: { id: commentId },
       data: {
-        text: data.text,
+        text,
       },
       include: {
         user: {
           select: {
             name: true,
             image: true,
-            email: true,
           },
         },
       },

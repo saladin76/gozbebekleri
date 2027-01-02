@@ -25,7 +25,7 @@ import { useSearchParams } from "next/navigation";
 import axios from "axios";
 import { useSession, signOut } from "next-auth/react";
 import CartSheet from "../components/CartSheet";
-import { useCart } from "@/hooks/useCart";
+import { loadCart, useCart } from "@/hooks/useCart";
 import { CART_OPEN_EVENT, CART_CHANGED_EVENT } from "@/components/CartReminder";
 import CurrencySelector from "./CurrencySelector";
 import LanguageSwitcher from "./LanguageSelector";
@@ -110,7 +110,19 @@ const Navbar = () => {
       }
     };
     fetchCartItems();
+    window.addEventListener(CART_CHANGED_EVENT, fetchCartItems);
+    return () => window.removeEventListener(CART_CHANGED_EVENT, fetchCartItems);
   }, [session, status]);
+
+  useEffect(() => loadCart(), []);
+
+  // The payment is over on these pages. Left open, the dialog hid them behind "redirecting…".
+  useEffect(() => {
+    if (/^\/(success|donation-failed)(\/|$)/.test(pathname)) {
+      setIsCartPaymentDialogOpen(false);
+      setIsCartOpen(false);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);

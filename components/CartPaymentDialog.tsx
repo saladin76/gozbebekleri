@@ -45,6 +45,8 @@ import { useSession } from "next-auth/react";
 import { PhoneInput } from "react-international-phone";
 import "react-international-phone/style.css";
 import { useIpCountry } from "@/hooks/useIpCountry";
+import { useCurrency } from "@/context/CurrencyContext";
+import { cartInCurrency } from "@/lib/cart/pricing";
 
 const CART_CHECKOUT_RESUME_KEY = "alafiya:cart-checkout-resume:v1";
 const CHECKOUT_RESUME_TTL_MS = 30 * 60 * 1000;
@@ -53,6 +55,7 @@ interface CartItem {
   id: string;
   amount: number;
   amountUSD?: number;
+  currency?: string;
   shareCount?: number | null;
   campaign: {
     id: string;
@@ -83,13 +86,18 @@ interface CartPaymentDialogProps {
 const CartPaymentDialog = ({
   isOpen,
   onClose,
-  cartItems,
+  cartItems: addedItems,
   guestMode = false,
   authCallbackUrl,
   onAuthCheckpoint,
   teamSupportDefault = null,
 }: CartPaymentDialogProps) => {
   const teamSupportFixed = teamSupportDefault != null;
+  // Everything below works in the currency being charged, never in the one an item was added in.
+  const { exchangeRates } = useCurrency();
+  const chargeCurrency = getCurrency();
+  const pricedItems = useMemo(() => cartInCurrency(addedItems, chargeCurrency, exchangeRates), [addedItems, chargeCurrency, exchangeRates]);
+  const cartItems = pricedItems ?? addedItems;
   const amount = cartItems.reduce((sum, item) => sum + (item.amount ?? item.amountUSD), 0);
   const t = useTranslations("DonationDialog");
   const tAuth = useTranslations("SignInDialog");
@@ -182,7 +190,9 @@ const CartPaymentDialog = ({
   const { data: session, status: sessionStatus } = useSession();
   const [hasSkippedAuth, setHasSkippedAuth] = useState(false);
   const useGuestCheckout = (guestMode || hasSkippedAuth) && !session?.user?.id;
-  const { clearItems } = useCart();
+  const { clearItems, startPayment } = useCart();
+  const rememberPayment = (donationId: string) =>
+    startPayment({ donationId, itemIds: addedItems.map((item) => item.id), onAccount: !!session?.user?.id });
   const router = useRouter();
   const getReferralCode = useReferralCode();
   const tracking = useTracking();
@@ -265,6 +275,9 @@ const CartPaymentDialog = ({
       setGuestFirstName(""); setGuestLastName(""); setGuestEmail("");
       setSelectedCardId(null); setSavedCards([]);
       setHasSkippedAuth(false);
+      // The dialog outlives the page (it sits in the navbar), so the next opening starts clean.
+      setRedirecting(false); setLoading(false); setCurrentStep(0);
+      setCardDetails({ cardNumber: "", expiryDate: "", cvv: "", cardholderName: "" });
     } else {
       // Auto-skip the (now-removed) sign-in step: guests proceed straight to
       // the payment step's inline form. Authenticated users are unaffected.
@@ -429,6 +442,11 @@ const CartPaymentDialog = ({
         requestCheckoutSignIn(getPaymentInfoStepIndex());
         return;
       }
+      // Without a rate the amount cannot be trusted, so nothing is charged.
+      if (!pricedItems) {
+        toast.error(t("donationFailed"));
+        return;
+      }
       setLoading(true);
 
       // Save phone if new
@@ -537,6 +555,7 @@ const CartPaymentDialog = ({
           const res = await axios.post("/api/cart/payment", basePayload);
           if (!res.data?.success) { onClose(); return; }
           targetDonationId = res.data.donation.id as string;
+          rememberPayment(targetDonationId);
           targetFailToken = (res.data.failToken as string | null) ?? null;
 
           const intentRes = await axios.post("/api/stripe/charge", { donationId: targetDonationId, locale });
@@ -582,6 +601,7 @@ const CartPaymentDialog = ({
         const res = await axios.post("/api/cart/payment", basePayload);
         if (!res.data?.success) { onClose(); return; }
         const donationId = res.data.donation.id as string;
+        rememberPayment(donationId);
 
         // Saved card: server decrypts PAN + uses stored Expiry/CardHolderName.
         // New card: server returns base fields; browser appends Pan/Expiry/CardHolderName/Cvv2.
@@ -700,6 +720,7 @@ const CartPaymentDialog = ({
       // ── Any other payment method ───────────────────────────────────────
       const res = await axios.post("/api/cart/payment", basePayload);
       if (res.data?.success) {
+        rememberPayment(res.data.donation.id);
         isRedirecting = true; setRedirecting(true);
         clearItems(); confetti.onOpen();
         router.push(

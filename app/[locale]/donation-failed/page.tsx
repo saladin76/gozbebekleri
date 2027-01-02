@@ -22,6 +22,7 @@ import {
   Wifi,
 } from "lucide-react";
 
+import { loadCart, useCart } from "@/hooks/useCart";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -175,6 +176,8 @@ export default function DonationFailedPage() {
       const res = await axios.post(`/api/donations/${donation.id}/retry`);
       const newId = res.data?.id as string | undefined;
       if (!newId) throw new Error("retry returned no id");
+      loadCart();
+      useCart.getState().movePayment(donation.id, newId);
 
       // Every one-time retry goes to Stripe Checkout — including a donation the
       // Turkish bank (PayFor) declined: PayFor is the first gateway for all

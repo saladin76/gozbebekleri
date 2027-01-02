@@ -20,6 +20,7 @@ import {
   getDonorCountryCodeForSnapshot,
   normalizeDonorCountryCode,
 } from "@/lib/donations/donor-country-code";
+import { amountContradictsItsUsd } from "@/lib/cart/pricing";
 import { resolveGuestDonor } from "@/lib/users/resolve-guest-donor";
 import { BLOCKED_EMAIL_ERROR, isBlockedEmail } from "@/lib/security/blocked-emails";
 
@@ -269,13 +270,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (itemsResolved.some((item, i) => amountContradictsItsUsd((items as CartItemIn[])[i]?.amountUSD, item.amountUSD))) {
+      console.error("[cart/payment] refused: amounts do not match the currency", { currency: currencyNorm });
+      return NextResponse.json(
+        { error: "The cart amounts do not match the selected currency. Please refresh the page.", code: "CART_CURRENCY_MISMATCH" },
+        { status: 409 }
+      );
+    }
+
     // Verify all campaigns exist and are active
     const campaignIds = (items as { campaignId: string }[]).map((item) => item.campaignId);
     const campaigns = await prisma.campaign.findMany({
       where: { id: { in: campaignIds } },
     });
 
-    if (campaigns.length !== items.length) {
+    // Distinct projects: the same one may be in the cart twice.
+    if (campaigns.length !== new Set(campaignIds).size) {
       return NextResponse.json(
         { error: "One or more campaigns not found" },
         { status: 404 }

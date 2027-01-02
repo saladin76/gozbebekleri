@@ -15,6 +15,9 @@ import Image from "next/image";
 import Spinner from "../components/ui/spinner";
 import { useTranslations, useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
+import { useCurrency } from "@/context/CurrencyContext";
+import { getCurrency } from "@/hooks/useCampaignValue";
+import { cartInCurrency } from "@/lib/cart/pricing";
 import { resolveShareUnit, type ShareLabelsConfig } from "@/lib/campaign/share-labels";
 
 interface CartItem {
@@ -56,7 +59,13 @@ const CartSheet: React.FC<CartSheetProps> = ({
   const [loadingItemId, setLoadingItemId] = useState<string | null>(null);
   const [removingItemId, setRemovingItemId] = useState<string | null>(null);
 
-  const items = useMemo(() => Array.isArray(cartItems) ? cartItems : [], [cartItems]);
+  // Shown in the currency the checkout will charge in.
+  const { exchangeRates } = useCurrency();
+  const chargeCurrency = getCurrency();
+  const items = useMemo(() => {
+    const added = Array.isArray(cartItems) ? cartItems : [];
+    return cartInCurrency(added, chargeCurrency, exchangeRates) ?? added;
+  }, [cartItems, chargeCurrency, exchangeRates]);
 
   const totals = useMemo(() => {
     const currencies = [...new Set(items.map((i) => i.currency).filter(Boolean))];

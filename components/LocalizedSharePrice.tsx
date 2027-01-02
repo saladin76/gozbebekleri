@@ -6,7 +6,6 @@ import {
   resolveSharePriceOverride,
 } from "@/lib/campaign/campaign-modes";
 import { formatNumber } from "@/hooks/formatNumber";
-import { getCurrency, getCurrencySymbol } from "@/hooks/useCampaignValue";
 
 type Props = {
   sharePriceUSD: number;
@@ -23,10 +22,8 @@ export function LocalizedSharePrice({
   suggestedShareCounts,
   className,
 }: Props) {
-  const { convertToCurrency } = useCurrency();
+  const { convertToCurrency, currencyCode: code, currencySymbol } = useCurrency();
   const parsed = parseSuggestedShareCounts(suggestedShareCounts ?? null);
-  const codeRaw = getCurrency();
-  const code = !codeRaw || codeRaw === "DEFAULT" ? "USD" : codeRaw;
 
   const override = resolveSharePriceOverride(parsed, code);
   const price =
@@ -44,7 +41,7 @@ export function LocalizedSharePrice({
       <span dir="ltr">${formatNumber(price)}</span>
     ) : (
       <span dir="ltr">
-        {formatNumber(price)} {getCurrencySymbol()}
+        {formatNumber(price)} {currencySymbol}
       </span>
     );
 

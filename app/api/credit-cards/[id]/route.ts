@@ -27,6 +27,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       ...(body.isDefault !== undefined && { isDefault: body.isDefault }),
       ...(body.nickname !== undefined && { nickname: body.nickname }),
     },
+    // Never the stored number, even encrypted.
+    select: { id: true, last4: true, cardType: true, expiryDate: true, isDefault: true, nickname: true },
   });
 
   return NextResponse.json({ card: updated });

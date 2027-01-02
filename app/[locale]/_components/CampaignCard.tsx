@@ -6,7 +6,7 @@ import Image from "next/image";
 import { Link, usePathname, useRouter } from "@/i18n/routing";
 import { appendCurrencyQuery, getCurrencyCodeForLinks } from "@/lib/currency-link";
 import { useSearchParams } from "next/navigation";
-import { getCurrencySymbol } from "@/hooks/useCampaignValue";
+import { FALLBACK_CAMPAIGN_IMAGE as FALLBACK_IMG } from "@/lib/campaign/fallback-image";
 import { formatNumber } from "@/hooks/formatNumber";
 import { useCurrency } from "@/context/CurrencyContext";
 import { useTranslations } from "next-intl";
@@ -22,7 +22,6 @@ import { TRANSLATION_UNAVAILABLE } from "@/lib/campaign/localized-title";
 import { isValidLocale } from "@/lib/locales";
 
 const RESUME_KEY = "campaignDonateResume";
-const FALLBACK_IMG = "https://i.ibb.co/N2zVsqfg/calisma-alanlarimiz-egitim-sektoru.jpg";
 
 // 4:3 crop — matches the aspect-[4/3] container used everywhere.
 // q_auto:eco is ~30% smaller than q_auto:good with no perceptible quality loss for thumbnails;
@@ -90,7 +89,7 @@ interface CampaignCardProps {
 export function CampaignCard({ campaign, className, onClick, isFeatured = false, compact = false, listView = false, priority = false }: CampaignCardProps) {
   const t = useTranslations("CampaignsPage");
   const locale = useLocale();
-  const { convertToCurrency } = useCurrency();
+  const { convertToCurrency, currencySymbol: symbol } = useCurrency();
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -112,7 +111,6 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
   const progress = Math.min(Number(campaign.progress ?? 0), 100);
   const raised = convertToCurrency(Math.round(campaign.currentAmount)).convertedValue ?? 0;
   const target = convertToCurrency(Math.round(campaign.targetAmount)).convertedValue ?? 0;
-  const symbol = getCurrencySymbol();
   const isOpenGoal = String(campaign.goalType ?? "").toLowerCase() === "open";
   const hasTargetAmount = Number(campaign.targetAmount) > 0;
   const hideBottomStats = isOpenGoal && !hasTargetAmount;
@@ -179,7 +177,7 @@ export function CampaignCard({ campaign, className, onClick, isFeatured = false,
     );
   };
 
-  const rawImgSrc = campaign.images[0] || FALLBACK_IMG;
+  const rawImgSrc = campaign.images?.[0] || FALLBACK_IMG;
   const imgSrc = buildImgSrc(rawImgSrc);
 
   return (

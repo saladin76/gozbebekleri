@@ -271,6 +271,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
 
   const fmtDate = (iso: string) =>
     new Date(iso).toLocaleDateString(locale === "ar" ? "ar-SA" : locale === "fr" ? "fr-FR" : "en-US", {
+      timeZone: "Europe/Istanbul",
       year: "numeric", month: "long", day: "numeric",
     });
 
@@ -580,7 +581,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
                                 <div className="flex items-center justify-between gap-2 mb-1">
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     <span className="text-sm font-semibold text-gray-900">{comment.user.name}</span>
-                                    <span className="text-[11px] text-gray-400">{new Date(comment.createdAt).toLocaleDateString(locale === "ar" ? "ar-SA" : locale === "fr" ? "fr-FR" : "en-US")}</span>
+                                    <span className="text-[11px] text-gray-400">{new Date(comment.createdAt).toLocaleDateString(locale === "ar" ? "ar-SA" : locale === "fr" ? "fr-FR" : "en-US", { timeZone: "Europe/Istanbul" })}</span>
                                   </div>
                                   {!!session?.user?.id && session.user.id === comment.userId && (
                                     <div className="relative flex-shrink-0">
@@ -638,7 +639,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
                               <Users className="w-4 h-4" />
                               <span className="text-xs font-semibold uppercase tracking-wide">{t("donor")}</span>
                             </div>
-                            <span className="text-2xl sm:text-3xl font-extrabold text-gray-900">{campaign.donationCount.toLocaleString()}</span>
+                            <span className="text-2xl sm:text-3xl font-extrabold text-gray-900">{campaign.donationCount.toLocaleString("en-US")}</span>
                           </div>
                           <div className="bg-[#FA5D17]/6 rounded-xl p-4 flex flex-col gap-1">
                             <div className="flex items-center gap-1.5 text-[#FA5D17] mb-1">
@@ -667,7 +668,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
                                     <p className="text-[11px] text-gray-400 font-medium">{label}</p>
                                     <p className="text-sm font-bold text-gray-900 truncate">{stat!.donor}</p>
                                   </div>
-                                  <span className="text-sm font-bold text-[#025EB8] flex-shrink-0">{stat!.amount.toLocaleString()}</span>
+                                  <span className="text-sm font-bold text-[#025EB8] flex-shrink-0">{stat!.amount.toLocaleString("en-US")}</span>
                                 </div>
                               ))}
                             </div>

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { useCurrency } from "@/context/CurrencyContext";
+import { localAmount } from "@/lib/currency-hydration";
 import { showcaseFontVars } from "@/lib/fonts/showcase";
 import CampaignCard, { type CampaignCardData } from "@/app/[locale]/_components/CampaignCard";
 import { resolveShareUnit, type ShareLabelsConfig } from "@/lib/campaign/share-labels";
@@ -69,7 +70,7 @@ function Crescent({ className = "" }: { className?: string }) {
 export default function RamadanPage({ cards, fitrah, sponsorship, iftar }: Props) {
   const t = useTranslations("RamadanPage");
   const locale = useLocale();
-  const { convertToCurrency, getCurrency } = useCurrency();
+  const { convertToCurrency, currencyCode } = useCurrency();
 
   // The clock starts on the client. Rendering a countdown on the server would
   // bake the server's "now" into the HTML and serve a stale one from the cache.
@@ -105,10 +106,14 @@ export default function RamadanPage({ cards, fitrah, sponsorship, iftar }: Props
   >(null);
 
   const fitrahUnitUSD = fitrah?.unitPriceUSD ?? null;
-  const fitrahUnitLocal = fitrahUnitUSD != null ? convertToCurrency(fitrahUnitUSD) : null;
-  const fitrahTotalLocal = fitrahUnitLocal != null ? fitrahUnitLocal * people : null;
-  const money = (n: number) =>
-    `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(n))} ${getCurrency()}`;
+  const fitrahUnitLocal = fitrahUnitUSD != null ? localAmount(convertToCurrency(fitrahUnitUSD)) : null;
+  const fitrahTotalLocal = fitrahUnitLocal != null ? Math.round(fitrahUnitLocal * people * 100) / 100 : null;
+  // Whole amounts stay whole; a price such as 7.50 must not be shown as 8 and
+  // then charged as 7.50.
+  const money = (n: number | null) =>
+    n == null
+      ? "…"
+      : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(Math.round(n * 100) / 100)} ${currencyCode}`;
   /**
    * "3 أفراد" as one phrase, so the locale's own counting rules shape it. A
    * campaign that names its own unit supplies the word instead, and only the
@@ -221,7 +226,7 @@ export default function RamadanPage({ cards, fitrah, sponsorship, iftar }: Props
       ) : null}
 
       {/* ---- Zakat al-Fitr ------------------------------------------------- */}
-      {fitrah && fitrahUnitLocal != null ? (
+      {fitrah && fitrahUnitUSD != null ? (
         <section className="border-y border-[#D9DEE6] bg-white">
           <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-16 sm:px-7 lg:grid-cols-[1fr_440px] lg:py-20">
             <div className="flex flex-col justify-center gap-4">
@@ -270,9 +275,9 @@ export default function RamadanPage({ cards, fitrah, sponsorship, iftar }: Props
               </div>
               <p className="mt-4 text-center text-sm text-[#5B6475]">{peopleLabel(people)}</p>
               <p className="mt-1 text-center text-2xl font-bold text-[#065EA4]">
-                {fitrahTotalLocal != null ? money(fitrahTotalLocal) : null}
+                {money(fitrahTotalLocal)}
               </p>
-              <button type="button" onClick={payFitrah} className={`${CTA} mt-5 h-12 w-full px-5`}>
+              <button type="button" onClick={payFitrah} disabled={fitrahTotalLocal == null} className={`${CTA} mt-5 h-12 w-full px-5`}>
                 {t("fitrahPay")}
               </button>
             </div>
@@ -337,7 +342,7 @@ export default function RamadanPage({ cards, fitrah, sponsorship, iftar }: Props
                   <b className="text-xl font-bold text-[#065EA4]">{m.title}</b>
                   {m.unitPriceUSD != null ? (
                     <span className="text-sm text-[#5B6475]">
-                      {t("monthlyFrom", { amount: money(convertToCurrency(m.unitPriceUSD)) })}
+                      {t("monthlyFrom", { amount: money(localAmount(convertToCurrency(m.unitPriceUSD))) })}
                     </span>
                   ) : null}
                   {/* The monthly option lives on the campaign's own page, where the

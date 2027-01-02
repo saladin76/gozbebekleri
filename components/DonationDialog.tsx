@@ -3,6 +3,7 @@ import { presetsAtOrAboveMinimum } from "@/lib/campaign/preset-minimum";
 import { getStripePromise } from "@/lib/stripe-client";
 import { StripePaymentStep, type StripePaymentHandle } from "@/components/StripePaymentStep";
 import { PayForCardForm, type PayForCardState } from "@/components/PayForCardForm";
+import { RemoveSavedCard, SaveCardConsent, saveCardIfAgreed } from "@/components/SavedCardControls";
 import { SignInPanel } from "@/components/SignInDialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -1637,6 +1638,16 @@ const DonationDialog = ({
                     <span className="font-medium text-gray-700">{t("useNewCard")}</span>
                     {!selectedCardId && <span className="w-5 h-5 rounded-full bg-[#025EB8] flex items-center justify-center shrink-0"><svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span>}
                   </button>
+                  {selectedCardId && (
+                    <RemoveSavedCard
+                      cardId={selectedCardId}
+                      onRemoved={(id) => {
+                        setSavedCards((cards) => cards.filter((c) => c.id !== id));
+                        setSelectedCardId(null);
+                        setCardDetails({ cardNumber: "", expiryDate: "", cvv: "", cardholderName: "" });
+                      }}
+                    />
+                  )}
                 </div>
               </div>
             )}
@@ -1674,12 +1685,15 @@ const DonationDialog = ({
 
             {/* PayFor manual form — only when no saved card + use3D */}
             {paymentMethod === "CARD" && use3D && !selectedCardId && (
+              <>
               <PayForCardForm
                 cardDetails={cardDetails}
                 setCardDetails={setCardDetails}
                 cardFocus={cardFocus}
                 setCardFocus={setCardFocus}
               />
+                {session?.user?.id && <SaveCardConsent cardDetails={cardDetails} setCardDetails={setCardDetails} />}
+              </>
             )}
 
             {useGuestCheckout && (
@@ -2101,15 +2115,7 @@ const DonationDialog = ({
               const [mm, yy] = cardDetails.expiryDate.split("/");
               const newPan = cardDetails.cardNumber.replace(/\s/g, "");
 
-              // Save new card (fire-and-forget, non-blocking)
-              if (session?.user?.id && newPan.length >= 13) {
-                axios.post("/api/credit-cards", {
-                  // No cvc: it is never stored, so it is never sent here.
-                  cardNumber: newPan,
-                  expiryDate: cardDetails.expiryDate,
-                  cardholderName: cardDetails.cardholderName || undefined,
-                }).catch(() => {});
-              }
+              saveCardIfAgreed(cardDetails, Boolean(session?.user?.id));
 
               browserCardFields.Pan = newPan;
               browserCardFields.Expiry = `${mm ?? ""}${yy ?? ""}`;

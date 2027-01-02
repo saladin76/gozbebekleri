@@ -67,7 +67,7 @@ const DonationSidebar = ({ campaign, isMobileSticky = false }: DonationSidebarPr
                 : r.currency;
       const val =
         typeof r.convertedValue === "number"
-          ? r.convertedValue.toLocaleString(undefined, {
+          ? r.convertedValue.toLocaleString("en-US", {
               minimumFractionDigits: 0,
               maximumFractionDigits: 0,
             })
@@ -77,7 +77,7 @@ const DonationSidebar = ({ campaign, isMobileSticky = false }: DonationSidebarPr
     return (
       "$" +
       (typeof n === "number"
-        ? n.toLocaleString(undefined, {
+        ? n.toLocaleString("en-US", {
             minimumFractionDigits: 0,
             maximumFractionDigits: 0,
           })

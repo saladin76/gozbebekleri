@@ -5,6 +5,8 @@ import { Elements } from "@stripe/react-stripe-js";
 import { getStripePromise } from "@/lib/stripe-client";
 import { StripePaymentStep, type StripePaymentHandle } from "@/components/StripePaymentStep";
 import { PayForCardForm, type PayForCardState } from "@/components/PayForCardForm";
+import { RemoveSavedCard, SaveCardConsent, saveCardIfAgreed } from "@/components/SavedCardControls";
+import { FALLBACK_CAMPAIGN_IMAGE as FALLBACK_IMG } from "@/lib/campaign/fallback-image";
 import { SignInPanel } from "@/components/SignInDialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -627,15 +629,7 @@ const CartPaymentDialog = ({
           browserCardFields.Cvv2 = cardDetails.cvv;
         } else {
           const newPan = cardDetails.cardNumber.replace(/\s/g, "");
-          // Save new card fire-and-forget
-          if (session?.user?.id && newPan.length >= 13) {
-            axios.post("/api/credit-cards", {
-              // No cvc: it is never stored, so it is never sent here.
-              cardNumber:     newPan,
-              expiryDate:     cardDetails.expiryDate,
-              cardholderName: cardDetails.cardholderName || undefined,
-            }).catch(() => {});
-          }
+          saveCardIfAgreed(cardDetails, Boolean(session?.user?.id));
           const [mm, yy] = cardDetails.expiryDate.split("/");
           browserCardFields.Pan = newPan;
           browserCardFields.Expiry = `${mm ?? ""}${yy ?? ""}`; // MMYY
@@ -854,7 +848,7 @@ const CartPaymentDialog = ({
             return (
               <div key={item.id} className={`flex items-center gap-2 w-full min-w-0 ${locale === "ar" ? "flex-row-reverse" : ""}`}>
                 <div className={`flex items-center gap-2 flex-1 min-w-0 overflow-hidden ${locale === "ar" ? "flex-row-reverse" : ""}`}>
-                  <Image src={item.campaign.images[0]} alt={title} width={80} height={80} className="w-14 h-14 sm:w-20 sm:h-20 rounded-lg object-cover flex-shrink-0 shadow-sm" />
+                  <Image src={item.campaign.images?.[0] || FALLBACK_IMG} alt={title} width={80} height={80} className="w-14 h-14 sm:w-20 sm:h-20 rounded-lg object-cover flex-shrink-0 shadow-sm" />
                   <div className={`min-w-0 max-w-48 ${locale === "ar" ? "text-right" : "text-left"}`}>
                     <span className="text-gray-900 font-medium text-sm block line-clamp-3" title={title}>{title}</span>
                     {item.shareCount != null && item.shareCount > 0 && (() => {
@@ -975,6 +969,16 @@ const CartPaymentDialog = ({
                 <span className="font-medium text-gray-700">{t("useNewCard")}</span>
                 {!selectedCardId && <span className="w-5 h-5 rounded-full bg-[#025EB8] flex items-center justify-center shrink-0"><svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span>}
               </button>
+              {selectedCardId && (
+                <RemoveSavedCard
+                  cardId={selectedCardId}
+                  onRemoved={(id) => {
+                    setSavedCards((cards) => cards.filter((c) => c.id !== id));
+                    setSelectedCardId(null);
+                    setCardDetails({ cardNumber: "", expiryDate: "", cvv: "", cardholderName: "" });
+                  }}
+                />
+              )}
             </div>
           </div>
         )}
@@ -1012,12 +1016,15 @@ const CartPaymentDialog = ({
 
         {/* PayFor — full form when no saved card + use3D */}
         {paymentMethod === "CARD" && use3D && !selectedCardId && (
+          <>
           <PayForCardForm
             cardDetails={cardDetails}
             setCardDetails={setCardDetails}
             cardFocus={cardFocus}
             setCardFocus={setCardFocus}
           />
+            {session?.user?.id && <SaveCardConsent cardDetails={cardDetails} setCardDetails={setCardDetails} />}
+          </>
         )}
 
         {/* Minimum Stripe amount warning */}

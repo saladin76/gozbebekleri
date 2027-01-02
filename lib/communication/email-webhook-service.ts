@@ -68,6 +68,20 @@ async function recordEvent(data: {
   }
 }
 
+const KEYS_PER_READ = 500;
+
+/** Which of these events are stored already. A failed read only means the slower per-event check. */
+async function knownIdempotencyKeys(keys: string[]): Promise<Set<string>> {
+  const known = new Set<string>();
+  for (let i = 0; i < keys.length; i += KEYS_PER_READ) {
+    const rows = await prisma.communicationProviderEvent
+      .findMany({ where: { idempotencyKey: { in: keys.slice(i, i + KEYS_PER_READ) } }, select: { idempotencyKey: true } })
+      .catch(() => []);
+    for (const row of rows) if (row.idempotencyKey) known.add(row.idempotencyKey);
+  }
+  return known;
+}
+
 export async function processElasticEmailEvents(events: NormalizedEmailEvent[]): Promise<EmailWebhookSummary> {
   const summary: EmailWebhookSummary = { received: events.length, processed: 0, duplicates: 0, deliveryUpdates: 0, unmatched: 0, campaignUpdates: 0, suppressed: 0 };
   if (!process.env.DATABASE_URL) return summary;
@@ -77,7 +91,17 @@ export async function processElasticEmailEvents(events: NormalizedEmailEvent[]):
   // header overstating success until it is re-derived.
   const touchedCampaigns = new Set<string>();
 
+  // The sync cron re-reads a three-hour window every 15 minutes, so almost every event is one we
+  // already hold. Dropping those with a few bulk reads, instead of two reads per event, is what
+  // keeps the run inside its time limit. `recordEvent` still checks each remaining one.
+  const known = await knownIdempotencyKeys(events.map((event) => event.idempotencyKey));
+
   for (const event of events) {
+    if (known.has(event.idempotencyKey)) {
+      summary.duplicates += 1;
+      continue;
+    }
+
     const delivery = await prisma.communicationDelivery
       .findFirst({ where: { providerMessageId: event.providerMessageId }, select: { id: true, status: true, campaignId: true } })
       .catch(() => null);

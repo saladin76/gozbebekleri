@@ -8,7 +8,8 @@ import { EditorialFaq } from "@/components/content/EditorialFaq";
 import axios from "axios";
 import Image from "next/image";
 import { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { SUPPORTED_LOCALES } from "@/lib/locales";
 import React from "react";
 import { prisma } from "@/lib/prisma";
 import {
@@ -197,6 +198,7 @@ export default async function BlogPost({
   const params = {...routeParams, postId: decodeRouteKey(routeParams.postId)};
   const baseUrl = process.env.NEXT_PUBLIC_API_URL || "https://gozbebekleri.org";
   const locale = params.locale || "ar";
+  if (!(SUPPORTED_LOCALES as readonly string[]).includes(locale)) notFound();
   const msgs = await import(`../../../../i18n/messages/${locale}.json`);
   const t = (k: string) => msgs?.default?.Blog?.[k] ?? k;
 
@@ -230,7 +232,10 @@ export default async function BlogPost({
   // Fetch the post and similar posts (API already returns localized fields)
   const res = await axios.get(`${baseUrl}/api/posts/${params.postId}`, {
     params: { locale },
+    // A mistyped or deleted article is a missing page, not a server error.
+    validateStatus: (status) => status === 200 || status === 404,
   });
+  if (res.status === 404) notFound();
   const { post, similarPosts } = res.data;
 
   // Helper to pick a localized value: prefer a top-level localized field, then translations array, then post.fieldAR/EN/FR

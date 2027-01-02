@@ -158,6 +158,7 @@ function donationReceiptAllowed(d: Pick<DonationForProfile, "paymentStatus">) {
 
 const ProfilePage = () => {
   const t = useTranslations("Profile");
+  const tContact = useTranslations("ContactUs");
   const { data: session } = useSession();
   const locale = useLocale();
   const isRtl = locale === "ar";
@@ -180,7 +181,6 @@ const ProfilePage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isDownloading, setIsDownloading] = useState<string | null>(null);
   const [isPauseDialogOpen, setIsPauseDialogOpen] = useState(false);
-  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [selectedDonation, setSelectedDonation] = useState<DonationForProfile | null>(null);
   const [subscriptionSettingsDonation, setSubscriptionSettingsDonation] =
     useState<DonationForProfile | null>(null);
@@ -305,34 +305,6 @@ const ProfilePage = () => {
       setIsLoading(false);
       setIsPauseDialogOpen(false);
       setSelectedDonation(null);
-    }
-  };
-
-  const handleCancelSubscription = async () => {
-    if (!subscriptionSettingsDonation) return;
-    setIsLoading(true);
-    try {
-      const response = await axios.put(
-        `/api/donations/${subscriptionSettingsDonation.id}`,
-        { status: "CANCELLED" }
-      );
-      const updated = response.data as DonationForProfile;
-      setUser((prev) => {
-        if (!prev || !prev.donations) return prev;
-        return {
-          ...prev,
-          donations: prev.donations.map((d) =>
-            d.id === subscriptionSettingsDonation.id ? { ...d, ...updated } : d
-          ),
-        };
-      });
-      setSubscriptionSettingsDonation(null);
-      setIsCancelDialogOpen(false);
-      toast.success(t("toast.subscriptionCancelled"));
-    } catch {
-      toast.error(t("toast.subscriptionUpdateError"));
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -1088,13 +1060,13 @@ const ProfilePage = () => {
             {sub.status !== "CANCELLED" && (
               <>
                 <Separator />
-                <Button
-                  variant="ghost"
-                  className="w-full text-red-600 hover:text-red-700 hover:bg-red-50"
-                  onClick={() => setIsCancelDialogOpen(true)}
-                >
-                  {t("subscriptions.cancelSubscription")}
-                </Button>
+                {/* Cancelling is done by the association, so this says how to ask for it. */}
+                <p className="text-center text-sm text-slate-600">
+                  {t("subscriptions.cancelViaUs")}{" "}
+                  <a href={`/${locale}/contact-us`} className="font-medium text-[#025EB8] underline">
+                    {tContact("pageTitle")}
+                  </a>
+                </p>
               </>
             )}
           </div>
@@ -1299,30 +1271,6 @@ const ProfilePage = () => {
                 t("subscriptions.pause")
               ) : (
                 t("subscriptions.resume")
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Cancel dialog */}
-      <AlertDialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("subscriptions.cancelSubscription")}</AlertDialogTitle>
-            <AlertDialogDescription>{t("cancelDialog.description")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("deleteDialog.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleCancelSubscription}
-              disabled={isLoading}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                t("subscriptions.cancel")
               )}
             </AlertDialogAction>
           </AlertDialogFooter>

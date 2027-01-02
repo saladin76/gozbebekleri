@@ -7,6 +7,7 @@ import {
   auditActorFromSiteSession,
   auditStreamForRole,
 } from "@/lib/audit-log";
+import { grantDonationView, hasDonationViewCookie } from "@/lib/donations/view-access";
 import { ensureDonationRetryChainIndex } from "@/lib/donations/retry-chain-index";
 
 /** How many rows one original order's retry chain may ever contain, in total. */
@@ -40,7 +41,7 @@ const MAX_RETRIES_PER_CHAIN = 3;
  * the success page uses).
  */
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -170,12 +171,14 @@ export async function POST(
       });
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       id: clone.id,
       provider: source.provider ?? null,
       paymentMethod: source.paymentMethod,
       currency: source.currency,
     });
+    // Access carries over from the original; retrying a donation by its id alone grants none.
+    return hasDonationViewCookie(req, source.id) ? grantDonationView(response, clone.id) : response;
   } catch (err) {
     console.error("[donation retry] failed:", err);
     return NextResponse.json(

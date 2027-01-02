@@ -10,6 +10,7 @@ import { userHasDashboardPermission } from "@/lib/dashboard/permissions";
 import { inferLocaleFromRequest } from "@/lib/preferred-lang";
 import { writeAuditLog, auditStreamForRole } from "@/lib/audit-log";
 import { mintDonationFailToken } from "@/lib/donations/fail-token";
+import { grantDonationView } from "@/lib/donations/view-access";
 import {
   convertAmountInCurrencyToUsd,
   normalizeDonationCurrencyCode,
@@ -393,12 +394,12 @@ export async function POST(request: NextRequest) {
       });
 
       void import("@/lib/site-security/donation-guard").then((m) => m.recordDonationGuardAttempt(donationGuard, [result.donation?.id])).catch(() => undefined);
-      return NextResponse.json({
+      return grantDonationView(NextResponse.json({
         success: true,
         subscription: result.subscription,
         donation: result.donation,
         failToken: result.donation?.id ? mintDonationFailToken(result.donation.id) : null,
-      });
+      }), result.donation?.id);
     }
 
     const donation = await prisma.$transaction(async (tx) => {
@@ -465,11 +466,11 @@ export async function POST(request: NextRequest) {
     });
 
     void import("@/lib/site-security/donation-guard").then((m) => m.recordDonationGuardAttempt(donationGuard, [donation.id])).catch(() => undefined);
-    return NextResponse.json({
+    return grantDonationView(NextResponse.json({
       success: true,
       donation,
       failToken: mintDonationFailToken(donation.id),
-    });
+    }), donation.id);
   } catch (error) {
     console.error("Error creating donation:", error);
     return NextResponse.json(

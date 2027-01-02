@@ -1,20 +1,27 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { facebookUrl } from "@/lib/security/facebook-share-url";
 
+const MAX_HOPS = 5;
+
+/** GET /api/resolve-url?url= — follow a Facebook share link. Every hop is checked, not only the first. */
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const url = searchParams.get('url');
-  if (!url) return NextResponse.json({ error: 'missing url' }, { status: 400 });
+  let current = facebookUrl(new URL(request.url).searchParams.get("url"));
+  if (!current) return NextResponse.json({ error: "Only Facebook links can be resolved" }, { status: 400 });
 
   try {
-    const res = await fetch(url, {
-      method: 'HEAD',
-      redirect: 'follow',
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)',
-      },
-    });
-    return NextResponse.json({ resolved: res.url });
+    for (let hop = 0; hop < MAX_HOPS; hop += 1) {
+      const res = await fetch(current, {
+        method: "HEAD",
+        redirect: "manual",
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1)" },
+        signal: AbortSignal.timeout(5000),
+      });
+      const next = facebookUrl(res.headers.get("location"), current.href);
+      if (!next) break;
+      current = next;
+    }
   } catch {
-    return NextResponse.json({ resolved: url });
+    // The page falls back to embedding the link as it is.
   }
+  return NextResponse.json({ resolved: current.href });
 }

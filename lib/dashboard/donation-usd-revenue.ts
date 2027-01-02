@@ -51,7 +51,8 @@ export const PAID_CONTRIBUTING_FILTER: Prisma.DonationWhereInput = {
  */
 export function donationStatusWhere(status: string | null | undefined): Prisma.DonationWhereInput | null {
   if (status === "PAID") return PAID_DONATION_FILTER;
-  if (status === "PENDING") return { status: "PAID", OR: [{ paidAt: null }, { paidAt: { isSet: false } }] };
+  // New rows wait as PENDING; rows from before that state existed wait as PAID without paidAt.
+  if (status === "PENDING") return { status: { in: ["PENDING", "PAID"] }, OR: [{ paidAt: null }, { paidAt: { isSet: false } }] };
   if (status === "FAILED") return { status: "FAILED" };
   return null;
 }

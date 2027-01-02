@@ -5,6 +5,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '../../auth/[...nextauth]/options';
 import { Prisma, SubscriptionStatus } from '@prisma/client';
 import { userHasDashboardPermission } from '@/lib/dashboard/permissions';
+import { ProviderSyncError, applyPlanStatusAtProvider } from '@/lib/donations/subscription-provider-control';
+import { donorPlanChangeRefusal } from '@/lib/donations/subscription-provider-rules';
 import { isRevenueDashboardUser } from '@/lib/dashboard/api-auth';
 import { convertAmountInCurrencyToUsd, normalizeDonationCurrencyCode } from '@/lib/exchange/convert-amount-in-currency-to-usd';
 import {
@@ -15,6 +17,7 @@ import {
 } from '@/lib/audit-log';
 import Stripe from 'stripe';
 import { dispatchDonationPaid } from "@/lib/events/dispatch";
+import { DONATION_PRIVATE_FIELDS, hasDonationViewCookie, publicDonationView } from "@/lib/donations/view-access";
 import {
   recomputeCampaignCurrentAmount as sharedRecomputeCampaign,
   recomputeCategoryCurrentAmount as sharedRecomputeCategory,
@@ -104,9 +107,7 @@ export async function GET(
 
     const donation = await prisma.donation.findUnique({
       where: { id },
-      omit: {
-        cardDetails: true,
-      },
+      omit: DONATION_PRIVATE_FIELDS,
       include: {
         donor: {
           select: {
@@ -165,22 +166,19 @@ export async function GET(
       );
     }
 
-    // Guest donations have no session — the unguessable donation id acts as
-    // the access token (same posture as Stripe checkout session IDs). For
-    // authenticated users, still require ownership or revenue-dashboard
-    // permission to prevent cross-account snooping.
-    if (session) {
-      const canViewAllDonations =
-        userHasDashboardPermission(session.user, 'revenue') ||
-        userHasDashboardPermission(session.user, 'donationsEdit');
-      if (!canViewAllDonations && session.user.id !== donation.donorId) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-    }
+    // The id alone identifies nobody. Full details need the owner's session or staff permission;
+    // the browser that created the donation gets the donor's name as well. See view-access.ts.
+    const fullAccess = Boolean(
+      session?.user &&
+        (session.user.id === donation.donorId ||
+          userHasDashboardPermission(session.user, 'revenue') ||
+          userHasDashboardPermission(session.user, 'donationsEdit')),
+    );
+    const viewer = hasDonationViewCookie(request, id) ? 'browser' : 'public';
 
     const sub = donation.subscription;
     const response = {
-      ...donation,
+      ...(fullAccess ? donation : publicDonationView(donation, viewer)),
       type: donation.subscriptionId ? ('MONTHLY' as const) : ('ONE_TIME' as const),
       // Default to CARD on read for legacy rows where the field was never
       // written. Every current create path sets CARD explicitly,
@@ -191,7 +189,7 @@ export async function GET(
       nextBillingDate: sub?.nextBillingDate ?? null,
       lastBillingDate: sub?.lastBillingDate ?? null,
     };
-    return NextResponse.json(response);
+    return NextResponse.json(response, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Error fetching donation:', error);
     return NextResponse.json(
@@ -226,7 +224,10 @@ export async function PUT(
       include: {
         items: true,
         subscription: {
-          select: { id: true, status: true, nextBillingDate: true, lastBillingDate: true },
+          select: {
+            id: true, status: true, nextBillingDate: true, lastBillingDate: true,
+            provider: true, stripeSubscriptionId: true, payforToken: true,
+          },
         },
       },
     });
@@ -270,7 +271,7 @@ export async function PUT(
     if (Object.keys(updates).length === 0) {
       const out = await prisma.donation.findUnique({
         where: { id },
-        omit: { cardDetails: true },
+        omit: DONATION_PRIVATE_FIELDS,
         include: {
           donor: { select: { name: true, email: true, image: true } },
           subscription: { select: { status: true, nextBillingDate: true, lastBillingDate: true } },
@@ -296,11 +297,19 @@ export async function PUT(
       );
     }
 
-    if (!isAdmin && isOwner && status === 'CANCELLED') {
-      return NextResponse.json(
-        { error: 'Only admin can cancel a subscription' },
-        { status: 403 }
-      );
+    const refusal = isAdmin ? null : donorPlanChangeRefusal(sub.status, updates.status!);
+    if (refusal) return NextResponse.json({ error: refusal }, { status: 403 });
+
+    // Stripe first, then our row, as in PATCH /api/admin/subscriptions/[id]. Writing the row alone
+    // told the donor "paused" while Stripe went on charging their card every month.
+    if (updates.status !== sub.status) {
+      try {
+        await applyPlanStatusAtProvider(sub, updates.status as 'ACTIVE' | 'PAUSED' | 'CANCELLED');
+      } catch (error) {
+        if (!(error instanceof ProviderSyncError)) throw error;
+        console.error('[subscription] Stripe refused the change; nothing was saved:', error.message);
+        return NextResponse.json({ error: error.message, code: error.code }, { status: error.httpStatus });
+      }
     }
 
     await prisma.subscription.update({
@@ -329,7 +338,7 @@ export async function PUT(
 
     const updatedDonation = await prisma.donation.findUnique({
       where: { id },
-      omit: { cardDetails: true },
+      omit: DONATION_PRIVATE_FIELDS,
       include: {
         donor: { select: { name: true, email: true, image: true } },
         subscription: { select: { status: true, nextBillingDate: true, lastBillingDate: true } },
@@ -497,7 +506,7 @@ export async function PATCH(
     }
 
     const body = (await request.json()) as {
-      status?: 'PAID' | 'FAILED';
+      status?: 'PAID' | 'FAILED' | 'REFUNDED';
       confirmPaidAt?: boolean;
       items?: { campaignId: string; amount: number }[];
       categoryItems?: { categoryId: string; amount: number }[];
@@ -512,11 +521,15 @@ export async function PATCH(
     }
 
     const nextStatus = body.status ?? existing.status;
-    if (nextStatus !== 'PAID' && nextStatus !== 'FAILED') {
+    if (nextStatus !== 'PAID' && nextStatus !== 'FAILED' && nextStatus !== 'REFUNDED') {
       return NextResponse.json(
-        { error: 'Invalid status; use PAID or FAILED' },
+        { error: 'Invalid status; use PAID, FAILED or REFUNDED' },
         { status: 400 }
       );
+    }
+    // PayFor does not tell us about refunds made at the bank, so staff record them here.
+    if (nextStatus === 'REFUNDED' && existing.paidAt === null) {
+      return NextResponse.json({ error: 'Only a paid donation can be refunded' }, { status: 400 });
     }
 
     const itemsInput = Array.isArray(body.items) ? body.items : null;
@@ -722,6 +735,8 @@ export async function PATCH(
           totalAmount: newTotalAmount,
           status: nextStatus,
           ...(shouldStampPaidAt && { paidAt: nextPaidAt }),
+          ...(nextStatus === 'REFUNDED' && existing.status !== 'REFUNDED' && { refundedAmount: newTotalAmount, refundedAt: new Date() }),
+          ...(nextStatus !== 'REFUNDED' && existing.status === 'REFUNDED' && { refundedAmount: null, refundedAt: null }),
           // Self-heal legacy rows: any admin edit stamps paymentMethod=CARD
           // if it was never written. New donations always have it set, so
           // this is a one-shot backfill triggered organically by edits.
@@ -770,6 +785,7 @@ export async function PATCH(
 
     const refreshed = await prisma.donation.findUnique({
       where: { id },
+      omit: DONATION_PRIVATE_FIELDS,
       include: {
         donor: { select: { id: true, name: true, email: true, image: true } },
         items: { include: { campaign: { select: { id: true, title: true, images: true } } } },

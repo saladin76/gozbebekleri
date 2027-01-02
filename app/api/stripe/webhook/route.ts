@@ -9,6 +9,9 @@ import { getDonorCountryCodeForSnapshot } from "@/lib/donations/donor-country-co
 import { sendDonationFailedConversions } from "@/lib/tracking/donation-conversion-server";
 import { dispatchDonationPaid, dispatchEvent } from "@/lib/events/dispatch";
 import { markDonationPaidByStripeIntent } from "@/lib/payments/donation-outcome";
+import { flagDuplicatePayment } from "@/lib/payments/duplicate-payment";
+import { handleChargeRefunded, handleDispute } from "@/lib/payments/refunds";
+import { donationIdForInvoice, settleWithRetry } from "@/lib/payments/settlement";
 import { donationFieldEmpty } from "@/lib/donations/mongo-null";
 import { normalizeDonationCurrencyCode } from "@/lib/exchange/convert-amount-in-currency-to-usd";
 
@@ -27,6 +30,11 @@ function getStripeSubscriptionIdFromInvoice(invoice: Stripe.Invoice): string | n
   }
   const legacy = (invoice as any).subscription;
   return typeof legacy === "string" ? legacy : null;
+}
+
+/** Stripe sends a reference as an id, or as the object when expanded. */
+function stripeId(ref: string | { id: string } | null | undefined): string | null {
+  return typeof ref === "string" ? ref : ref?.id ?? null;
 }
 
 /** Stripe events are a few KB; 1 MiB is generous headroom. */
@@ -78,7 +86,8 @@ export async function POST(req: NextRequest) {
         const isMonthly = session.mode === "subscription";
 
         if (session.payment_status === "paid" || isMonthly) {
-          await prisma.$transaction(async (tx) => {
+          const paymentId = stripeId(session.payment_intent);
+          const credited = await settleWithRetry(() => prisma.$transaction(async (tx) => {
             const donation = await tx.donation.findUnique({
               where: { id: donationId },
               include: { items: true, categoryItems: true },
@@ -86,7 +95,7 @@ export async function POST(req: NextRequest) {
             // Idempotency: keyed on paidAt, which is set here and nowhere else.
             // Status is not a safe key: the row starts PENDING, and a retried or
             // duplicated event would find it PAID and credit the donation twice.
-            if (!donation || donation.paidAt != null) return;
+            if (!donation || donation.paidAt != null) return false;
 
             // Mark donation as paid
             await tx.donation.update({
@@ -95,8 +104,10 @@ export async function POST(req: NextRequest) {
                 status: "PAID",
                 paidAt: new Date(),
                 provider: "STRIPE",
-                providerOrderId: session.id,
-                providerAuthCode: session.payment_intent as string ?? null,
+                // A subscription's first charge is also announced as invoice.payment_succeeded;
+                // storing the invoice is what lets that event see it is already recorded.
+                providerOrderId: (isMonthly && stripeId(session.invoice)) || session.id,
+                providerAuthCode: paymentId,
                 providerTxnResult: "Success",
                 providerRaw: session as any,
               },
@@ -126,9 +137,13 @@ export async function POST(req: NextRequest) {
                 },
               });
             }
-          });
+            return true;
+          }));
+          if (!credited && paymentId) {
+            await flagDuplicatePayment(donationId, paymentId, session.amount_total, session.currency);
+          }
           after(() => dispatchDonationPaid(donationId));
-          if (isMonthly && subscriptionDbId) {
+          if (credited && isMonthly && subscriptionDbId) {
             after(() => dispatchEvent("SUBSCRIPTION_CREATED", { donationId }));
           }
         }
@@ -199,7 +214,15 @@ export async function POST(req: NextRequest) {
           (await getDonorCountryCodeForSnapshot(prisma, dbSubscription.donorId)) ??
           undefined;
 
-        await prisma.$transaction(async (tx) => {
+        const credited = await settleWithRetry(() => prisma.$transaction(async (tx) => {
+          // Checked again inside the transaction: the check above is a shortcut, and two deliveries
+          // arriving together both pass it.
+          const recorded = await tx.donation.findFirst({
+            where: { subscriptionId: dbSubscription.id, providerOrderId: invoice.id, paidAt: { not: null } },
+            select: { id: true },
+          });
+          if (recorded) return false;
+
           // Find the original "checkout started" donation for this subscription
           // (status=PAID is the optimistic sentinel; paidAt=null means it never
           // settled). For the FIRST invoice we update that row instead of
@@ -257,6 +280,7 @@ export async function POST(req: NextRequest) {
             // Recurring invoice: create a new PAID donation record
             await tx.donation.create({
               data: {
+                id: donationIdForInvoice(invoice.id!),
                 amount: dbSubscription.amount,
                 // NEVER fall back to the raw local amount: that writes e.g. a ₺-denominated
                 // number into the USD column, inflating revenue ~34x. If the subscription is
@@ -334,10 +358,13 @@ export async function POST(req: NextRequest) {
             data: {
               lastBillingDate: paidAt,
               nextBillingDate: nextBillingDate,
-              status: "ACTIVE",
+              // An invoice already in flight can settle just after a pause; it must not undo it.
+              ...(dbSubscription.status === "PAUSED" ? {} : { status: "ACTIVE" as const }),
             },
           });
-        });
+          return true;
+        }));
+        if (!credited) break;
         const paidForInvoice = await prisma.donation.findFirst({
           where: {
             subscriptionId: dbSubscription.id,
@@ -381,6 +408,7 @@ export async function POST(req: NextRequest) {
 
         const failedRecurring = await prisma.donation.create({
           data: {
+            id: donationIdForInvoice(invoice.id!),
             amount: dbSubscription.amount,
             // NEVER fall back to the raw local amount: that writes e.g. a ₺-denominated
                 // number into the USD column, inflating revenue ~34x. If the subscription is
@@ -425,7 +453,8 @@ export async function POST(req: NextRequest) {
         if (!donationId) break;
 
         // Idempotent on paidAt — the PayFor→Stripe fallback may have credited it already.
-        await markDonationPaidByStripeIntent(donationId, intent);
+        const credited = await settleWithRetry(() => markDonationPaidByStripeIntent(donationId, intent));
+        if (!credited) await flagDuplicatePayment(donationId, intent.id, intent.amount_received, intent.currency);
         after(() => dispatchDonationPaid(donationId));
         break;
       }
@@ -516,6 +545,15 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
+
+      case "charge.refunded":
+        await handleChargeRefunded(stripe, event.data.object as Stripe.Charge);
+        break;
+
+      case "charge.dispute.created":
+      case "charge.dispute.closed":
+        await handleDispute(stripe, event.data.object as Stripe.Dispute, event.type === "charge.dispute.closed");
+        break;
 
       default:
         // Unhandled event type — ignore

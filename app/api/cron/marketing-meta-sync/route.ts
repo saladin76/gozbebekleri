@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
       platform: "meta",
       dateFrom: from,
       dateTo: to,
-      triggeredBy: "cron:marketing-meta-sync",
+      triggeredBy: null, // a user id column; a scheduled run has no user
     });
 
     const rowsFetched = outcome.results.reduce((sum, result) => sum + (result.rowsFetched || 0), 0);

@@ -1,11 +1,13 @@
 import "server-only";
 
+import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
 import { prisma } from "@/lib/prisma";
 import { userHasDashboardPermission } from "@/lib/dashboard/permissions";
 import { DONATION_TOKEN_PARAM, donationTokenMatches } from "@/lib/donations/access-token";
+import { donationViewCookieName, donationViewTokenMatches } from "@/lib/donations/view-access";
 import { getServerBaseUrl } from "@/lib/server-base-url";
 import { messagesFor } from "@/i18n/locale-messages";
 import { DonationNotConfirmedError, DonationNotFoundError, issueDonationDocuments, type IssuedDocuments } from "./issue";
@@ -23,7 +25,8 @@ import { PdfRendererUnavailableError } from "./pdf";
  *
  * A signed-in owner, or a holder of the revenue permission, is let in by
  * their session. Anyone else  a guest donor, or a signed-in user who does not
- * own it  needs the donation's access token. The donation id alone opens
+ * own it  needs the donation's access token, or the signed cookie given to
+ * the browser that made the donation. The donation id alone opens
  * nothing: it is an identifier that ends up in history, referrers and
  * forwarded mail, not a secret (`DEPLOYED_VS_DESIGN_AUDIT.md` § P1.2).
  */
@@ -47,7 +50,14 @@ export async function donationAccess(
   const session = await getServerSession(authOptions);
   const admin = Boolean(session?.user && userHasDashboardPermission(session.user, "revenue"));
   if (admin || (session?.user && session.user.id === donation.donorId)) return { allowed: true, admin };
-  return { allowed: donationTokenMatches(donation.accessToken, presentedToken), admin: false };
+  if (donationTokenMatches(donation.accessToken, presentedToken)) return { allowed: true, admin: false };
+  return { allowed: await madeInThisBrowser(donationId), admin: false };
+}
+
+/** Most donors are guests, and this site never puts a token in their success URL. */
+async function madeInThisBrowser(donationId: string): Promise<boolean> {
+  const jar = await cookies();
+  return donationViewTokenMatches(donationId, jar.get(donationViewCookieName(donationId))?.value);
 }
 
 /** Issue-or-fetch the donation's documents, or the HTTP error explaining why not. */

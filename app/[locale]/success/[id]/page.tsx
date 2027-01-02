@@ -77,6 +77,7 @@ const DonationSuccessPage = () => {
   // fresh donation — once they're signed in there's nothing more to claim.
   const showSignupCta =
     !!donation &&
+    !donation.limited &&
     sessionStatus !== 'loading' &&
     !session?.user?.id &&
     linkState !== 'linked';
@@ -267,7 +268,7 @@ const DonationSuccessPage = () => {
     if (!id) return;
     if (linkAttemptedRef.current) return;
     if (sessionStatus !== 'authenticated') return;
-    if (!donation?.donor?.id) return;
+    if (!donation?.donor?.id || donation.limited) return;
     if (session?.user?.id === donation.donor.id) return;
 
     linkAttemptedRef.current = true;
@@ -289,7 +290,7 @@ const DonationSuccessPage = () => {
           setLinkState('failed');
         }
       });
-  }, [id, sessionStatus, session?.user?.id, donation?.donor?.id]);
+  }, [id, sessionStatus, session?.user?.id, donation?.donor?.id, donation?.limited]);
 
   const handleDownloadReceipt = async () => {
     if (!donation || !id) return;
@@ -376,8 +377,8 @@ const DonationSuccessPage = () => {
           </p>
         </motion.section>
 
-        {/* Download Receipt Banner */}
-        <motion.section
+        {/* Download Receipt Banner. Hidden when this browser cannot prove the donation is its own. */}
+        {!donation.limited && <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.35 }}
@@ -419,7 +420,7 @@ const DonationSuccessPage = () => {
               </div>
             </CardContent>
           </Card>
-        </motion.section>
+        </motion.section>}
 
         {/* Sign-up CTA — guest donations only. Encourages the donor to claim
             this donation under a real account so their history persists. */}

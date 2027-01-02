@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/options';
+import { hasDonationViewCookie } from '@/lib/donations/view-access';
 import { userHasDashboardPermission } from '@/lib/dashboard/permissions';
 import jsPDF from 'jspdf';
 import { format } from 'date-fns';
@@ -244,16 +245,21 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'Donation not found' }, { status: 404 });
     }
 
-    // Guest donations have no session — the unguessable donation id acts as
-    // the access token. For authenticated users, keep ownership/revenue-admin
-    // enforcement to prevent cross-account receipt access.
-    if (session) {
-      const canViewReceipt =
-        userHasDashboardPermission(session.user, 'revenue') ||
-        session.user.id === donationRow.donorId;
-      if (!canViewReceipt) {
+    // A receipt names the donor, so the donation id alone does not open it: see view-access.ts.
+    const fullAccess = Boolean(
+      session?.user &&
+        (userHasDashboardPermission(session.user, 'revenue') ||
+          session.user.id === donationRow.donorId),
+    );
+    if (!fullAccess) {
+      if (!hasDonationViewCookie(request, id)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
+      // The guest's record was matched by a typed email, so stored contact details may be
+      // someone else's. The receipt keeps the name and the email that was typed.
+      Object.assign(donationRow.donor, {
+        phone: null, country: null, countryName: null, countryCode: null, city: null, region: null,
+      });
     }
 
     if (!hasConfirmedDonationPayment(donationRow)) {

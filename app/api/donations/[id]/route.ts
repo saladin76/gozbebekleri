@@ -15,6 +15,7 @@ import {
 } from '@/lib/audit-log';
 import Stripe from 'stripe';
 import { dispatchDonationPaid } from "@/lib/events/dispatch";
+import { DONATION_PRIVATE_FIELDS, hasDonationViewCookie, publicDonationView } from "@/lib/donations/view-access";
 import {
   recomputeCampaignCurrentAmount as sharedRecomputeCampaign,
   recomputeCategoryCurrentAmount as sharedRecomputeCategory,
@@ -104,9 +105,7 @@ export async function GET(
 
     const donation = await prisma.donation.findUnique({
       where: { id },
-      omit: {
-        cardDetails: true,
-      },
+      omit: DONATION_PRIVATE_FIELDS,
       include: {
         donor: {
           select: {
@@ -165,22 +164,19 @@ export async function GET(
       );
     }
 
-    // Guest donations have no session — the unguessable donation id acts as
-    // the access token (same posture as Stripe checkout session IDs). For
-    // authenticated users, still require ownership or revenue-dashboard
-    // permission to prevent cross-account snooping.
-    if (session) {
-      const canViewAllDonations =
-        userHasDashboardPermission(session.user, 'revenue') ||
-        userHasDashboardPermission(session.user, 'donationsEdit');
-      if (!canViewAllDonations && session.user.id !== donation.donorId) {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-      }
-    }
+    // The id alone identifies nobody. Full details need the owner's session or staff permission;
+    // the browser that created the donation gets the donor's name as well. See view-access.ts.
+    const fullAccess = Boolean(
+      session?.user &&
+        (session.user.id === donation.donorId ||
+          userHasDashboardPermission(session.user, 'revenue') ||
+          userHasDashboardPermission(session.user, 'donationsEdit')),
+    );
+    const viewer = hasDonationViewCookie(request, id) ? 'browser' : 'public';
 
     const sub = donation.subscription;
     const response = {
-      ...donation,
+      ...(fullAccess ? donation : publicDonationView(donation, viewer)),
       type: donation.subscriptionId ? ('MONTHLY' as const) : ('ONE_TIME' as const),
       // Default to CARD on read for legacy rows where the field was never
       // written. Every current create path sets CARD explicitly,
@@ -191,7 +187,7 @@ export async function GET(
       nextBillingDate: sub?.nextBillingDate ?? null,
       lastBillingDate: sub?.lastBillingDate ?? null,
     };
-    return NextResponse.json(response);
+    return NextResponse.json(response, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Error fetching donation:', error);
     return NextResponse.json(
@@ -270,7 +266,7 @@ export async function PUT(
     if (Object.keys(updates).length === 0) {
       const out = await prisma.donation.findUnique({
         where: { id },
-        omit: { cardDetails: true },
+        omit: DONATION_PRIVATE_FIELDS,
         include: {
           donor: { select: { name: true, email: true, image: true } },
           subscription: { select: { status: true, nextBillingDate: true, lastBillingDate: true } },
@@ -329,7 +325,7 @@ export async function PUT(
 
     const updatedDonation = await prisma.donation.findUnique({
       where: { id },
-      omit: { cardDetails: true },
+      omit: DONATION_PRIVATE_FIELDS,
       include: {
         donor: { select: { name: true, email: true, image: true } },
         subscription: { select: { status: true, nextBillingDate: true, lastBillingDate: true } },
@@ -770,6 +766,7 @@ export async function PATCH(
 
     const refreshed = await prisma.donation.findUnique({
       where: { id },
+      omit: DONATION_PRIVATE_FIELDS,
       include: {
         donor: { select: { id: true, name: true, email: true, image: true } },
         items: { include: { campaign: { select: { id: true, title: true, images: true } } } },

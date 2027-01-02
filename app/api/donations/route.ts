@@ -14,6 +14,7 @@ import { donationProviderWhere } from "@/lib/dashboard/donation-provider-filter"
 import { dashboardLocaleWhere, dashboardCountryWhere } from "@/lib/dashboard/donation-location-scope";
 import { NextRequest, NextResponse } from "next/server";
 import { mintDonationFailToken } from "@/lib/donations/fail-token";
+import { grantDonationView } from "@/lib/donations/view-access";
 import { prisma } from "@/lib/prisma";
 import { isValidLocale } from "@/lib/locales";
 import { getServerSession } from "next-auth";
@@ -734,12 +735,12 @@ export async function POST(request: NextRequest) {
         stream: auditStreamForRole(actorRole),
       });
 
-      return NextResponse.json({
+      return grantDonationView(NextResponse.json({
         success: true,
         subscription: subscription.subscription,
         donation: subscription.donation,
         failToken: mintDonationFailToken(subscription.donation.id),
-      });
+      }), subscription.donation.id);
     }
 
     // One-time: create a single Donation (transaction) only
@@ -841,11 +842,11 @@ export async function POST(request: NextRequest) {
     });
 
     void import("@/lib/site-security/donation-guard").then((m) => m.recordDonationGuardAttempt(donationGuard, [donation.id])).catch(() => undefined);
-    return NextResponse.json({
+    return grantDonationView(NextResponse.json({
       success: true,
       donation,
       failToken: mintDonationFailToken(donation.id),
-    });
+    }), donation.id);
   } catch (error) {
     console.error("Error creating donation:", error);
     return NextResponse.json(

@@ -358,7 +358,8 @@ export async function POST(req: NextRequest) {
             data: {
               lastBillingDate: paidAt,
               nextBillingDate: nextBillingDate,
-              status: "ACTIVE",
+              // An invoice already in flight can settle just after a pause; it must not undo it.
+              ...(dbSubscription.status === "PAUSED" ? {} : { status: "ACTIVE" as const }),
             },
           });
           return true;

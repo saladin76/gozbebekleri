@@ -52,3 +52,13 @@ export function needsProviderCall(plan: PlanProviderFields, next: PlanStatus, cu
   if (planRail(plan) !== "STRIPE") return false;
   return next !== current;
 }
+
+/**
+ * What a donor may not do to their own plan. Cancelling is the association's job: donors pause or
+ * resume, and ask for a cancellation. Returns the reason, or null when the change is allowed.
+ */
+export function donorPlanChangeRefusal(current: string, next: string): string | null {
+  if (next === "CANCELLED") return "Only the association can cancel a subscription";
+  if (current === "CANCELLED") return "This subscription is cancelled; please start a new one";
+  return null;
+}

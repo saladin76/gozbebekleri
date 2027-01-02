@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
 import { runSyncJob, type PlatformSelector } from "@/lib/marketing/sync";
 import { isCronAuthorizationValid } from "@/lib/communication/cron-auth";
 
@@ -25,6 +26,15 @@ export async function GET(request: NextRequest) {
   if (!isCronAuthorizationValid(request.headers.get("authorization"))) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
+
+  // A run that was killed part way never wrote its ending, and would be shown as
+  // running for ever.
+  await prisma.platformSyncRun
+    .updateMany({
+      where: { status: "RUNNING", startedAt: { lt: new Date(Date.now() - 15 * 60_000) } },
+      data: { status: "FAILED", finishedAt: new Date(), error: "انقطعت المزامنة قبل أن تكتمل" },
+    })
+    .catch((error) => console.error("marketing-platform-sync: could not close stale runs", error));
 
   const { from, to } = rangeForLastDays(7);
   const results = [];

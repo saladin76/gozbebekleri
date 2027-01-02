@@ -144,6 +144,8 @@ export function SuccessFinalConversionTracker() {
             `/api/donations/${encodeURIComponent(id)}/tracking${token ? `?t=${encodeURIComponent(token)}` : ""}`,
             { cache: "no-store" }
           );
+          // Refused or unknown: asking again cannot change the answer.
+          if (res.status === 403 || res.status === 404) return;
           const data = await res.json().catch(() => null);
           if (data?.ok === true) {
             payload = data;

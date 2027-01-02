@@ -242,6 +242,14 @@ export async function PUT(
     const isAdmin = isRevenueDashboardUser(session);
     const isOwner = session.user.id === currentDonation.donorId;
 
+    // Before anything is returned: an empty body answers with the donor's name and email.
+    if (!isAdmin && !isOwner) {
+      return NextResponse.json(
+        { error: 'Forbidden' },
+        { status: 403 }
+      );
+    }
+
     if (!currentDonation.subscriptionId) {
       return NextResponse.json(
         { error: 'Only subscriptions can be updated; this donation is one-time' },
@@ -288,13 +296,6 @@ export async function PUT(
         nextBillingDate: s?.nextBillingDate ?? null,
         lastBillingDate: s?.lastBillingDate ?? null,
       });
-    }
-
-    if (!isAdmin && !isOwner) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403 }
-      );
     }
 
     const refusal = isAdmin ? null : donorPlanChangeRefusal(sub.status, updates.status!);

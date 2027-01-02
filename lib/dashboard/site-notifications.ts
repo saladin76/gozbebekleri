@@ -25,5 +25,5 @@ export function siteActivityNotification(row: { id: string; createdAt: Date; act
 export function sitePaymentNotification(row: { id: string; createdAt: Date; paidAt: Date | null; status: string; billingReason: string | null; subscriptionId: string | null; currency: string; totalAmount: number }): SiteNotification {
   const paid = row.status === "PAID" && row.paidAt;
   const renewal = row.billingReason === "subscription_cycle";
-  return { id: `payment:${row.id}`, at: (paid || row.createdAt).toISOString(), title: paid ? renewal ? "تجديد تبرع مؤكد" : "تبرع مؤكد" : row.status === "FAILED" ? "تعذّر إتمام التبرع" : "تبرع بانتظار التأكيد", message: `${row.totalAmount.toFixed(2)} ${row.currency}${row.subscriptionId ? " · تبرع دوري" : ""}`, kind: "payment", href: `/dashboard?donationId=${row.id}` };
+  return { id: `payment:${row.id}`, at: (paid || row.createdAt).toISOString(), title: row.status === "REFUNDED" ? "تبرع مسترد" : paid ? renewal ? "تجديد تبرع مؤكد" : "تبرع مؤكد" : row.status === "FAILED" ? "تعذّر إتمام التبرع" : "تبرع بانتظار التأكيد", message: `${row.totalAmount.toFixed(2)} ${row.currency}${row.subscriptionId ? " · تبرع دوري" : ""}`, kind: "payment", href: `/dashboard?donationId=${row.id}` };
 }

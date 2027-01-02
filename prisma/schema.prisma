@@ -746,6 +746,9 @@ model Donation {
   reconciliationLeaseUntil DateTime?
   paidAmount       Float?
   paidCurrency     String?
+  /// Cumulative, in the donation's currency. Set by lib/payments/refunds.ts.
+  refundedAmount   Float?
+  refundedAt       DateTime?
   bankTransferClaim BankTransferClaim?
   waqfItems         DonationWaqfItem[]
   certificates      Certificate[]
@@ -904,6 +907,9 @@ enum DonationStatus {
   PENDING
   PAID
   FAILED
+  /// Paid, then returned in full (refund or lost dispute). `paidAt` stays as history; only PAID
+  /// counts as money. A partial refund stays PAID: see lib/payments/refunds.ts.
+  REFUNDED
 }
 
 enum PaymentMethod {

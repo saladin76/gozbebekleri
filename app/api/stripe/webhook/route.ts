@@ -10,6 +10,7 @@ import { sendDonationFailedConversions } from "@/lib/tracking/donation-conversio
 import { dispatchDonationPaid, dispatchEvent } from "@/lib/events/dispatch";
 import { markDonationPaidByStripeIntent } from "@/lib/payments/donation-outcome";
 import { flagDuplicatePayment } from "@/lib/payments/duplicate-payment";
+import { handleChargeRefunded, handleDispute } from "@/lib/payments/refunds";
 import { donationIdForInvoice, settleWithRetry } from "@/lib/payments/settlement";
 import { donationFieldEmpty } from "@/lib/donations/mongo-null";
 import { normalizeDonationCurrencyCode } from "@/lib/exchange/convert-amount-in-currency-to-usd";
@@ -543,6 +544,15 @@ export async function POST(req: NextRequest) {
         }
         break;
       }
+
+      case "charge.refunded":
+        await handleChargeRefunded(stripe, event.data.object as Stripe.Charge);
+        break;
+
+      case "charge.dispute.created":
+      case "charge.dispute.closed":
+        await handleDispute(stripe, event.data.object as Stripe.Dispute, event.type === "charge.dispute.closed");
+        break;
 
       default:
         // Unhandled event type — ignore

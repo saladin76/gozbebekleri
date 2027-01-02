@@ -493,7 +493,7 @@ export async function PATCH(
     }
 
     const body = (await request.json()) as {
-      status?: 'PAID' | 'FAILED';
+      status?: 'PAID' | 'FAILED' | 'REFUNDED';
       confirmPaidAt?: boolean;
       items?: { campaignId: string; amount: number }[];
       categoryItems?: { categoryId: string; amount: number }[];
@@ -508,11 +508,15 @@ export async function PATCH(
     }
 
     const nextStatus = body.status ?? existing.status;
-    if (nextStatus !== 'PAID' && nextStatus !== 'FAILED') {
+    if (nextStatus !== 'PAID' && nextStatus !== 'FAILED' && nextStatus !== 'REFUNDED') {
       return NextResponse.json(
-        { error: 'Invalid status; use PAID or FAILED' },
+        { error: 'Invalid status; use PAID, FAILED or REFUNDED' },
         { status: 400 }
       );
+    }
+    // PayFor does not tell us about refunds made at the bank, so staff record them here.
+    if (nextStatus === 'REFUNDED' && existing.paidAt === null) {
+      return NextResponse.json({ error: 'Only a paid donation can be refunded' }, { status: 400 });
     }
 
     const itemsInput = Array.isArray(body.items) ? body.items : null;
@@ -718,6 +722,8 @@ export async function PATCH(
           totalAmount: newTotalAmount,
           status: nextStatus,
           ...(shouldStampPaidAt && { paidAt: nextPaidAt }),
+          ...(nextStatus === 'REFUNDED' && existing.status !== 'REFUNDED' && { refundedAmount: newTotalAmount, refundedAt: new Date() }),
+          ...(nextStatus !== 'REFUNDED' && existing.status === 'REFUNDED' && { refundedAmount: null, refundedAt: null }),
           // Self-heal legacy rows: any admin edit stamps paymentMethod=CARD
           // if it was never written. New donations always have it set, so
           // this is a one-shot backfill triggered organically by edits.

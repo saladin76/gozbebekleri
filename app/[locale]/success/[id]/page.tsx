@@ -7,7 +7,8 @@ import { useRouter } from '@/i18n/routing';
 import { appendCurrencyQuery, getCurrencyCodeForLinks } from '@/lib/currency-link';
 import { useTranslations } from 'next-intl';
 import { useLocale } from 'next-intl';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
+import { SiteMotion, enter } from '@/components/motion/step-motion';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { HandHeartIcon, Receipt, Calendar, Heart, ArrowLeft, Repeat, Info, Download, Loader2, FileText, ShieldCheck, Sparkles, UserPlus } from 'lucide-react';
@@ -360,6 +361,7 @@ const DonationSuccessPage = () => {
     : null;
 
   return (
+    <SiteMotion>
     <main
       className="min-h-screen bg-gray-50"
       dir={isRtl ? 'rtl' : 'ltr'}
@@ -371,11 +373,23 @@ const DonationSuccessPage = () => {
         <motion.section
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
+          transition={enter}
           className="text-center mb-10"
         >
-          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-[#025EB8] text-white shadow-lg shadow-[#025EB8]/25 mb-6">
+          <div className="relative inline-flex items-center justify-center w-24 h-24 rounded-full bg-[#025EB8] text-white shadow-lg shadow-[#025EB8]/25 mb-6">
             <HandHeartIcon className="w-12 h-12" strokeWidth={1.5} />
+            {/* Confirmed: a tick draws itself once the badge has landed. */}
+            <motion.span
+              aria-hidden="true"
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ ...enter, delay: 0.2 }}
+              className="absolute -bottom-1 -end-1 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 ring-4 ring-gray-50"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray={1} className="animate-site-draw [animation-delay:420ms]" />
+              </svg>
+            </motion.span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-2">
             {t('thankYouName', { name: donation.donor?.name ?? '' })}
@@ -392,7 +406,7 @@ const DonationSuccessPage = () => {
         {!donation.limited && <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1, duration: 0.35 }}
+          transition={{ ...enter, delay: 0.1 }}
           className="mb-8"
         >
           <Card className="border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50/50 shadow-sm overflow-hidden">
@@ -439,7 +453,7 @@ const DonationSuccessPage = () => {
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.12, duration: 0.35 }}
+            transition={{ ...enter, delay: 0.12 }}
             className="mb-8"
           >
             <Card className="border-2 border-[#FA5D17]/30 bg-gradient-to-br from-orange-50 via-amber-50 to-orange-50/40 shadow-sm overflow-hidden">
@@ -500,7 +514,7 @@ const DonationSuccessPage = () => {
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={enter}
             className="mb-6 flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700"
           >
             <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -513,7 +527,7 @@ const DonationSuccessPage = () => {
           <motion.section
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.35 }}
+            transition={{ ...enter, delay: 0.15 }}
             className="mb-8"
           >
             <Card className="border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50/50 shadow-sm overflow-hidden">
@@ -556,7 +570,7 @@ const DonationSuccessPage = () => {
           <motion.div
             initial={{ opacity: 0, x: isRtl ? 20 : -20 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2, duration: 0.35 }}
+            transition={{ ...enter, delay: 0.2 }}
           >
             <Card className="border border-slate-200/80 shadow-sm h-full">
               <CardContent className="p-6">
@@ -604,7 +618,7 @@ const DonationSuccessPage = () => {
             <motion.div
               initial={{ opacity: 0, x: isRtl ? -20 : 20 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.25, duration: 0.35 }}
+              transition={{ ...enter, delay: 0.25 }}
             >
               <Card className="border border-slate-200/80 shadow-sm h-full">
                 <CardContent className="p-6">
@@ -682,7 +696,7 @@ const DonationSuccessPage = () => {
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
+          transition={{ ...enter, delay: 0.3 }}
           className="flex flex-col sm:flex-row gap-3 justify-center"
         >
           <Button
@@ -714,6 +728,7 @@ const DonationSuccessPage = () => {
         callbackUrl={pathname}
       />
     </main>
+    </SiteMotion>
   );
 };
 

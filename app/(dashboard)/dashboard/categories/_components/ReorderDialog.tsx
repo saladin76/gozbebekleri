@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { DndProvider, useDrag, useDrop } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
+import { SortableRows, useSortableRow } from "@/components/dashboard/SortableRows";
 import { toast } from 'react-hot-toast';
-import { ArrowUpDown, GripVertical, Loader2 } from 'lucide-react';
+import { ArrowUpDown, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -21,38 +20,11 @@ interface Category {
   order: number;
 }
 
-interface DraggableCategoryProps {
-  category: Category;
-  index: number;
-  moveCategory: (dragIndex: number, hoverIndex: number) => void;
-}
-
-const DraggableCategory = ({ category, index, moveCategory }: DraggableCategoryProps) => {
-  const [{ isDragging }, drag] = useDrag({
-    type: 'CATEGORY',
-    item: { index },
-    collect: (monitor) => ({
-      isDragging: monitor.isDragging(),
-    }),
-  });
-
-  const [, drop] = useDrop({
-    accept: 'CATEGORY',
-    hover: (item: { index: number }) => {
-      if (item.index === index) return;
-      moveCategory(item.index, index);
-      item.index = index;
-    },
-  });
-
+const DraggableCategory = ({ category, index }: { category: Category; index: number }) => {
+  const { rowRef, rowStyle, handle } = useSortableRow(category.id, category.name);
   return (
-    <div
-      ref={(node) => drag(drop(node))}
-      className={`flex items-center gap-3 p-3 bg-white border rounded-lg mb-2 ${
-        isDragging ? 'opacity-50' : ''
-      }`}
-    >
-      <GripVertical className="w-5 h-5 text-gray-400 cursor-move" />
+    <div ref={rowRef} style={rowStyle} className="flex items-center gap-2 p-2 bg-white border rounded-lg mb-2">
+      {handle}
       <span className="flex-1">{category.name}</span>
       <span className="text-sm text-gray-500">#{index + 1}</span>
     </div>
@@ -121,18 +93,17 @@ export const ReorderDialog = ({ categories, onReorder }: {
           <p className="text-sm text-gray-500 mb-4">
             اسحب وأفلت الحملات لإعادة ترتيبها
           </p>
-          <DndProvider backend={HTML5Backend}>
+          <SortableRows ids={orderedCategories.map((c) => c.id)} onMove={moveCategory}>
             <div className="max-h-[400px] overflow-y-auto">
               {orderedCategories.map((category, index) => (
                 <DraggableCategory
                   key={category.id}
                   category={category}
                   index={index}
-                  moveCategory={moveCategory}
                 />
               ))}
             </div>
-          </DndProvider>
+          </SortableRows>
         </div>
         <div className="flex justify-end gap-3">
           <Button

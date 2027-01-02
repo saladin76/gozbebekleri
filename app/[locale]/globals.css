@@ -24,6 +24,38 @@ html {
   }
 }
 
+/* Scroll-in and progress fill (components/motion). The attribute is set by script
+   and only below the fold, so without script nothing is ever hidden. */
+[data-reveal="waiting"] {
+  opacity: 0;
+  transform: translateY(14px);
+}
+[data-reveal="shown"] {
+  transition:
+    opacity 420ms theme("transitionTimingFunction.site-out") var(--reveal-delay, 0ms),
+    transform 420ms theme("transitionTimingFunction.site-out") var(--reveal-delay, 0ms);
+}
+.progress-fill {
+  transform-origin: left;
+  transition: width 700ms theme("transitionTimingFunction.site-out");
+}
+[dir="rtl"] .progress-fill {
+  transform-origin: right;
+}
+[data-fill="waiting"] {
+  transform: scaleX(0);
+}
+[data-fill="shown"] {
+  transition: transform 700ms theme("transitionTimingFunction.site-out");
+}
+@media print {
+  [data-reveal],
+  [data-fill] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 /* Scrollbar utilities */
 .scrollbar-none {
   -ms-overflow-style: none;

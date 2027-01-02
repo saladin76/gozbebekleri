@@ -1,10 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { DndProvider, useDrag, useDrop } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
+import { SortableRows, useSortableRow } from "@/components/dashboard/SortableRows";
 import { toast } from 'react-hot-toast';
-import { Check, ChevronsUpDown, Crown, GripVertical, Loader2 } from 'lucide-react';
+import { Check, ChevronsUpDown, Crown, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -32,36 +31,11 @@ interface Campaign {
   title: string;
 }
 
-interface DraggableCampaignProps {
-  campaign: Campaign;
-  index: number;
-  moveCampaign: (dragIndex: number, hoverIndex: number) => void;
-}
-
-const DraggableCampaign = ({ campaign, index, moveCampaign }: DraggableCampaignProps) => {
-  const [{ isDragging }, drag] = useDrag({
-    type: 'CATEGORY_CAMPAIGN',
-    item: { index },
-    collect: (monitor) => ({ isDragging: monitor.isDragging() }),
-  });
-
-  const [, drop] = useDrop({
-    accept: 'CATEGORY_CAMPAIGN',
-    hover: (item: { index: number }) => {
-      if (item.index === index) return;
-      moveCampaign(item.index, index);
-      item.index = index;
-    },
-  });
-
+const DraggableCampaign = ({ campaign, index }: { campaign: Campaign; index: number }) => {
+  const { rowRef, rowStyle, handle } = useSortableRow(campaign.id, campaign.title);
   return (
-    <div
-      ref={(node) => drag(drop(node))}
-      className={`flex items-center gap-3 p-3 bg-white border rounded-lg mb-2 ${
-        isDragging ? 'opacity-50' : ''
-      }`}
-    >
-      <GripVertical className="w-5 h-5 text-gray-400 cursor-move" />
+    <div ref={rowRef} style={rowStyle} className="flex items-center gap-2 p-2 bg-white border rounded-lg mb-2 pl-10">
+      {handle}
       <span className="flex-1">{campaign.title}</span>
       <span className="text-sm text-gray-500">#{index + 1}</span>
     </div>
@@ -232,7 +206,7 @@ export const CategoryCampaignPriorityDialog = ({
             </PopoverContent>
           </Popover>
 
-          <DndProvider backend={HTML5Backend}>
+          <SortableRows ids={selectedCampaigns.map((c) => c.id)} onMove={moveCampaign}>
             <div className="mt-4 space-y-2">
               {selectedCampaigns.length === 0 ? (
                 <p className="text-sm text-gray-500 text-center py-4">
@@ -245,7 +219,6 @@ export const CategoryCampaignPriorityDialog = ({
                       <DraggableCampaign
                         campaign={campaign}
                         index={index}
-                        moveCampaign={moveCampaign}
                       />
                       <Button
                         variant="ghost"
@@ -260,7 +233,7 @@ export const CategoryCampaignPriorityDialog = ({
                 </div>
               )}
             </div>
-          </DndProvider>
+          </SortableRows>
         </div>
 
         <div className="flex justify-end gap-3">

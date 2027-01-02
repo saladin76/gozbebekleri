@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
-import { DndProvider, useDrag, useDrop } from 'react-dnd';
-import { HTML5Backend } from 'react-dnd-html5-backend';
-import { Plus, Pencil, Trash2, Loader2, GripVertical, HelpCircle, Search, CheckCircle2, CircleX } from 'lucide-react';
+import { SortableRows, useSortableRow } from "@/components/dashboard/SortableRows";
+import { Plus, Pencil, Trash2, Loader2, HelpCircle, Search, CheckCircle2, CircleX } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { EmptyState } from '@/components/dashboard/EmptyState';
 import { Button } from '@/components/ui/button';
@@ -34,56 +33,11 @@ interface FaqRow {
   translationCount: number;
 }
 
-const FAQ_ROW = 'FAQ_ROW';
-
-function DraggableFaqRow({
-  faq, index, moveRow, commitOrder, children, reorderable,
-}: {
-  faq: FaqRow;
-  index: number;
-  moveRow: (from: number, to: number) => void;
-  commitOrder: () => void;
-  children: React.ReactNode;
-  reorderable: boolean;
-}) {
-  const [{ isDragging }, drag, preview] = useDrag({
-    type: FAQ_ROW,
-    item: { index },
-    canDrag: reorderable,
-    /* Persist once on drop. `hover` fires for every row the pointer crosses, so
-       saving there sends one transaction per tick and the responses can land
-       out of order. */
-    end: () => commitOrder(),
-    collect: (m) => ({ isDragging: m.isDragging() }),
-  });
-
-  const [, drop] = useDrop({
-    accept: FAQ_ROW,
-    hover: (item: { index: number }) => {
-      if (item.index === index) return;
-      moveRow(item.index, index);
-      item.index = index;
-    },
-  });
-
-  /* react-dnd's connectors return the node they were given, while React 19's
-     `Ref` callback type must return void or a cleanup function; wrapping
-     discards the return value. */
-  const rowRef = (node: HTMLTableRowElement | null) => {
-    preview(drop(node));
-  };
-  const handleRef = (node: HTMLTableCellElement | null) => {
-    drag(node);
-  };
-
+function DraggableFaqRow({ faq, children }: { faq: FaqRow; children: React.ReactNode }) {
+  const { rowRef, rowStyle, handle } = useSortableRow(faq.id, faq.question);
   return (
-    <TableRow
-      ref={rowRef}
-      className={`${isDragging ? 'opacity-50' : ''} ${!faq.isActive ? 'bg-muted/30' : ''} hover:bg-muted/50 transition-colors`}
-    >
-      <TableCell className={"w-12 p-2 " + (reorderable ? "cursor-grab active:cursor-grabbing" : "cursor-not-allowed opacity-40")} ref={handleRef} title={reorderable ? dt("اسحب لإعادة الترتيب") : dt("أوقف البحث لإعادة الترتيب")}>
-        <GripVertical className="w-5 h-5 text-muted-foreground mx-auto" />
-      </TableCell>
+    <TableRow ref={rowRef} style={rowStyle} className={`${!faq.isActive ? 'bg-muted/30' : ''} hover:bg-muted/50`}>
+      <TableCell className="w-12 p-2 text-center">{handle}</TableCell>
       {children}
     </TableRow>
   );
@@ -192,7 +146,6 @@ export default function FaqsPage() {
   }
 
   return (
-    <DndProvider backend={HTML5Backend}>
       <div className="space-y-4">
         <PageHeader
           title={dt("الأسئلة الشائعة")}
@@ -239,6 +192,7 @@ export default function FaqsPage() {
           <EmptyState variant="inline" icon={Search} title={dt("لا توجد نتائج مطابقة")} description={dt("غيّر عبارة البحث أو مرشح الحالة.")} />
         ) : (
           <Card>
+            <SortableRows ids={filteredFaqs.map((f) => f.id)} onMove={moveRow} onCommit={commitOrder} disabled={!canReorder}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -255,10 +209,6 @@ export default function FaqsPage() {
                   <DraggableFaqRow
                     key={faq.id}
                     faq={faq}
-                    index={faqs.findIndex((row) => row.id === faq.id)}
-                    moveRow={moveRow}
-                    commitOrder={commitOrder}
-                    reorderable={canReorder}
                   >
                     <TableCell className="max-w-[28rem]">
                       <div className="font-semibold">{faq.question}</div>
@@ -298,6 +248,7 @@ export default function FaqsPage() {
                 ))}
               </TableBody>
             </Table>
+            </SortableRows>
           </Card>
         )}
 
@@ -317,6 +268,5 @@ export default function FaqsPage() {
           </AlertDialogContent>
         </AlertDialog>
       </div>
-    </DndProvider>
   );
 }

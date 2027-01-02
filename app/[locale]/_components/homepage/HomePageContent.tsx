@@ -17,6 +17,7 @@ import HeroSlider, { type SlideItem } from "./HeroSlider";
 import CampaignsSlider from "./CampaignsSlider";
 import SectionHeading from "./SectionHeading";
 import QuickDonate from "./QuickDonate";
+import { Reveal } from "@/components/motion/Reveal";
 import BlogCard from "../BlogCard";
 import { useTranslations, useLocale } from "next-intl";
 import { Link } from "@/i18n/routing";
@@ -273,7 +274,7 @@ const HomePage: React.FC<HomePageContentProps> = ({
             <div className="rounded-2xl bg-brand-50 px-4 py-8 sm:px-8 sm:py-10">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 divide-y-0 lg:divide-x lg:rtl:divide-x-reverse lg:divide-brand-200/70">
                 {STATS.map((stat, i) => (
-                  <div key={i} className="flex flex-col items-center text-center px-2 sm:px-4">
+                  <Reveal key={i} index={i} className="flex flex-col items-center text-center px-2 sm:px-4">
                     {/* tabular-nums keeps the four figures on a common width so the
                         row reads as a set instead of four unrelated numbers. */}
                     <span className="text-[34px] sm:text-[42px] font-extrabold tabular-nums leading-none tracking-tight text-brand-700">
@@ -282,7 +283,7 @@ const HomePage: React.FC<HomePageContentProps> = ({
                     <span className="text-[13px] sm:text-sm text-slate-600 mt-2.5 font-medium">
                       {t(stat.labelKey as Parameters<typeof t>[0]) || stat.labelKey}
                     </span>
-                  </div>
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -323,11 +324,11 @@ const HomePage: React.FC<HomePageContentProps> = ({
               </div>
 
               <div className="grid grid-cols-3 lg:grid-cols-6 gap-2">
-                {categories.slice(0, 6).map((cat) => (
+                {categories.slice(0, 6).map((cat, i) => (
+                  <Reveal key={cat.id} index={i}>
                   <Link
-                    key={cat.id}
                     href={`/category/${cat.slug || cat.id}`}
-                    className="group relative aspect-[4/5] sm:aspect-[3/4] overflow-hidden rounded-xl bg-[#0b3f74] shadow-sm ring-1 ring-black/5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#025EB8]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FA5D17]"
+                    className="group relative block aspect-[4/5] sm:aspect-[3/4] overflow-hidden rounded-xl bg-[#0b3f74] shadow-sm ring-1 ring-black/5 transition-[box-shadow,transform] duration-site-base ease-site-out hover:-translate-y-0.5 hover:shadow-lg hover:shadow-[#025EB8]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FA5D17]"
                   >
                     {cat.image ? (
                       /* eslint-disable-next-line @next/next/no-img-element */
@@ -336,7 +337,7 @@ const HomePage: React.FC<HomePageContentProps> = ({
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-site-out group-hover:scale-[1.04]"
                       />
                     ) : (
                       <div className="absolute inset-0 bg-gradient-to-br from-[#025EB8] to-[#0b3f74]" />
@@ -357,6 +358,7 @@ const HomePage: React.FC<HomePageContentProps> = ({
                       </span>
                     </div>
                   </Link>
+                  </Reveal>
                 ))}
               </div>
 
@@ -387,9 +389,9 @@ const HomePage: React.FC<HomePageContentProps> = ({
                 linkLabel={t("viewAll") || "Tümünü Gör"}
               />
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {posts.map((post) => (
+                {posts.map((post, i) => (
+                  <Reveal key={post.id} index={i}>
                   <BlogCard
-                    key={post.id}
                     title={post.title}
                     image={
                       post.image ||
@@ -397,6 +399,7 @@ const HomePage: React.FC<HomePageContentProps> = ({
                     }
                     link={`/blog/${post.slug || post.id}`}
                   />
+                  </Reveal>
                 ))}
               </div>
               <div className="mt-6 text-center sm:hidden">

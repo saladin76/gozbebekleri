@@ -8596,5 +8596,6 @@
  "رفع صور جديدة": "Yeni görseller yükle",
  "اختر صورة أو عدّة صور معًا. تُصغَّر الصور الكبيرة قبل الرفع.": "Bir ya da birden çok görsel seçin. Büyük görseller yüklemeden önce küçültülür.",
  "رفع صور": "Görsel yükle",
- "رُفعت {0} من {1}": "{1} görselin {0} tanesi yüklendi"
+ "رُفعت {0} من {1}": "{1} görselin {0} tanesi yüklendi",
+ "اضغط المسافة لرفع العنصر، ثم السهمين لتحريكه، ثم المسافة لتثبيته أو Escape للإلغاء.": "Öğeyi kaldırmak için Boşluk'a, taşımak için ok tuşlarına, bırakmak için Boşluk'a, iptal için Escape'e basın."
 }

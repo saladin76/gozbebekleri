@@ -176,6 +176,7 @@ const DonationSidebar = ({ campaign, isMobileSticky = false }: DonationSidebarPr
                       strokeWidth="3"
                       strokeLinecap="round"
                       strokeDasharray={`${campaign.progress}, 100`}
+                      className="animate-site-ring"
                     />
                   </svg>
                   <div className="absolute inset-0 flex items-center justify-center">
@@ -191,14 +192,14 @@ const DonationSidebar = ({ campaign, isMobileSticky = false }: DonationSidebarPr
             <div className="flex gap-2">
               <Button
                 onClick={handleDonate}
-                className="flex-1 flex gap-2 bg-[#FA5D17] hover:bg-[#e04d0f] text-white font-semibold py-3 text-base rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
+                className="flex-1 flex gap-2 bg-[#FA5D17] hover:bg-[#e04d0f] text-white font-semibold py-3 text-base rounded-lg shadow-md hover:shadow-lg"
               >
                 <HandCoins className="w-5 h-5" />
                 {t("donateNow")}
               </Button>
               <Button
                 onClick={handleShare}
-                className="flex-shrink-0 flex gap-2 bg-primary hover:bg-slate-800 text-white font-semibold py-3 px-4 rounded-lg border-0 transition-all duration-200 shadow-md hover:shadow-lg"
+                className="flex-shrink-0 flex gap-2 bg-primary hover:bg-slate-800 text-white font-semibold py-3 px-4 rounded-lg border-0 shadow-md hover:shadow-lg"
               >
                 <Share2 className="w-5 h-5" />
               </Button>
@@ -297,6 +298,7 @@ const DonationSidebar = ({ campaign, isMobileSticky = false }: DonationSidebarPr
                         strokeWidth="3"
                         strokeLinecap="round"
                         strokeDasharray={`${campaign.progress}, 100`}
+                      className="animate-site-ring"
                       />
                       <text
                         x="18"
@@ -316,14 +318,14 @@ const DonationSidebar = ({ campaign, isMobileSticky = false }: DonationSidebarPr
             <div className="space-y-3">
               <Button
                 onClick={handleDonate}
-                className="flex gap-2 w-full bg-[#FA5D17] hover:bg-[#e04d0f] text-white font-semibold py-6 text-lg rounded-md transition-all duration-200 shadow-md hover:shadow-lg"
+                className="flex gap-2 w-full bg-[#FA5D17] hover:bg-[#e04d0f] text-white font-semibold py-6 text-lg rounded-md shadow-md hover:shadow-lg"
               >
                 <HandCoins className="w-5 h-5" />
                 {t("donateNow")}
               </Button>
               <Button
                 onClick={handleShare}
-                className="flex gap-2 w-full bg-primary hover:bg-slate-800 text-white font-semibold py-6 text-lg rounded-md border-0 transition-all duration-200 shadow-md hover:shadow-lg"
+                className="flex gap-2 w-full bg-primary hover:bg-slate-800 text-white font-semibold py-6 text-lg rounded-md border-0 shadow-md hover:shadow-lg"
               >
                 <Share2 className="w-5 h-5" />
                 {t("share")}

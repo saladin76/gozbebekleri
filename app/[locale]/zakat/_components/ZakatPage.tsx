@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { useCurrency } from "@/context/CurrencyContext";
+import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
 import { showcaseFontVars } from "@/lib/fonts/showcase";
 
 // Stripe + dialog load only when the donor opens checkout. The cart dialog is used
@@ -110,6 +111,10 @@ export default function ZakatPage({ destinations }: Props) {
   const currency = rateInfo.currency || "USD";
   const nf = useMemo(() => new Intl.NumberFormat(`${locale === "tr" ? "tr-TR" : "en-US"}-u-nu-latn`, { maximumFractionDigits: 0 }), [locale]);
   const money = (v: number) => `${nf.format(Math.round(v))} ${currency}`;
+  /** The same figure as `money`, for the two totals the donor watches change. */
+  const rolling = (v: number) => (
+    <AnimatedNumber value={Math.round(v)} locale={`${locale === "tr" ? "tr-TR" : "en-US"}-u-nu-latn`} suffix={` ${currency}`} />
+  );
   // Presets are set in USD and rounded to a clean figure in the donor's currency.
   const niceLocal = (usd: number) => {
     const v = usd * rate;
@@ -321,7 +326,7 @@ export default function ZakatPage({ destinations }: Props) {
                               onFocus={() => setActiveId(id)}
                               aria-label={t("amountFor", { city: nameOf(id), currency })}
                               dir="ltr"
-                              className="w-[92px] min-w-0 border-0 bg-transparent p-0 text-right text-[26px] font-bold leading-none text-[#1F2842] tabular-nums outline-none"
+                              className="w-[92px] min-w-0 border-0 bg-transparent h-9 p-0 text-right text-[26px] font-bold leading-9 text-[#1F2842] tabular-nums outline-none"
                             />
                             <b className="text-[12px] font-bold text-[#5B6475]">{currency}</b>
                           </label>
@@ -363,7 +368,7 @@ export default function ZakatPage({ destinations }: Props) {
                     {payableIds.length > 1 && (
                       <div className="flex items-center justify-between border-t-2 border-[#1F2842] pt-3">
                         <span className="text-[13px] font-bold text-[#1F2842]">{t("total")}</span>
-                        <b dir="ltr" className="text-[22px] font-bold tabular-nums text-[#C0392B]">{money(total)}</b>
+                        <b dir="ltr" className="text-[22px] font-bold tabular-nums text-[#C0392B]">{rolling(total)}</b>
                       </div>
                     )}
                   </>
@@ -583,7 +588,7 @@ export default function ZakatPage({ destinations }: Props) {
                   {t("due")} <bdi dir="ltr">(2.5%)</bdi>
                 </span>
                 <b className="text-[44px] font-normal leading-none sm:text-[64px]">
-                  <bdi>{money(zakat)}</bdi>
+                  <bdi>{rolling(zakat)}</bdi>
                 </b>
                 <span className={`rounded-[14px] px-3.5 py-2.5 text-sm ${above === null ? "bg-white/10 text-[#DCE8F5]" : above ? "bg-white/[.16] text-white" : "bg-[#FC6A1C]/20 text-[#FFE2D2]"}`}>
                   {above === null ? t("statusNeedGold") : above ? t("statusAbove") : t("statusBelow")}

@@ -11,7 +11,8 @@ import { SignInPanel } from "@/components/SignInDialog";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
+import { SiteMotion, stepVariants, useStepSide } from "@/components/motion/step-motion";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   CreditCard as CardIcon,
@@ -153,6 +154,7 @@ const CartPaymentDialog = ({
 
   // ── state ──────────────────────────────────────────────────────────────
   const [currentStep, setCurrentStep]     = useState(0);
+  const stepSide = useStepSide(currentStep, isRTL);
   const [teamSupport, setTeamSupport]     = useState<number | null>(teamSupportDefault);
   const [coverFees,   setCoverFees]       = useState(false);
   const paymentMethod = "CARD";
@@ -431,7 +433,9 @@ const CartPaymentDialog = ({
   const renderStepIndicator = () => (
     <div className="flex items-center gap-1 mb-3 px-4 sm:mb-4 sm:px-6">
       {STEPS.map((_, i) => (
-        <div key={i} className={`h-1 flex-1 rounded-full transition-all duration-300 ${i <= currentStep ? "bg-[#025EB8]" : "bg-gray-200"}`} />
+        <div key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-gray-200">
+          <div className={`h-full rounded-full bg-[#025EB8] transition-transform duration-site-slow ease-site-out ltr:origin-left rtl:origin-right ${i <= currentStep ? "scale-x-100" : "scale-x-0"}`} />
+        </div>
       ))}
     </div>
   );
@@ -1117,7 +1121,7 @@ const CartPaymentDialog = ({
 
   // ── render ─────────────────────────────────────────────────────────────
   return (
-    <>
+    <SiteMotion>
     <Dialog open={isOpen} onOpenChange={() => {
       if (payforPollRef.current) clearInterval(payforPollRef.current);
       if (payforPopupRef.current && !payforPopupRef.current.closed) payforPopupRef.current.close();
@@ -1139,14 +1143,15 @@ const CartPaymentDialog = ({
             {renderStepIndicator()}
 
             <div className="relative z-10 px-4 pb-5 sm:px-6 sm:pb-6 bg-white overflow-visible">
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" custom={stepSide} initial={false}>
                 <motion.div
                   key={redirecting ? "redirecting" : currentStep}
                   className="overflow-visible"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.2 }}
+                  custom={stepSide}
+                  variants={stepVariants}
+                  initial="from"
+                  animate="here"
+                  exit="gone"
                 >
                   {redirecting ? (
                     <div className="flex flex-col items-center justify-center py-8 gap-4 sm:py-10 sm:gap-5 text-center">
@@ -1181,7 +1186,7 @@ const CartPaymentDialog = ({
         )}
       </DialogContent>
     </Dialog>
-    </>
+    </SiteMotion>
   );
 };
 

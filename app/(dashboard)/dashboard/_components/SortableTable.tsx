@@ -7,9 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { DndProvider, useDrag, useDrop } from "react-dnd";
-import { HTML5Backend } from "react-dnd-html5-backend";
-import { GripVertical } from "lucide-react";
+import { SortableRows, useSortableRow } from "@/components/dashboard/SortableRows";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -21,14 +19,8 @@ import {
 } from "@/components/ui/table";
 
 /**
- * A drag-to-reorder table for the site-content lists.
- *
- * The story, video, FAQ and document lists each carry their own copy of the
- * react-dnd row wiring. It is the same forty lines every time, and the parts
- * that differ  which columns, what a cell shows, what "dimmed" means  are
- * exactly the parts this takes as props. The subtle bits stay in one place:
- * persisting once on drop rather than on every hover tick, and wrapping the
- * connector refs so their return value does not trip React 19's ref typing.
+ * A drag-to-reorder table for the site-content lists. The columns, what a cell
+ * shows and what "dimmed" means are props; the dragging itself is SortableRows.
  */
 
 export interface SortableColumn<T> {
@@ -44,21 +36,18 @@ export function SortableTable<T>({
   onMove,
   onCommit,
   isDimmed,
-  dragType,
 }: {
   rows: T[];
   getId: (row: T) => string;
   columns: SortableColumn<T>[];
-  /** Reorder in local state; called for every row the pointer crosses. */
+  /** Reorder in local state; called once, on drop. */
   onMove: (from: number, to: number) => void;
   /** Persist the current order; called once when the drag ends. */
   onCommit: () => void;
   isDimmed?: (row: T) => boolean;
-  /** Distinct per table so two on one page cannot accept each other's rows. */
-  dragType: string;
 }) {
   return (
-    <DndProvider backend={HTML5Backend}>
+    <SortableRows ids={rows.map(getId)} onMove={onMove} onCommit={onCommit}>
       <Card>
         <Table>
           <TableHeader>
@@ -72,14 +61,11 @@ export function SortableTable<T>({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row, index) => (
+            {rows.map((row) => (
               <SortableRow
                 key={getId(row)}
-                index={index}
-                dragType={dragType}
+                id={getId(row)}
                 dimmed={isDimmed?.(row) ?? false}
-                onMove={onMove}
-                onCommit={onCommit}
               >
                 {columns.map((c, i) => (
                   <TableCell key={i} className={c.className}>
@@ -91,65 +77,27 @@ export function SortableTable<T>({
           </TableBody>
         </Table>
       </Card>
-    </DndProvider>
+    </SortableRows>
   );
 }
 
 function SortableRow({
-  index,
-  dragType,
+  id,
   dimmed,
-  onMove,
-  onCommit,
   children,
 }: {
-  index: number;
-  dragType: string;
+  id: string;
   dimmed: boolean;
-  onMove: (from: number, to: number) => void;
-  onCommit: () => void;
   children: ReactNode;
 }) {
-  const [{ isDragging }, drag, preview] = useDrag({
-    type: dragType,
-    item: { index },
-    /* Persist once on drop. `hover` fires for every row the pointer crosses, so
-       saving there sends one transaction per tick and the responses can land
-       out of order. */
-    end: () => onCommit(),
-    collect: (m) => ({ isDragging: m.isDragging() }),
-  });
-
-  const [, drop] = useDrop({
-    accept: dragType,
-    hover: (item: { index: number }) => {
-      if (item.index === index) return;
-      onMove(item.index, index);
-      item.index = index;
-    },
-  });
-
-  /* react-dnd's connectors return the node they were given, while React 19's
-     `Ref` callback type must return void or a cleanup function; wrapping
-     discards the return value. */
-  const rowRef = (node: HTMLTableRowElement | null) => {
-    preview(drop(node));
-  };
-  const handleRef = (node: HTMLTableCellElement | null) => {
-    drag(node);
-  };
-
+  const { rowRef, rowStyle, handle } = useSortableRow(id);
   return (
     <TableRow
       ref={rowRef}
-      className={`${isDragging ? "opacity-50" : ""} ${dimmed ? "bg-muted/30" : ""} hover:bg-muted/50 transition-colors`}
+      style={rowStyle}
+      className={`${dimmed ? "bg-muted/30" : ""} hover:bg-muted/50`}
     >
-      <TableCell
-        className="w-12 p-2 cursor-grab active:cursor-grabbing"
-        ref={handleRef}
-      >
-        <GripVertical className="w-5 h-5 text-muted-foreground mx-auto" />
-      </TableCell>
+      <TableCell className="w-12 p-2 text-center">{handle}</TableCell>
       {children}
     </TableRow>
   );

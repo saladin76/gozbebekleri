@@ -348,7 +348,11 @@ const Navbar = () => {
             >
               <ShoppingCart className="w-5 h-5" />
               {(session?.user ? cartItems.length : zustandItems.length) > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-site-action text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                // Keyed by the count, so it pops once each time the cart changes.
+                <span
+                  key={session?.user ? cartItems.length : zustandItems.length}
+                  className="animate-site-pop absolute -top-0.5 -right-0.5 bg-site-action text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center"
+                >
                   {session?.user ? cartItems.length : zustandItems.length}
                 </span>
               )}

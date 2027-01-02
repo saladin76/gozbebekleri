@@ -10,6 +10,7 @@ import { showcaseFontVars } from "@/lib/fonts/showcase";
 import { ChevronLeft, Heart, Minus, Plus, ShieldCheck } from "lucide-react";
 import DonationDialog from "@/components/DonationDialog";
 import { useCurrency } from "@/context/CurrencyContext";
+import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
 import {
   IMPACT_GROUND_ORDER,
   IMPACT_STAGE_SLOTS,
@@ -124,7 +125,6 @@ export default function ImpactBuilder({
   const [picks, setPicks] = usePersistentPicks(`impact:${impactCampaignId}:picks`);
   const [monthly, setMonthly] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
-  const [pulse, setPulse] = useState(false);
 
   // The girl's line, floating above her: she greets by name, then reacts to each
   // need added. Orange, no bubble — the picture carries it.
@@ -208,8 +208,6 @@ export default function ImpactBuilder({
       else delete next[id];
       return next;
     });
-    setPulse(true);
-    window.setTimeout(() => setPulse(false), 180);
     if (delta > 0) {
       const name = girlName(regionKey, locale);
       const covered = needs.every((n) => (n.key === need.key ? true : qtyOf(regionKey, n.key) > 0));
@@ -343,6 +341,19 @@ export default function ImpactBuilder({
 
   const totalLabel = canCheckout || totalUSD === 0 ? fmt(totalUSD) + (monthly ? ` / ${t("perMonth")}` : "") : t("ratesLoading");
 
+  const totalShown = toLocal(totalUSD);
+  const rollingTotal =
+    totalShown != null && (canCheckout || totalUSD === 0) ? (
+      <AnimatedNumber
+        value={totalShown}
+        locale={`${locale === "tr" ? "tr-TR" : "en-US"}-u-nu-latn`}
+        format={{ style: "currency", currency: currencyCode, currencyDisplay: "code", maximumFractionDigits: 2, minimumFractionDigits: 0 }}
+        suffix={monthly ? ` / ${t("perMonth")}` : undefined}
+      />
+    ) : (
+      totalLabel
+    );
+
   const stage = (
     <div className="relative isolate h-full">
       <div className="relative mx-auto aspect-[25/33] h-full max-w-full">
@@ -439,12 +450,12 @@ export default function ImpactBuilder({
           {count === 0 ? t("none") : `${count} ${t("unit")}`}
         </span>
         <strong
-          aria-live="polite"
           dir="ltr"
-          className="inline-block min-w-0 truncate text-[clamp(28px,3.2vw,38px)] font-bold tabular-nums tracking-[-1px] text-[#1F2842] transition-transform duration-200 motion-reduce:transition-none"
-          style={{ transform: `scale(${pulse ? 1.08 : 1})` }}
+          className="inline-block min-w-0 truncate text-[clamp(28px,3.2vw,38px)] font-bold tabular-nums tracking-[-1px] text-[#1F2842]"
         >
-          {totalLabel}
+          {/* The digits roll for the eye; a screen reader hears the finished figure once. */}
+          <span aria-live="polite" className="sr-only">{totalLabel}</span>
+          <span aria-hidden="true">{rollingTotal}</span>
         </strong>
       </div>
 

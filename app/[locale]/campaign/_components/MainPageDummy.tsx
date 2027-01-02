@@ -23,7 +23,8 @@ import {
   Heart,
   Star,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
+import { SiteMotion, enter, leave } from "@/components/motion/step-motion";
 import { useSession } from "next-auth/react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
@@ -297,7 +298,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
   const currentImg = campaign.images[selectedImage] || FALLBACK;
 
   return (
-    <>
+    <SiteMotion>
       <main className="min-h-screen bg-gray-50/80 pb-24 sm:pb-8">
         <div className="max-w-7xl mx-auto sm:px-4 sm:py-8">
           <div className="grid lg:grid-cols-12 gap-0 lg:gap-8">
@@ -321,10 +322,10 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={selectedImage}
-                      initial={{ opacity: 0, scale: 1.03 }}
+                      initial={{ opacity: 0, scale: 1.02 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0 }}
-                      transition={{ duration: 0.3 }}
+                      transition={enter}
                       className="absolute inset-0"
                     >
                       <Image
@@ -422,10 +423,11 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
                     return (
                       <button
                         key={tabId}
+                        aria-pressed={active}
                         onClick={() => setActiveTab(tabId as "description" | "updates" | "comments" | "info")}
-                        className={`relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-3.5 px-1 sm:px-3 text-[10px] sm:text-sm font-semibold transition-all ${
+                        className={`relative flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-3.5 px-1 sm:px-3 text-[10px] sm:text-sm font-semibold transition-colors duration-site-fast ${
                           active
-                            ? "text-[#025EB8] border-b-2 border-[#025EB8]"
+                            ? "text-[#025EB8]"
                             : "text-gray-400 hover:text-gray-600 hover:bg-gray-50/80"
                         }`}
                       >
@@ -438,6 +440,14 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
                             {badge}
                           </span>
                         )}
+                        {active && (
+                          <motion.span
+                            layoutId="campaign-tab-line"
+                            aria-hidden="true"
+                            transition={enter}
+                            className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-[#025EB8]"
+                          />
+                        )}
                       </button>
                     );
                   })}
@@ -449,7 +459,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
 
                     {/* Description */}
                     {activeTab === "description" && (
-                      <motion.div key="desc" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                      <motion.div key="desc" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: leave }} transition={enter}>
                         {(() => {
                           const desc = getLocalizedProperty(campaign, "description") as string;
                           if (!desc) return null;
@@ -477,9 +487,9 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
 
                     {/* Updates */}
                     {activeTab === "updates" && (
-                      <motion.div key="updates" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="space-y-5">
+                      <motion.div key="updates" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: leave }} transition={enter} className="space-y-5">
                         {campaign.updates?.length > 0 ? campaign.updates.map((update, i) => (
-                          <motion.div key={update.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07 }}
+                          <motion.div key={update.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...enter, delay: Math.min(i, 6) * 0.05 }}
                             className="flex gap-4 pb-5 border-b border-gray-100 last:border-0 last:pb-0">
                             <div className="flex-shrink-0">
                               <div className="w-9 h-9 rounded-full bg-[#025EB8]/10 flex items-center justify-center">
@@ -527,7 +537,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
 
                     {/* Comments */}
                     {activeTab === "comments" && (
-                      <motion.div key="comments" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                      <motion.div key="comments" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: leave }} transition={enter}>
                         {/* Add comment */}
                         <div className="mb-5">
                           {session ? (
@@ -569,7 +579,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
                         {/* Comments list */}
                         <div className="space-y-1">
                           {comments.length > 0 ? comments.map((comment, i) => (
-                            <motion.div key={comment.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
+                            <motion.div key={comment.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ ...enter, delay: Math.min(i, 6) * 0.04 }}
                               className="flex gap-3 p-3 rounded-xl hover:bg-gray-50 transition-colors group">
                               <Avatar className="w-8 h-8 flex-shrink-0">
                                 <AvatarImage src={comment.user.image} />
@@ -631,7 +641,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
 
                     {/* Info */}
                     {activeTab === "info" && (
-                      <motion.div key="info" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="space-y-6">
+                      <motion.div key="info" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: leave }} transition={enter} className="space-y-6">
                         {/* Stats grid */}
                         <div className="grid grid-cols-2 gap-3">
                           <div className="bg-[#025EB8]/6 rounded-xl p-4 flex flex-col gap-1">
@@ -721,7 +731,7 @@ const IntegratedCampaignPage = ({ id, locale: propLocale }: { id: string; locale
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} content={modalContent} />
       <SignInDialog isOpen={isSignInOpen} onClose={() => setIsSignInOpen(false)} />
-    </>
+    </SiteMotion>
   );
 };
 

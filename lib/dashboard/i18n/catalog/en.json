@@ -8595,5 +8595,6 @@
  "رفع صور جديدة": "Upload new images",
  "اختر صورة أو عدّة صور معًا. تُصغَّر الصور الكبيرة قبل الرفع.": "Pick one image or several at once. Large images are shrunk before upload.",
  "رفع صور": "Upload images",
- "رُفعت {0} من {1}": "Uploaded {0} of {1}"
+ "رُفعت {0} من {1}": "Uploaded {0} of {1}",
+ "اضغط المسافة لرفع العنصر، ثم السهمين لتحريكه، ثم المسافة لتثبيته أو Escape للإلغاء.": "Press Space to lift the item, the arrow keys to move it, Space to drop it, or Escape to cancel."
 }

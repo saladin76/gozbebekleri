@@ -1,4 +1,5 @@
 'use client'
+import { AnimatedNumber } from "@/components/motion/AnimatedNumber";
 import { FALLBACK_CAMPAIGN_IMAGE } from "@/lib/campaign/fallback-image";
 import React, { useState, useMemo } from "react";
 import {
@@ -162,7 +163,7 @@ const CartSheet: React.FC<CartSheetProps> = ({
                       key={item.id}
                       dir={isRTL ? 'rtl' : 'ltr'}
                       className={cn(
-                        "bg-white border border-gray-200 rounded-xl p-3.5 transition-all duration-300",
+                        "bg-white border border-gray-200 rounded-xl p-3.5 transition-[opacity,transform,box-shadow,border-color] duration-site-base ease-site-out",
                         removingItemId === item.id ? "opacity-40 scale-95" : "hover:shadow-sm hover:border-blue-100"
                       )}
                     >
@@ -245,14 +246,24 @@ const CartSheet: React.FC<CartSheetProps> = ({
               <Separator />
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-gray-800">{t('total')}</span>
-                <span className="text-xl font-bold text-[#025EB8]">{formatAmount(totals.total, totals.displayCurrency)}</span>
+                <AnimatedNumber
+                  className="text-xl font-bold text-[#025EB8]"
+                  value={totals.total}
+                  locale={locale}
+                  format={{
+                    style: "currency",
+                    currency: totals.displayCurrency,
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2,
+                  }}
+                />
               </div>
             </div>
 
             {/* Checkout */}
             <button
               onClick={handleCheckout}
-              className="w-full flex items-center justify-center gap-2 py-3 bg-[#FA5D17] hover:bg-[#e04d0f] active:scale-[0.98] text-white text-sm font-bold rounded-xl transition-all"
+              className="w-full flex items-center justify-center gap-2 py-3 bg-[#FA5D17] hover:bg-[#e04d0f] active:scale-[0.98] text-white text-sm font-bold rounded-xl transition-[background-color,transform] duration-site-press ease-site-out"
             >
               <Heart className="h-4 w-4" />
               {t('proceedToDonate')}
